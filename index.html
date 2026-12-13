@@ -1689,7 +1689,9 @@ function renderHeader(){
 // もういない選手についての相談（移籍オファー・契約更新・移籍志願など）は取り下げる
 const PID_EV=['sd_offer','star_renew','wish','young'];
 function prunePending(){if(!S||!S.pending)return;S.pending=S.pending.filter(e=>!(PID_EV.includes(e.type)&&e.pid!=null&&!S.squad.some(p=>p.id===e.pid)));
-  const seen=new Set();S.pending=S.pending.filter(e=>{if(e.type!=='sd_offer')return true;if(seen.has(e.pid))return false;seen.add(e.pid);return true})}
+  const seen=new Set();S.pending=S.pending.filter(e=>{if(e.type!=='sd_offer')return true;if(seen.has(e.pid))return false;seen.add(e.pid);return true});
+  // 移籍オファーはいちばん上に
+  S.pending.sort((a,b)=>(b.type==='sd_offer')-(a.type==='sd_offer'))}
 function render(){
   if(S&&S.my!=null){instSup(S);prunePending()}
   renderHeader();
