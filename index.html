@@ -1377,7 +1377,7 @@ function finishSeason(){
   return {season0:S.season,T,po2,po3,up2,up3,down1,down2,down3,rank,div:me.div,move,hit,prize,champs:[T[1][0],T[2][0],T[3][0]],top:top?{name:top.name,g:top.g}:null};
 }
 // ---- シーズンアワード：クラブ内の表彰と、リーグの表彰（得点王・ベストイレブン・年間MVP）----
-function seasonAwards(E){const me=ME(),d=clamp(E.div,1,3),std=PL_STD[d],sq=S.squad.filter(p=>p.app>0),aw=[],give=(p,t,lg)=>{if(!p)return;aw.push({t,name:p.name,pid:p.id,lg:!!lg});(p.awards=p.awards||[]).unshift(`${NOW()} ${t}`);p.awNow=(p.awNow?p.awNow+'・':'')+t};
+function seasonAwards(E){const me=ME(),d=clamp(E.div,1,3),std=PL_STD[d],sq=S.squad.filter(p=>p.app>0),aw=[],give=(p,t,lg)=>{if(!p)return;aw.push({t,name:p.name,pid:p.id,lg:!!lg});(p.awards=p.awards||[]).unshift(`${NOW()} ${t}${lg?`（${shortClub()}）`:''}`);p.awNow=(p.awNow?p.awNow+'・':'')+t};
   const sc=p=>p.g*3+(p.as||0)*2+p.app*0.25+(p.ovr-std)*0.6;
   const by=(f,L=sq)=>L.slice().sort((a,b)=>f(b)-f(a))[0];
   const top=by(p=>p.g+p.app/1000),thr={1:19,2:20,3:18}[d]+ri(-3,3);
@@ -1389,8 +1389,9 @@ function seasonAwards(E){const me=ME(),d=clamp(E.div,1,3),std=PL_STD[d],sq=S.squ
   give(by(p=>p.app,sq.filter(p=>p.age<=21&&p.app>=8)),'ベストヤング');
   give(by(sc,sq.filter(p=>p.joinS===S.season&&p.app>=10)),'最優秀新加入選手');
   if(!aw.length)return;(S.awards=S.awards||[]).unshift({y:NOW(),list:aw});const lg=aw.filter(a=>a.lg);
+  lg.forEach(a=>news(`${a.t}：${a.name}（${shortClub()}）`));
   if(lg.length){supWhy('リーグ表彰を受けた選手がいる',()=>{S.support=clamp(S.support+lg.length,0,100)});spBy('露出重視').forEach(s=>s.mood=clamp(s.mood+4,0,100))}
-  queuePop(`${trophy('mvp')}<div class="in"><div class="sub">${NOW()}年 シーズンアワード</div><h2>今季の表彰</h2>${lg.length?`<h3 style="margin:6px 0 2px">リーグ表彰</h3>${lg.map(a=>`<div class="kv"><span>${esc(a.t)}</span><b>${esc(a.name)}</b></div>`).join('')}`:''}<h3 style="margin:10px 0 2px">クラブ表彰</h3>${aw.filter(a=>!a.lg).map(a=>`<div class="kv"><span>${esc(a.t)}</span><b>${esc(a.name)}</b></div>`).join('')}</div>`)}
+  queuePop(`${trophy('mvp')}<div class="in"><div class="sub">${NOW()}年 シーズンアワード</div><h2>今季の表彰</h2>${lg.length?`<h3 style="margin:6px 0 2px">リーグ表彰</h3>${lg.map(a=>`<div class="kv"><span>${esc(a.t)}</span><b>${esc(a.name)} <span class="sub" style="font-weight:400">（${esc(shortClub())}）</span></b></div>`).join('')}`:''}<h3 style="margin:10px 0 2px">クラブ表彰</h3>${aw.filter(a=>!a.lg).map(a=>`<div class="kv"><span>${esc(a.t)}</span><b>${esc(a.name)}</b></div>`).join('')}</div>`)}
 function applySeason(){
   const E=S.endData,me=ME();
   S.squad.forEach(p=>p.awNow='');seasonAwards(E);
