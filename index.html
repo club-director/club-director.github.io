@@ -613,7 +613,7 @@ const EV={
    if(i===0){sellPlayer(p,e.fee,e.to);S.support=clamp(S.support-(p.home?4:1),0,100);logSD(`${p.name}の志願を受け入れ、${e.to}へ ${yen(e.fee)} で送り出した`,judge('sell',p,e.fee),'あなた');queuePop(`${scene('press')}<div class="in"><div class="sub">移籍志願</div><h2>${esc(p.name)}、新天地へ</h2><p>「このクラブで育ててもらった恩は忘れません」。${esc(e.to)}への移籍が決まった。移籍金 ${yen(e.fee)}。</p></div>`)}
    else if(i===1){const ok=Math.random()<0.5+(S.trust-50)/200+(p.home?0.15:0)+(e.abroad?-0.1:0);if(ok){p.sal=+(p.sal*1.3).toFixed(1);p.years=Math.max(p.years,2);news(`${p.name}が残留を決断（年俸 ${yen(p.sal)}）`);queuePop(`<div class="in"><div class="sub">移籍志願</div><h2 style="color:var(--ok)">説得に成功</h2><p>${esc(p.name)}「もう一度、このクラブでタイトルを目指します」。年俸は ${yen(p.sal)} に。</p></div>`)}else{p.sad=S.round+10;p.form=-4;news(`${p.name}の説得に失敗。不満を抱えたまま残留`);queuePop(`<div class="in"><div class="sub">移籍志願</div><h2 style="color:var(--bad)">説得できなかった</h2><p>${esc(p.name)}は気持ちが切り替わらないまま。しばらく調子が上がらないかもしれない。</p></div>`)}}
    else{p.sad=S.round+12;p.form=-4;S.morale=clamp(S.morale-3,0,100);news(`${p.name}の移籍を認めず。ロッカールームの空気が重い`)}}},
- mgr_req:{v:e=>{const m=S.mgr;return {sc:'board',who:`監督 ${m?m.name:''}`,t:`「${e.what}がもう1人ほしい」`,x:`${e.why} 移籍金はおよそ ${yen(e.fee)}、年俸 ${yen(e.sal)}（推定 総合${e.lv}前後）。応えれば監督もチームも乗ってきます。断ると監督の不満がたまります。`,o:['要望に応える','今いるメンバーで戦ってもらう']}},
+ mgr_req:{v:e=>{const m=S.mgr;return {sc:'board',who:`監督 ${e.mname||(m?m.name:'')}からの要望`,t:`「${e.what}がもう1人ほしい」`,x:`${e.why} 移籍金はおよそ ${yen(e.fee)}、年俸 ${yen(e.sal)}（推定 総合${e.lv}前後）。応えれば監督もチームも乗ってきます。断ると監督の不満がたまります。`,o:['要望に応える','今いるメンバーで戦ってもらう']}},
   p(e,i){const m=S.mgr;if(!m||(e.mname&&m.name!==e.mname))return;
    if(i===0){const pl=mask(newPlayer(e.ps,e.lv,ri(23,29)),S.sd?S.sd.scout/100:0.4),from=levelClub(pl);pl.from=from;
      buyPlayer(pl,e.fee,from);S.tbExtra=Math.max(0,(S.tbExtra||0)-e.fee);S.morale=clamp(S.morale+5,0,100);m.mat=clamp((m.mat||0)+0.05,0,1);logSD(`監督の要望で${pl.name}（${pl.pos}・${estTxt(pl)}）を${from}から ${yen(e.fee)} で獲得`,judge('buy',pl,e.fee),'あなた')}
@@ -2371,7 +2371,7 @@ S=load();
 if(!S||!S.clubs)makeWorld();
 else{if(S.squad)S.squad.forEach(p=>{if(p.home&&p.name.includes('・')){p.name=pick(SN)+' '+pick(GN);p.nat='JP'}});
  if(!S.opNetV){S.opNetV=1;if(S.lastFin&&S.debt>0){const n=opNet(S.lastFin);if(n>=0){S.debt=0;S.lastNet=n}else S.lastNet=n}}
- if(S.my!=null&&S.pending){S.pending=S.pending.filter(e=>!(MGR_EV.includes(e.type)&&e.type!=='interim_keep'&&(!S.mgr||S.mgr.interim||(e.mname&&S.mgr.name!==e.mname))))}
+ if(S.my!=null&&S.pending){S.pending=S.pending.filter(e=>!(MGR_EV.includes(e.type)&&e.type!=='interim_keep'&&(!S.mgr||S.mgr.interim||!e.mname||S.mgr.name!==e.mname)))}
  if(S.my!=null&&!S.carV3){S.carV3=1;(S.squad||[]).forEach(p=>{delete p.car})}
  if(S.my!=null&&!S.carV2){S.carV2=1;[S.mgr,...(S.cand?S.cand.mgr:[])].forEach(m=>{if(m&&!m.interim)delete m.car})}
  if(S.my!=null&&!S.mgr&&(S.round>0||S.history.length))S.mgr=makeInterim();
