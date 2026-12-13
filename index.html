@@ -2126,7 +2126,7 @@ function personHTML(p,kind){
 function willJoin(p){return joinChance(p)>=0.9?0:1}
 function tryHire(kind,i,over){const p=S.cand[kind][i];if(!p)return false;const c=joinChance(p,over);
   if(p.asked&&!over)return false;
-  if(Math.random()<c){hire(kind,i,over);return true}
+  if(Math.random()<c){p.gotCh=c;hire(kind,i,over);return true}
   const why=pick(avgOf(p,staffA(p))>STAFF_STD[ME().div]+8?[`もっと上のカテゴリーのクラブからの話を待ちたい`,`今のクラブの規模では、やりたいことができないと思う`,`家族とも相談したが、今回は見送らせてほしい`]:[`条件面で折り合わなかった`,`ほかのクラブと先に話が進んでいる`,`今はまだ現場に戻るタイミングではない`]);
   news(`${p.name}さんに${kind==='mgr'?'監督':'SD'}就任を断られた`);
   if(over){S.cand[kind].splice(i,1)}else{p.asked=1}
@@ -2136,14 +2136,14 @@ function hire(kind,i,over){
   const p=S.cand[kind][i];if(S[kind]&&!(kind==='mgr'&&S.mgr.interim))return;if(kind==='mgr'&&S.mgr&&S.mgr.interim){keepPrev(S.mgr);news(`暫定監督の${S.mgr.name}さんはヘッドコーチに戻る`);S.msearch=null}
   if(over)p.sal=+(p.sal*1.5).toFixed(1);
   S[kind]=p;S.cand[kind].splice(i,1);if(kind==='mgr'){tacCarry(p);if(S.prevTac)news(S.prevTac.style===p.style&&S.prevTac.fm===p.fm?'前監督と同じ戦い方・フォーメーション。チームはスムーズに入れそう':S.prevTac.style!==p.style&&S.prevTac.fm!==p.fm?'戦い方もフォーメーションも一新。チームは一から作り直し':'前監督と一部共通するやり方。移行はほどほど')}news(`${kind==='mgr'?'監督':'SD'}に ${p.name} さんを指名`);
-  if(kind==='mgr'){p.over=!!over;S.morale=clamp(S.morale+5,0,100);S.sns=snsMgr(p,'hire');S.support=clamp(S.support+S.sns.delta,0,100);news(`新監督の発表にSNSは${S.sns.delta>=3?'歓迎ムード':S.sns.delta<=-3?'批判が目立つ':'賛否両論'}`)}
+  if(kind==='mgr'){p.over=!!over;S.morale=clamp(S.morale+5,0,100);S.sns=snsMgr(p,'hire');S.support=clamp(S.support+S.sns.delta,0,100);if(S.sns.wow!=null){S.morale=clamp(S.morale+5,0,100);news(`サプライズ人事！ ${p.name}監督の就任にSNSが騒然`)}news(`新監督の発表にSNSは${S.sns.delta>=3?'歓迎ムード':S.sns.delta<=-3?'批判が目立つ':'賛否両論'}`)}
 }
 // ---- SNS（サポーターの反応）----
 const HN=['ゴール裏の住人','サポ歴15年','アウェイ遠征民','シーチケ民','元ユースの父','戦術クラスタ','数字で見るサッカー','スタグル巡り','バス待ち隊','雨でも現地','ユース観戦が趣味','居酒屋店主','開幕から皆勤','DAZN観戦組'];
 function snsMgr(p,kind,reason){
   const me=ME(),sur=shortN(p.name),avg=avgOf(p,MGR_ATTR),fit=p.style===me.phil,club=shortClub();
   const vfit=(has('攻撃')&&ATTACK.includes(p.style))||(has('堅守')&&DEFS.includes(p.style)),vbad=(has('攻撃')&&DEFS.includes(p.style))||(has('堅守')&&ATTACK.includes(p.style))||(has('色')&&!fit);
-  const pos=[],neg=[],neu=[];
+  const pos=[],neg=[],neu=[],wow=[];
   if(kind==='promo'){
     const r=p.rec||{w:0,d:0,l:0},g=r.w+r.d+r.l,ppg=g?(r.w*3+r.d)/g:0;
     if(g)pos.push(`暫定から正式就任！ ${r.w}勝${r.d}分${r.l}敗の結果を見れば当然`);else neg.push('1試合も指揮してないのに正式就任？ 判断が早すぎない？','暫定のまま様子を見るって選択肢はなかったの？');
@@ -2172,6 +2172,12 @@ function snsMgr(p,kind,reason){
     if(S.flags.fired)neg.push(`今季また監督交代。何人目だよ…`);
     if(S.voice>=2)neg.push(`フロントの人選は信用してない。結果で見せろ`);
     neu.push(`まずは試合を見てから判断する`,`${p.type}タイプか。どう出るかな`);
+    if(p.gotCh!=null&&p.gotCh<0.5){const dv=DIVN[me.div];
+      wow.push(`え、${sur}監督！？ ${club}に！？ 二度見した`,`嘘でしょ…${sur}さんが${dv}のクラブに来るなんて`,`フロント、どうやって口説いたの！？ 今年一番のニュース`,`${sur}監督就任ってマジ？ 公式見て手が震えてる`,`正直、絶対断られると思ってた。フロント見直した`,
+        `他サポから「なんでお前らのとこに」って言われてて笑う`,`${sur}さんクラスが来るってことは、クラブが本気ってこと`,`年間チケット買います（即決）`,`${club}の歴史が動いた日`,`通知見て叫んだ。家族に心配された`,`これ夢？ 誰か頬つねって`,`スポーツ紙の一面、うちのクラブで埋まってる`,`${sur}監督の会見、同接えぐいことになってる`,`ライバルのサポが静かになってて気持ちいい`,`強化担当、今年のMVPです`);
+      if(me.div>=2)wow.push(`${dv}で${sur}監督は反則でしょ`,`${sur}監督が${dv}に来るって、上のクラブは何してたの`);
+      if(p.over)wow.push(`年俸を積んだらしいけど、${sur}さんなら安い買い物`);
+      if(me.pres<=2)wow.push(`うちみたいな小さなクラブに${sur}監督…泣いてる`)}
   }else{
     const bad=S.support<35||S.streak<=-3;
     if(bad)pos.push(`やっと決断したか。遅すぎるくらい`,`${sur}監督には感謝。でもこの成績じゃ仕方ない`);
@@ -2190,12 +2196,14 @@ function snsMgr(p,kind,reason){
     neg.push('解任すれば解決すると思ってない？','監督だけの責任じゃない','フロントは自分たちの責任も見て','また違約金…','選手たちはどう受け止めてるんだろう','途中解任はクラブの迷走の証拠');
     neu.push('お疲れさまでした','後任が誰になるか次第','暫定監督は誰になるのかな','今季の残り、どう戦うのか','複雑な気持ち')}
   const take=(a,n)=>{a=a.sort(()=>Math.random()-.5);for(let i=0;i<n&&a.length;i++)posts.push({t:deco(a.shift()),m:0})};
-  take(pos,np);posts.forEach(x=>x.m=1);take(neg,Math.max(1,4-np));take(neu,5-posts.length);
-  posts.forEach(x=>{x.n=pick(HN);x.h='@'+pick(['sapo','gate','away','kop','north','south','ultra','green'])+'_'+ri(10,9999);x.l=ri(20,900)*(x.m?1:1.4)|0;x.r=ri(3,x.l/3|0)});
-  return {kind,name:p.name,posts:posts.sort(()=>Math.random()-.5),delta:kind==='hire'?Math.round(clamp(s*1.5,-8,8)):0};
+  const nw=wow.length?(p.gotCh<0.3?3:2):0;take(wow,nw);posts.forEach(x=>{x.m=1;x.hot=1});
+  take(pos,np-Math.min(nw,np-1));posts.forEach(x=>x.m=1);take(neg,Math.max(1,4-np-(nw?1:0)));take(neu,Math.max(nw?6:5,posts.length+1)-posts.length);
+  posts.forEach(x=>{x.n=pick(HN);x.h='@'+pick(['sapo','gate','away','kop','north','south','ultra','green'])+'_'+ri(10,9999);x.l=(x.hot?ri(2500,12000):ri(20,900)*(x.m?1:1.4))|0;x.r=ri(3,x.l/3|0)});
+  const wowP=kind==='hire'&&p.gotCh!=null&&p.gotCh<0.5?Math.round(p.gotCh*100):null;if(wowP!=null)s+=(0.5-p.gotCh)*8;
+  return {kind,name:p.name,wow:wowP,posts:posts.sort((a,b)=>(b.hot||0)-(a.hot||0)||Math.random()-.5),delta:kind==='hire'?Math.round(clamp(s*1.5,-8,12)):0};
 }
 function snsHTML(o){
-  return `<div class="sub" style="margin:2px 0 6px">SNSの反応　#${esc(shortClub())}　${o.kind==='hire'?'新監督':o.kind==='promo'?'暫定監督の正式就任':o.kind==='pledge'?'今季の目標発表':'監督解任'}</div>`+o.posts.map(x=>`<div class="tw"><div class="av" style="background:${col(x.h)}">${esc(x.n[0])}</div><div><div><b>${esc(x.n)}</b> <span class="sub">${esc(x.h)}</span></div><div>${esc(x.t)}</div><div class="sub">♡ ${x.l}　↻ ${x.r}</div></div></div>`).join('')+(o.delta?`<div style="margin-top:6px">${chips([{k:'support',l:'サポーター満足',mn:o.delta,mx:o.delta}])}</div>`:'');
+  return (o.wow!=null?`<div style="border:2px solid var(--acc2);border-radius:14px;padding:10px 12px;margin:4px 0 10px;background:color-mix(in srgb,var(--acc2) 14%,var(--card2))"><div style="font-size:12px;color:var(--acc2);font-weight:900;letter-spacing:.08em">⚡ サプライズ人事</div><b style="font-size:16px">来てくれる確率 ${o.wow}% からの就任</b><div class="sub" style="font-size:12.5px">「まさか」の一報に、SNSが大騒ぎになっている</div></div>`:'')+`<div class="sub" style="margin:2px 0 6px">SNSの反応　#${esc(shortClub())}　${o.kind==='hire'?'新監督':o.kind==='promo'?'暫定監督の正式就任':o.kind==='pledge'?'今季の目標発表':'監督解任'}</div>`+o.posts.map(x=>`<div class="tw"><div class="av" style="background:${col(x.h)}">${esc(x.n[0])}</div><div><div><b>${esc(x.n)}</b> <span class="sub">${esc(x.h)}</span>${x.hot?' <span class="tag a" style="font-size:10.5px">話題</span>':''}</div><div>${esc(x.t)}</div><div class="sub">♡ ${x.l}　↻ ${x.r}</div></div></div>`).join('')+(o.delta?`<div style="margin-top:6px">${chips([{k:'support',l:'サポーター満足',mn:o.delta,mx:o.delta}])}</div>`:'');
 }
 function showSNS(then){const o=S.sns;if(!o){if(then)then();return}S.sns=null;save();modal(`<div class="in"><h2>${o.kind==='pledge'?`目標「${esc(o.name)}」を発表`:esc(o.name)+(o.kind==='hire'?' 新監督就任':o.kind==='promo'?' 暫定から正式に監督就任':' 監督解任')}</h2>${snsHTML(o)}</div>`,[{t:'閉じる',c:'main',f:then||null}])}
 function renderStaff(){
