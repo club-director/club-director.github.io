@@ -498,7 +498,10 @@ function hofCheck(p,how){const H=(p.hist||[]).filter(x=>x.club===ME().name),app=
   queuePop(`${scene('stand',{ban:pick(['ありがとう','永遠に','お前の背中を忘れない','この街の誇り','伝説をありがとう'])+' '+shortN(p.name),tone:'pos'})}<div class="in"><div class="sub">クラブの殿堂</div><h2>${esc(p.name)} 殿堂入り</h2><p>${p.pos}・${n}シーズン・<b>${app} APPS ${g}G ${as_}A</b>。${why}として、クラブの歴史に名前が刻まれた。</p><p class="sub">${how}。ゴール裏からは感謝の横断幕。</p></div>`)}
 function hofMgr(m){const H=(m.hist||[]).filter(x=>x.club===ME().name),ttl=H.filter(x=>/優勝|昇格/.test(x.res)).length;if(!(H.length>=3||ttl>=1))return;if((S.hof||[]).some(x=>x.name===m.name))return;
   (S.hof=S.hof||[]).unshift({type:'mgr',name:m.name,years:`${H.length}シーズン`,rec:H.map(x=>x.res.split('・').pop()).slice(0,3).join('／'),why:ttl?'タイトル・昇格をもたらした名将':'長期政権を築いた指揮官',y:NOW()});news(`【殿堂入り】${m.name}監督がクラブの殿堂に`)}
-function vacateMgr(){const pv=S.prevTac;S.mgr=makeInterim();if(pv&&Math.random()<0.7)S.mgr.fm=pv.fm;tacCarry(S.mgr);if(S.round>0)S.cand.mgr=S.cand.mgr.filter(p=>joinChance(p)>=0.5).slice(0,2);news(`ヘッドコーチの${S.mgr.name}さんが暫定監督に就任`)}
+// 監督が代わったら、前の監督がらみの相談（辞任の申し出・選手のリクエストなど）は取り下げる
+const MGR_EV=['mgr_quit','mgr_req','interim_keep'];
+function purgeMgrEv(){const before=S.pending.length;S.pending=S.pending.filter(e=>!MGR_EV.includes(e.type));return before-S.pending.length}
+function vacateMgr(){purgeMgrEv();const pv=S.prevTac;S.mgr=makeInterim();if(pv&&Math.random()<0.7)S.mgr.fm=pv.fm;tacCarry(S.mgr);if(S.round>0)S.cand.mgr=S.cand.mgr.filter(p=>joinChance(p)>=0.5).slice(0,2);news(`ヘッドコーチの${S.mgr.name}さんが暫定監督に就任`)}
 function promoteInterim(){const m=S.mgr;if(!m||!m.interim)return;m.interim=false;m.years=2;m.sal=+Math.max(m.sal*2.2,1.9*Math.exp(avgOf(m,MGR_ATTR)*0.045)*0.75).toFixed(1);
   m.type=MGR_TYPE[MGR_ATTR.reduce((a,[k])=>m[k]>m[a]?k:a,MGR_ATTR[0][0])];S.msearch=null;S.morale=clamp(S.morale+4,0,100);news(`暫定監督の${m.name}さんを正式な監督に（2年契約・年俸 ${yen(m.sal)}）`);S.sns=snsMgr(m,'promo')}
 function startSearch(){exp('調査費',3);
@@ -513,7 +516,7 @@ function searchTick(){
   else{news('条件に合う監督が見つからなかった');
     queuePop(`${scene('office')}<div class="in"><div class="sub">監督探し</div><h2 style="color:var(--bad)">見つかりませんでした</h2><p>${pick(['シーズン途中で、どの候補も今のクラブとの契約を優先した。','声をかけた候補は全員「今はタイミングではない」と断ってきた。','条件面で折り合いがつかず、交渉は白紙に。'])}</p><p class="sub">もう一度探すか（300万円・2節）、暫定監督に任せるか考えましょう。</p></div>`)}
 }
-function fireMgr(reason){const p=S.mgr;if(!p)return;keepPrev(p);const c=fireCost(p);exp('違約金',c);S.mgr=null;S.morale=clamp(S.morale-4,0,100);S.flags.fired=(S.flags.fired||0)+1;news(`監督の${p.name}さんを解任（${reason}／違約金 ${yen(c)}）`);
+function fireMgr(reason){const p=S.mgr;if(!p)return;const hadQuit=S.pending.some(e=>e.type==='mgr_quit');keepPrev(p);const c=fireCost(p);exp('違約金',c);S.mgr=null;S.morale=clamp(S.morale-4,0,100);S.flags.fired=(S.flags.fired||0)+1;news(hadQuit?`辞任を申し出ていた${p.name}監督を解任（違約金 ${yen(c)}）`:`監督の${p.name}さんを解任（${reason}／違約金 ${yen(c)}）`);
   if(has('継続')){addAdh('継続',-40);S.support=clamp(S.support-6,0,100);news('サポーター「監督を長く任せるんじゃなかったの？」')}
   S.sns=snsMgr(p,'fire',reason);vacateMgr()}
 const P=id=>S.squad.find(p=>p.id===id);
@@ -611,7 +614,7 @@ const EV={
    else if(i===1){const ok=Math.random()<0.5+(S.trust-50)/200+(p.home?0.15:0)+(e.abroad?-0.1:0);if(ok){p.sal=+(p.sal*1.3).toFixed(1);p.years=Math.max(p.years,2);news(`${p.name}が残留を決断（年俸 ${yen(p.sal)}）`);queuePop(`<div class="in"><div class="sub">移籍志願</div><h2 style="color:var(--ok)">説得に成功</h2><p>${esc(p.name)}「もう一度、このクラブでタイトルを目指します」。年俸は ${yen(p.sal)} に。</p></div>`)}else{p.sad=S.round+10;p.form=-4;news(`${p.name}の説得に失敗。不満を抱えたまま残留`);queuePop(`<div class="in"><div class="sub">移籍志願</div><h2 style="color:var(--bad)">説得できなかった</h2><p>${esc(p.name)}は気持ちが切り替わらないまま。しばらく調子が上がらないかもしれない。</p></div>`)}}
    else{p.sad=S.round+12;p.form=-4;S.morale=clamp(S.morale-3,0,100);news(`${p.name}の移籍を認めず。ロッカールームの空気が重い`)}}},
  mgr_req:{v:e=>{const m=S.mgr;return {sc:'board',who:`監督 ${m?m.name:''}`,t:`「${e.what}がもう1人ほしい」`,x:`${e.why} 移籍金はおよそ ${yen(e.fee)}、年俸 ${yen(e.sal)}（推定 総合${e.lv}前後）。応えれば監督もチームも乗ってきます。断ると監督の不満がたまります。`,o:['要望に応える','今いるメンバーで戦ってもらう']}},
-  p(e,i){const m=S.mgr;if(!m)return;
+  p(e,i){const m=S.mgr;if(!m||(e.mname&&m.name!==e.mname))return;
    if(i===0){const pl=mask(newPlayer(e.ps,e.lv,ri(23,29)),S.sd?S.sd.scout/100:0.4),from=levelClub(pl);pl.from=from;
      buyPlayer(pl,e.fee,from);S.tbExtra=Math.max(0,(S.tbExtra||0)-e.fee);S.morale=clamp(S.morale+5,0,100);m.mat=clamp((m.mat||0)+0.05,0,1);logSD(`監督の要望で${pl.name}（${pl.pos}・${estTxt(pl)}）を${from}から ${yen(e.fee)} で獲得`,judge('buy',pl,e.fee),'あなた')}
    else{S.morale=clamp(S.morale-3,0,100);m.unhappy=(m.unhappy||0)+1;news(`監督の補強要望を断った。${shortN(m.name)}監督は「分かりました」とだけ…`)}}},
@@ -622,7 +625,7 @@ const EV={
    x:e.kind==='step'?`${e.club}から正式なオファーが届き、本人の気持ちも傾いています。引き留めるには年俸を${Math.round((e.up-1)*100)}%上げる必要があります（年 +${yen(m?m.sal*(e.up-1):0)}）。引き留められる見込みは「${chance}」。送り出せば補償金 ${yen(e.comp)} が入ります。`
      :`連敗が続き、監督は自分を責めています。慰留するなら年俸を${Math.round((e.up-1)*100)}%上げて「信じている」と伝えることに（年 +${yen(m?m.sal*(e.up-1):0)}）。引き留められる見込みは「${chance}」。辞任を受け入れれば違約金はかかりません。`,
    o:['年俸を上げて引き留める',e.kind==='step'?'送り出す':'辞任を受け入れる']}},
-  p(e,i){const m=S.mgr;if(!m)return;const nm_=shortN(m.name);
+  p(e,i){const m=S.mgr;if(!m||m.interim||(e.mname&&m.name!==e.mname))return;const nm_=shortN(m.name);
    const leave=()=>{keepPrev(m);vacateMgr();S.morale=clamp(S.morale-(e.kind==='step'?4:2),0,100);if(e.kind==='step'){inc('移籍金',e.comp);news(`${m.name}監督が${e.club}へ。補償金 ${yen(e.comp)}`)}else news(`${m.name}監督が成績不振の責任を取って辞任`);S.sns=snsMgr(m,'fire',e.kind==='step'?'ステップアップ':'辞任')};
    if(i===0){if(Math.random()<e.prob){m.sal=+(m.sal*e.up).toFixed(1);m.years=Math.max(m.years,2);S.morale=clamp(S.morale+(e.kind==='poor'?5:3),0,100);if(e.kind==='poor')m.stale=Math.max(0,(m.stale||0)-0.1);
        news(`${m.name}監督の慰留に成功（年俸 ${yen(m.sal)}）`);queuePop(`${scene('office')}<div class="in"><div class="sub">引き留め交渉</div><h2 style="color:var(--ok)">慰留に成功</h2><p>${e.kind==='step'?`「ここでやり残したことがある」。${nm_}監督は${e.club}からのオファーを断った。`:`「もう一度、選手たちと戦わせてください」。${nm_}監督は続投を決めた。チームの雰囲気が少し上向いた。`}</p><div>${chips([{k:'money',l:'人件費（年）',mn:-m.sal*(1-1/e.up),mx:-m.sal*(1-1/e.up)}])}</div></div>`)}
@@ -754,7 +757,7 @@ function wishRequest(){if(Math.random()>0.35)return;const me=ME(),ranked=S.squad
 function mgrRequest(){const m=S.mgr;if(!m||m.interim||Math.random()>0.6)return;
   const WANT={ハイプレス:['MF','走り続けられるMF','前から追いかけるサッカーには、走れる中盤が足りません。'],ロングボール:['FW','空中戦に強い大型FW','前線で競り勝てる選手がいないと、うちのやり方が成り立ちません。'],ポゼッション:['MF','足元のうまいMF','ボールを持つサッカーには、パスをさばける選手がもう1人必要です。'],カウンター:['FW','スピードのあるFW','カウンターで一発を狙うには、走れるFWが欲しい。'],堅守:['DF','高さと強さのあるDF','守備を固めるなら、最終ラインの柱がもう1枚必要です。'],サイド攻撃:['MF','縦に突破できるサイドの選手','サイドから崩すには、1対1で勝てる選手が欠かせません。']};
   const [ps,what,why]=WANT[m.style]||['MF','中盤の選手','層が薄いので補強をお願いしたい。'],lv=Math.round(ME().str+rnd(1,4)),tmp=newPlayer(ps,lv,26);
-  push({type:'mgr_req',ps,what,why,lv,fee:Math.round(valOf(tmp)*(S.sd?1.15-S.sd.nego/100*0.35:1.1)*10)/10,sal:tmp.sal})}
+  push({type:'mgr_req',mname:S.mgr&&S.mgr.name,ps,what,why,lv,fee:Math.round(valOf(tmp)*(S.sd?1.15-S.sd.nego/100*0.35:1.1)*10)/10,sal:tmp.sal})}
 function winList(){const l=S.win.log;return l.length?`<ul class="news">${l.map(x=>`<li><span class="tag ${x.ok===true?'g':x.ok===false?'r':''}">${x.ok===true?'方針○':x.ok===false?'方針×':'—'}</span>${esc(x.t.replace(/^[^：]*：/,''))}</li>`).join('')}</ul>`:'<p class="sub">選手の出入りはありませんでした。</p>'}
 // ---- 隠し要素：戦術の成熟とマンネリ（数字は見せず、ニュースやSNSでほのめかすだけ）----
 function tacInit(m){if(m.gm==null){m.gm=30;m.mat=0.5;m.stale=0;m.hm={}}}
@@ -1226,7 +1229,7 @@ function advance(){
   if(settled&&(S.support<14||(S.trust<30&&S.streak<=-4))&&!S.flags.ult){S.flags.ult=1;push({type:'ultimatum'})}
   if(S.round>=15&&S.round<=32&&!S.flags.bend&&danger()){const ks=S.visions.filter(k=>VISION[k].bend&&!bent(k));if(ks.length){S.flags.bend=1;push({type:'bend',key:pick(ks)})}}
   if(S.mgr&&!S.mgr.interim&&rk<=3&&avgOf(S.mgr,MGR_ATTR)>60&&!S.flags.poach&&Math.random()<0.04){S.flags.poach=1;const big=S.clubs.filter(x=>x.div<=me.div&&x.pres>=me.pres&&x.id!==S.my);push({type:'poach',club:(big.length?pick(big):pick(S.clubs.filter(x=>x.div===1))).name,comp:Math.round(S.mgr.sal*rnd(1,2))})}
-  if(settled&&!S.mgr.interim&&S.round>=8&&S.round<=34&&S.streak<=-(S.mgr.unhappy?3:4)&&!S.flags.mq&&Math.random()<0.3+(S.mgr.unhappy||0)*0.15){S.flags.mq=1;const m=S.mgr;push({type:'mgr_quit',kind:'poor',up:1.2,prob:clamp(0.55+(S.trust-50)/200+(m.men-50)/200+(S.support-50)/300,0.15,0.85),comp:0})}
+  if(settled&&!S.mgr.interim&&S.round>=8&&S.round<=34&&S.streak<=-(S.mgr.unhappy?3:4)&&!S.flags.mq&&Math.random()<0.3+(S.mgr.unhappy||0)*0.15){S.flags.mq=1;const m=S.mgr;push({type:'mgr_quit',mname:m.name,kind:'poor',up:1.2,prob:clamp(0.55+(S.trust-50)/200+(m.men-50)/200+(S.support-50)/300,0.15,0.85),comp:0})}
   if(S.trust<=0)S.over='fired';
   if(S.money<-spTotal()*1.2)S.over='broke';
   cupDraw(S.round);lcDraw(S.round);aclDraw(S.round);
@@ -1360,7 +1363,7 @@ function applySeason(){
   if(S.mgr&&!S.mgr.interim&&S.mgr.years>0){const m=S.mgr,good=!m.interim&&(E.rank<=3||E.move<0||avgOf(m,MGR_ATTR)>66);
     const big=S.clubs.filter(c=>c.id!==S.my&&(c.div<me.div||(c.div===me.div&&c.pres>me.pres)));
     if(good&&big.length&&Math.random()<0.35){const c=pick(big),gap=c.pres-me.pres+(me.div-c.div)*2;
-      S.pending.push({type:'mgr_quit',kind:'step',club:c.name,up:1.4,prob:clamp(0.55-gap*0.07+(S.trust-50)/250+(S.support-50)/300,0.1,0.85),comp:Math.round(m.sal*rnd(1,2)*10)/10})}}
+      S.pending.push({type:'mgr_quit',mname:m.name,kind:'step',club:c.name,up:1.4,prob:clamp(0.55-gap*0.07+(S.trust-50)/250+(S.support-50)/300,0.1,0.85),comp:Math.round(m.sal*rnd(1,2)*10)/10})}}
   // 親会社の交代（まれ）
   if(!S.over&&S.season-(S.ownerS||0)>=4&&Math.random()<0.12){S.ownerS=S.season;const rich=Math.random()<0.7,co=pick(rich?['ネクスティア・ホールディングス','大和グローバル','ソラリンク・グループ','東邦インダストリーズ','ミナトキャピタル']:['地元の経済連合','市民持ち株会']);
     S.owner={name:co,rich};S.trust=55;
@@ -2186,6 +2189,7 @@ function tryHire(kind,i,over){const p=S.cand[kind][i];if(!p)return false;const c
   modal(`${scene('phone')}<div class="in"><div class="sub">${kind==='mgr'?'監督':'SD'}の交渉</div><h2 style="color:var(--bad)">断られました</h2><p><b>${esc(p.name)}</b>さん「${why}」</p><p class="sub">${over?'年俸を上げても届かなかった。この人はもう候補から外れます。':'年俸を1.5倍にすれば、もう一度だけ口説けます（来てくれる確率 '+Math.round(joinChance(p,true)*100)+'%）。'}</p></div>`,[{t:'閉じる',c:'main'}]);
   return false}
 function hire(kind,i,over){
+  if(kind==='mgr'&&S.cand.mgr[i])purgeMgrEv();
   const p=S.cand[kind][i];if(S[kind]&&!(kind==='mgr'&&S.mgr.interim))return;if(kind==='mgr'&&S.mgr&&S.mgr.interim){keepPrev(S.mgr);news(`暫定監督の${S.mgr.name}さんはヘッドコーチに戻る`);S.msearch=null}
   if(over)p.sal=+(p.sal*1.5).toFixed(1);
   S[kind]=p;S.cand[kind].splice(i,1);if(kind==='mgr'){tacCarry(p);if(S.prevTac)news(S.prevTac.style===p.style&&S.prevTac.fm===p.fm?'前監督と同じ戦い方・フォーメーション。チームはスムーズに入れそう':S.prevTac.style!==p.style&&S.prevTac.fm!==p.fm?'戦い方もフォーメーションも一新。チームは一から作り直し':'前監督と一部共通するやり方。移行はほどほど')}news(`${kind==='mgr'?'監督':'SD'}に ${p.name} さんを指名`);
@@ -2367,12 +2371,13 @@ S=load();
 if(!S||!S.clubs)makeWorld();
 else{if(S.squad)S.squad.forEach(p=>{if(p.home&&p.name.includes('・')){p.name=pick(SN)+' '+pick(GN);p.nat='JP'}});
  if(!S.opNetV){S.opNetV=1;if(S.lastFin&&S.debt>0){const n=opNet(S.lastFin);if(n>=0){S.debt=0;S.lastNet=n}else S.lastNet=n}}
+ if(S.my!=null&&S.pending){S.pending=S.pending.filter(e=>!(MGR_EV.includes(e.type)&&e.type!=='interim_keep'&&(!S.mgr||S.mgr.interim||(e.mname&&S.mgr.name!==e.mname))))}
  if(S.my!=null&&!S.carV3){S.carV3=1;(S.squad||[]).forEach(p=>{delete p.car})}
  if(S.my!=null&&!S.carV2){S.carV2=1;[S.mgr,...(S.cand?S.cand.mgr:[])].forEach(m=>{if(m&&!m.interim)delete m.car})}
  if(S.my!=null&&!S.mgr&&(S.round>0||S.history.length))S.mgr=makeInterim();
  if(S.my!=null&&S.lc&&!S.lc.v2){const q=(S.popQ||[]).length,pd=S.pending.length;lcSetup();Object.keys(LC_AT).map(Number).sort((a,b)=>a-b).forEach(k=>{if(S.round>=k){lcDraw(k);if(S.lc.pending)lcPlay()}});if(S.popQ)S.popQ.length=q;S.pending.length=pd}
  if(S.my!=null&&!S.lc){const q=(S.popQ||[]).length,pd=S.pending.length;lcSetup();Object.keys(LC_AT).map(Number).sort((a,b)=>a-b).forEach(k=>{if(S.round>=k){lcDraw(k);if(S.lc.pending)lcPlay()}});if(S.popQ)S.popQ.length=q;S.pending.length=pd}if(S.mgr&&!S.mgr.fm)S.mgr.fm=pick(STYLE_FM[S.mgr.style]||['4-4-2']);((S.cand&&S.cand.mgr)||[]).forEach(p=>{if(!p.fm)p.fm=pick(STYLE_FM[p.style]||['4-4-2'])});if(!S.cup&&S.my!=null){cupSetup();Object.keys(CUP_AT).forEach(k=>{if(S.round>=+k)S.cup.rd=Math.max(S.cup.rd,CUP_AT[k]+1)});if(S.cup.rd>0){S.cup.alive=[S.my,...S.clubs.filter(c=>c.id!==S.my).sort(()=>Math.random()-.5).map(c=>c.id)].slice(0,[60,32,16,8,4,2,1][S.cup.rd])}}S.clubs.forEach((c,i)=>{if(CLUB_DATA[i])c.name=CLUB_DATA[i][0]});if(S.win===undefined)S.win=null;if(!S.visions){S.visions=[S.vision||'育成'];['堅実','地元','攻撃'].forEach(k=>{if(S.visions.length<3&&!S.visions.includes(k)&&!VCONF.some(([a,b])=>(a===k&&S.visions.includes(b))||(b===k&&S.visions.includes(a))))S.visions.push(k)});S.adhs={};S.visions.forEach(k=>S.adhs[k]=S.adh??60);S.bent={}}if(S.visions.length>VN){S.visions=S.visions.slice(0,VN);updAdh()}S.vSince??={};S.visions.forEach(k=>S.vSince[k]??=1);S.voice??=0;S.apo??=0;S.sdLog??=[];S.youthInv??=0;if(!PLAN[S.policy])S.policy='複数補強';(S.squad||[]).forEach(p=>p.form??=0);if(S.sd&&!S.sd.pref)S.sd.pref=pick(Object.keys(SD_PREF));(S.cand.sd||[]).forEach(p=>p.pref??=pick(Object.keys(SD_PREF)));}
-if(typeof TEST!=='undefined')TEST({joinChance,careerOf,pledge:i=>makePledge(i),expIdx,S:()=>S,reset:()=>makeWorld(),startGame,hire,advance,applySeason,EV,willJoin,myRank,ME,render,setTab:t=>tab=t,showEnd,showResult,renderPick,chooseVision,needPlan,planOK:()=>{S.planOK=planKey()},snsMatch,last:()=>S.last});
+if(typeof TEST!=='undefined')TEST({joinChance,careerOf,fireMgr,pledge:i=>makePledge(i),expIdx,S:()=>S,reset:()=>makeWorld(),startGame,hire,advance,applySeason,EV,willJoin,myRank,ME,render,setTab:t=>tab=t,showEnd,showResult,renderPick,chooseVision,needPlan,planOK:()=>{S.planOK=planKey()},snsMatch,last:()=>S.last});
 else{render();setTimeout(flushPop,300)}
 }
 </script>
