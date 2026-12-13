@@ -881,7 +881,7 @@ const XB={
 // ---- 試合前のゴール裏の横断幕（大事な試合だけ）----
 const PREBAN={
  不満:{kind:'neg',l:()=>BANNERS[Math.min(2,S.voice)],real:1},
- 目標未達:{kind:'neg',l:()=>{const t=S.target.txt.replace(/（.*）/,''),left=ROUNDS-S.round;return ['掲げた目標を忘れるな',`${t}はどこへ行った`,'この順位が現実か','約束を守れ',`残り${left}試合 意地を見せろ`,'目標から逃げるな','言葉だけの目標はいらない']}},
+ 目標未達:{kind:'neg',l:()=>{const t=(S.pledge||S.target).txt.replace(/（.*）/,''),left=ROUNDS-S.round;return ['掲げた目標を忘れるな',`${t}はどこへ行った`,'この順位が現実か','約束を守れ',`残り${left}試合 意地を見せろ`,'目標から逃げるな','言葉だけの目標はいらない']}},
  連敗:{kind:'neg',l:()=>['たちあがれ','闘え','俺たちの声を背に走り続けろ','顔を上げろ 前を向け','ここから這い上がれ','魂を見せろ','エンブレムのために闘え','最後まで走れ']},
  大敗後:{kind:'mix',l:()=>['どんなときでもここにいる','たちあがれ','下を向くな 前を向け','俺たちはここにいる','共に這い上がれ','この悔しさを次へ']},
  ダービー:{kind:'pos',l:()=>['ダービーは勝利だけ','この街の誇りを懸けて',`${ME().place}は俺たちの街`,'絶対に負けられない','勝利以外いらない','街の誇りを守れ']},
@@ -898,8 +898,8 @@ function makePreBan(){
   const n=nextOpp(),L=S.last,big=L&&L.ga-L.gf>=3;let ctx=null;
   const six=n?sixPt(n.opp.id):null;
   const losing=S.streak<0&&S.round>=3;
-  const rk=S.round?myRank():0,gap=rk-(S.target?S.target.rank:20),zoneZ=ME().div===3?2:3,inZone=rk>20-zoneZ;
-  const behind=S.round>=14&&S.round<=32&&S.streak<=0&&(gap>=6||(S.target&&S.target.rank>=17&&inZone));
+  const PUB=S.pledge||S.target,rk=S.round?myRank():0,gap=rk-(PUB?PUB.rank:20),zoneZ=ME().div===3?2:3,inZone=rk>20-zoneZ;
+  const behind=S.round>=14&&S.round<=32&&S.streak<=0&&(gap>=6||(PUB&&PUB.rank>=17&&inZone));
   if(behind&&!(S.flags.gb&&S.round-S.flags.gb<8))ctx='目標未達';
   else if(S.support<30&&losing)ctx='不満';else if(S.streak<=-3&&S.round>=3)ctx='連敗';else if(big)ctx='大敗後';else if(n&&isDerby(S.my,n.opp.id))ctx='ダービー';
   else if(six)ctx=six;else if(S.round===ROUNDS-1)ctx='最終節';
@@ -908,8 +908,8 @@ function makePreBan(){
   if(!ctx)return;const lastSame=(S.banLog||[]).find(b=>b.ctx===ctx&&b.s===S.season);if(lastSame&&S.round+1-lastSame.r<5&&ctx!=='ダービー'&&!sixPt(n&&n.opp.id))return;
   if(lastSame&&lastSame.r===S.round+1)return;
   const P=PREBAN[ctx];S.pb={r:S.round+1,ctx,kind:P.kind,text:pick(P.l().concat(XB[ctx]||[])),real:!!P.real};
-  if(ctx==='目標未達'){S.flags.gb=S.round;S.support=clamp(S.support-2,0,100);news(`ゴール裏に「${S.pb.text}」の横断幕。目標「${S.target.txt}」に対して今${rk}位`);
-    queuePop(`${scene('stand',{ban:S.pb.text})}<div class="in"><div class="sub">第${S.round+1}節・試合前のゴール裏</div><h2 style="color:var(--bad)">目標との差に、ゴール裏が声を上げた</h2><p>シーズン前に掲げた目標は「<b>${esc(S.target.txt)}</b>」。今は<b>${rk}位</b>${gap>0?`で、目標より${gap}つ下`:''}。残り${ROUNDS-S.round}試合。</p><p class="sub">ここから巻き返せば声はおさまる。夏の移籍期間での補強や、監督の見直しも考えどき。</p></div>`)}
+  if(ctx==='目標未達'){S.flags.gb=S.round;S.support=clamp(S.support-2,0,100);news(`ゴール裏に「${S.pb.text}」の横断幕。公約「${(S.pledge||S.target).txt}」に対して今${rk}位`);
+    queuePop(`${scene('stand',{ban:S.pb.text})}<div class="in"><div class="sub">第${S.round+1}節・試合前のゴール裏</div><h2 style="color:var(--bad)">公約との差に、ゴール裏が声を上げた</h2><p>開幕前の記者会見でサポーターに約束した公約は「<b>${esc((S.pledge||S.target).txt)}</b>」。今は<b>${rk}位</b>${gap>0?`で、公約より${gap}つ下`:''}。残り${ROUNDS-S.round}試合。</p><p class="sub">ここから巻き返せば声はおさまる。夏の移籍期間での補強や、監督の見直しも考えどき。</p></div>`)}
   (S.banLog=S.banLog||[]).unshift({s:S.season,r:S.round+1,ctx,text:S.pb.text,real:S.pb.real});S.banLog.length=Math.min(S.banLog.length,30);
 }
 // ---- カップ戦（ニッポン杯・一発勝負のトーナメント）----
@@ -947,18 +947,18 @@ function cupPlay(){
     const me=ME(),opp=C(myRes.h===S.my?myRes.a:myRes.h),won=myRes.w===S.my,home=myRes.h===S.my,gf=home?myRes.hg:myRes.ag,ga=home?myRes.ag:myRes.hg;
     S.cup.log.push({rd,h:myRes.h,a:myRes.a,hg:myRes.hg,ag:myRes.ag,pk:myRes.pk,w:myRes.w,mine:1});
     const giant=won&&opp.div<me.div,upset=!won&&opp.div>me.div;
-    if(won){const pz=CUP_PRIZE[rd+1]||0;if(pz)inc('カップ戦賞金',pz);S.morale=clamp(S.morale+(giant?6:3),0,100);S.support=clamp(S.support+(giant?6:rd>=4?4:1),0,100);if(giant)me.fans=Math.round(me.fans*1.02)}
+    if(won){S.trust=clamp(S.trust+(giant?1.5:0.8),-10,100);const pz=CUP_PRIZE[rd+1]||0;if(pz)inc('カップ戦賞金',pz);S.morale=clamp(S.morale+(giant?6:3),0,100);S.support=clamp(S.support+(giant?6:rd>=4?4:1),0,100);if(giant)me.fans=Math.round(me.fans*1.02)}
     else{S.morale=clamp(S.morale-3,0,100);S.support=clamp(S.support-(upset?6:1),0,100);S.cup.out=rd;if(upset)news(`ニッポン杯で格下の${opp.name}に敗れる波乱`)}
     if(S.cup.line==='best'){pickXI().forEach(p=>{if(Math.random()<0.03){p.inj=ri(1,4);news(`${p.name}がカップ戦で負傷`)}})}
     else S.squad.filter(p=>p.age<=23).forEach(p=>p.ovr=Math.min(p.pot,p.ovr+0.3));
     const champ=won&&rd===5;if(champ){S.support=clamp(S.support+10,0,100);S.trust=clamp(S.trust+8,-10,100)}
     news(`ニッポン杯${CUPN[rd]}：${opp.name}に${gf}-${ga}${myRes.pk?`（PK ${home?myRes.pk[0]:myRes.pk[1]}-${home?myRes.pk[1]:myRes.pk[0]}）`:''}で${won?(champ?'勝利し優勝！':'勝利'):'敗退'}`);
     if(champ)addTitle('cup','ニッポン杯');
-    queuePop(`${champ?celebrate('cup'):''}<div class="in"><div class="sub">ニッポン杯　${CUPN[rd]}${S.cup.line==='rotate'?'　控え中心':''}</div><h2 style="color:${won?'var(--ok)':'var(--bad)'}">${champ?'ニッポン杯 優勝！':won?(giant?'ジャイアントキリング！':'勝ち上がり'):(upset?'格下に敗れる波乱':'敗退')}</h2>
+    queueFront(`${champ?celebrate('cup'):''}<div class="in"><div class="sub">ニッポン杯　${CUPN[rd]}${S.cup.line==='rotate'?'　控え中心':''}</div><h2 style="color:${won?'var(--ok)':'var(--bad)'}">${champ?'ニッポン杯 優勝！':won?(giant?'ジャイアントキリング！':'勝ち上がり'):(upset?'格下に敗れる波乱':'敗退')}</h2>
       <div class="board"><div class="nm">${crest(C(myRes.h),30)}<br>${nm(myRes.h)}</div><div class="sc">${myRes.hg} - ${myRes.ag}</div><div class="nm">${crest(C(myRes.a),30)}<br>${nm(myRes.a)}</div></div>
       ${myRes.pk?`<p class="sub" style="text-align:center">延長でも決着つかず、PK戦 ${myRes.pk[0]}-${myRes.pk[1]}</p>`:''}
       ${myRes.d?`<div class="goals"><div class="r">${myRes.d.ev.filter(e=>(e.me?(myRes.h===S.my):(myRes.h!==S.my))).map(e=>`${esc(e.name)} ${e.min}'`).join('<br>')}</div><div>${myRes.d.ev.filter(e=>(e.me?(myRes.a===S.my):(myRes.a!==S.my))).map(e=>`${esc(e.name)} ${e.min}'`).join('<br>')}</div></div>`:''}
-      <p class="sub">${won?(rd<5?`次は${CUPN[rd+1]}（第${Object.keys(CUP_AT).find(k=>CUP_AT[k]===rd+1)}節のあと）。賞金 +${yen(CUP_PRIZE[rd+1]||0)}`:`優勝賞金 ${yen(CUP_PRIZE[6])}`):'今季のカップ戦はここまで。'}</p></div>`);
+      <p class="sub">${won?(rd<5?`次は${CUPN[rd+1]}（第${Object.keys(CUP_AT).find(k=>CUP_AT[k]===rd+1)}節のあと）。賞金 +${yen(CUP_PRIZE[rd+1]||0)}`:`優勝賞金 ${yen(CUP_PRIZE[6])}`):'今季のカップ戦はここまで。'}</p></div>`,compSNS({sub:`ニッポン杯　${CUPN[rd]}${S.cup.line==='rotate'?'　控え中心':''}`,title:champ?'優勝':won?'勝ち上がり':'敗退',gf,ga,won,lost:!won,dr:false,pk:!!myRes.pk,opp,champ}));
   }
   // 次のラウンドのメンバー相談
   const nextAt=Object.keys(CUP_AT).find(k=>CUP_AT[k]===S.cup.rd);
@@ -1048,13 +1048,40 @@ function tieW(h,a,line,pk){
 }
 function compPop(o){ // o: {title, sub, res(h,a,hg,ag,pk,d), note, trophyKind, color}
   const r=o.m,d=r.d;
-  queuePop(`${o.trophy?celebrate(o.trophy):''}<div class="in"><div class="sub">${o.sub}</div><h2 style="color:${o.color}">${o.title}</h2>
+  const home=r.h===S.my,gf=home?r.hg:r.ag,ga=home?r.ag:r.hg,won=r.w!=null?r.w===S.my:/勝|進出|王者|突破|昇格！/.test(o.title)&&!/敗|ならず/.test(o.title),lost=/敗退|ならず|敗れ/.test(o.title),dr=!won&&!lost&&gf===ga;
+  const sns=compSNS({sub:o.sub,title:o.title,gf,ga,won,lost,dr,pk:!!r.pk,opp:C(home?r.a:r.h),champ:!!o.trophy});
+  queueFront(`${o.trophy?celebrate(o.trophy):''}<div class="in"><div class="sub">${o.sub}</div><h2 style="color:${o.color}">${o.title}</h2>
    <div class="board"><div class="nm">${crest(C(r.h),30)}<br>${esc(C(r.h).name)}</div><div class="sc">${r.hg} - ${r.ag}</div><div class="nm">${crest(C(r.a),30)}<br>${esc(C(r.a).name)}</div></div>
    ${o.agg?`<p class="sub" style="text-align:center">${o.agg}</p>`:''}${r.pk?`<p class="sub" style="text-align:center">PK戦 ${r.pk[0]}-${r.pk[1]}</p>`:''}
    ${d?`<div class="goals"><div class="r">${d.ev.filter(e=>e.me===(r.h===S.my?1:0)).map(e=>`${esc(e.name)} ${e.min}'`).join('<br>')}</div><div>${d.ev.filter(e=>e.me===(r.a===S.my?1:0)).map(e=>`${esc(e.name)} ${e.min}'`).join('<br>')}</div></div>`:''}
-   <p class="sub">${o.note||''}</p></div>`);
+   <p class="sub">${o.note||''}</p></div>`,sns);
 }
+// カップ戦・アジア・プレーオフの試合後のSNS
+function compSNS(c){const club=shortClub(),o=c.opp.name,comp=c.sub.split(/[\s　]/)[0],stage=c.sub.replace(comp,'').trim(),me=ME(),giant=c.won&&c.opp.div<me.div,upset=c.lost&&c.opp.div>me.div,rot=/控え中心/.test(c.sub),po=/プレーオフ/.test(comp),asia=/アジア/.test(comp);
+  const pos=[],neg=[],neu=[],why=[comp];
+  if(c.champ){why.push('優勝');pos.push(`${comp}優勝！！！ タイトル獲った！`,`カップを掲げる瞬間、泣いた`,`${club}が${comp}を獲る日が来るなんて`,`今日のことは一生忘れない`,`優勝の瞬間の${club}ゴール裏、最高の景色だった`,`星がひとつ増えた。誇らしすぎる`)}
+  else if(c.won){pos.push(`${comp}、${stage||'この試合'}突破！ この勢いで行こう`,`カップ戦の夜は特別。勝ってよかった`,`次のラウンドも楽しみ。どこまで行けるか`,`勝ち上がるたびにワクワクが増える`);
+    if(giant){why.push('ジャイアントキリング');pos.push(`ジャイアントキリング！！ ${o}相手にやってくれた`,`格上撃破は痺れる。録画永久保存`,`${o}サポが静かになってて最高`)}
+    if(c.pk){why.push('PK戦');pos.push('PK戦、心臓に悪すぎる…でも勝った！','GK神！ PK止めたシーン何回も見てる','PK蹴った全員を抱きしめたい')}
+    if(rot)pos.push('控え中心でも勝てた。選手層が厚くなった','出番の少ない選手たちが結果を出したのが嬉しい');
+    if(asia)pos.push(`アジアで勝つ${club}、誇らしい`,`アウェイの長距離移動お疲れさま。勝ててよかった`);
+    if(po)pos.push(c.title.includes('昇格')?`昇格！！！ この1年が報われた`:`昇格まであと1勝！ 決勝も全員で`,`プレーオフの空気、これはクセになる`);
+    neu.push('浮かれずにリーグも頑張ろう','日程きついけど、勝ち続けてほしい')}
+  else if(c.dr){neu.push('勝点1。次で取り返そう','悪くない内容。次は勝ちたい');neg.push('勝てた試合だった気がする')}
+  else{why.push(c.pk?'PK負け':'敗退');neg.push(`${comp}、${stage||''}で敗退か…`,'悔しい。けど切り替えるしかない',`${o}のほうが一枚上手だった`);
+    neu.push('リーグに集中しよう','カップ戦はこういうこともある');
+    if(upset){why.push('波乱');neg.push('格下に負けるのはさすがにない','メンバーを落としすぎたんじゃない？','これは恥ずかしい負け方')}
+    if(rot)neg.push('ターンオーバーで負けるなら意味がない','控え組、アピールのチャンスだったのに');
+    if(c.pk)pos.push('PKはくじ引き。胸を張っていい','120分戦った選手たちを責めることはできない');
+    if(/決勝/.test(stage)&&!/準/.test(stage))pos.push('決勝まで来たのは誇り。でも悔しい','この悔しさは来年晴らそう');
+    if(po)neg.push('目の前で昇格を逃した。しばらく立ち直れない','この1年の悔しさを忘れるな');
+    pos.push('それでも応援は続ける。次こそ頼む')}
+  const posts=[],take=(a,n)=>{a.sort(()=>Math.random()-.5);for(let i=0;i<n&&a.length;i++)posts.push({t:deco(a.shift())})};
+  if(c.won||c.champ){take(pos,3);take(neu,1)}else if(c.dr){take(neu,2);take(neg,1)}else{take(neg,2);take(neu,1);take(pos,1)}
+  posts.forEach(x=>{x.n=pick(HN);x.h='@'+pick(['sapo','gate','away','kop','north','south','ultra','green'])+'_'+ri(10,9999);x.l=ri(40,1500)*(c.champ||giant?4:1)|0;x.r=ri(3,Math.max(4,x.l/3|0))});
+  return `<div class="in"><div class="sub">${esc(c.sub)}　${esc(me.name)} ${c.gf}-${c.ga} ${esc(o)}</div><h2>試合後のSNS</h2><div class="sub" style="margin:0 0 6px">#${esc(club)}　${why.map(w=>`<span class="tag ${/敗|波乱|PK負け/.test(w)?'r':'a'}">${w}</span>`).join(' ')}</div>`+posts.sort(()=>Math.random()-.5).map(x=>`<div class="tw"><div class="av" style="background:${col(x.h)}">${esc(x.n[0])}</div><div><div><b>${esc(x.n)}</b> <span class="sub">${esc(x.h)}</span></div><div>${esc(x.t)}</div><div class="sub">♡ ${x.l}　↻ ${x.r}</div></div></div>`).join('')+`</div>`}
 function compEffects(won,dr,oppStr,big){
+  S.trust=clamp(S.trust+(won?(big?1.5:0.8):dr?0:-0.3),-10,100);
   S.morale=clamp(S.morale+(won?3:dr?0:-3),0,100);S.support=clamp(S.support+(won?(big?3:1):dr?0:-1),0,100);
   pickXI().forEach(p=>{if(Math.random()<0.02){p.inj=ri(1,4);news(`${p.name}が負傷（全治${p.inj}週）`)}});
 }
@@ -1168,6 +1195,7 @@ function advance(){
   S.squad.forEach(p=>{if(p.sad&&p.sad>S.round)p.form=Math.min(p.form||0,-3);else if(p.sad)p.sad=0});
   S.streak=w?Math.max(1,S.streak+1):dr?0:Math.min(-1,S.streak-1);
   S.morale=clamp(S.morale+(w?5:dr?0:-5)+(55-S.morale)*0.06*(S.mgr?S.mgr.lead/45:0.6),0,100);
+  {const behind=S.target&&S.round>=5&&myRank()>S.target.rank,dt=w?(0.7+(mine.der||mine.six?0.6:0)+(gf-ga>=3?0.3:0)+(behind?0.5:0)+(S.streak>=3?0.4:0)):dr?(behind?0:0.1):-0.25;S.trust=clamp(S.trust+dt,-10,100)}
   supWhy(`第${S.round}節 ${opp.name}戦 ${gf}-${ga}${w?' 勝利':dr?' 引き分け':' 敗戦'}${mine.der?'（ダービー）':mine.six?'（6ポイントゲーム）':''}${S.voice>0&&!w&&!dr?'・声が大きくなっている':''}${S.apo>0?'・謝罪の余波':''}`,()=>{S.support=clamp(S.support+(w?2:dr?0:-2-S.voice*0.7)*k+(on('攻撃')?gf*0.4-0.4:0)+(on('堅守')&&ga===0?1:0)-(S.apo>0?1:0),0,100)});if(S.apo>0)S.apo--;
   me.fans=Math.round(me.fans*(w?1.006:dr?1.001:0.994)*(1+(S.support-50)/20000)*(has('地元')?1.001:1));
   // 大敗・不満が高い時の試合後ブーイング
@@ -1398,7 +1426,7 @@ function applySeason(){
   if(S.sd){S.sd.age++}
   tacSeason();S.season++;S.morale=55;S.visions.forEach(k=>S.adhs[k]=S.adhs[k]*0.5+30);updAdh();S.apo=0;
   setupSeason();
-  news(`— ${S.season}年目開幕。目標は「${S.target.txt}」 —`);
+  news(`— ${S.season}年目開幕。社長との目標は「${S.target.txt}」 —`);
   return r;
 }
 
@@ -1895,7 +1923,8 @@ function renderHome(){
     <div style="text-align:center;margin:4px 0 6px"><button class="btn sm" data-scout="${n.opp.id}">相手を分析する</button></div>
     <div class="sub" style="text-align:center">相手 ${n.opp.style}・${oppFm(n.opp)}${n.home?`・観客見込み 約${Math.round(Math.min(S.cap,popDemand(n.opp,isDerby(S.my,n.opp.id)))/100)*100|0}人`:''}${S.mgr&&matchupHint(n.opp).includes('強い')?`<br>${matchupHint(n.opp).replace(/<span[^>]*>[^<]*<\/span>/,'')}`:''}</div></div>`})()}
   <div class="card">
-    <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap"><div><span class="serif" style="font-size:30px;font-weight:800">${rk}<span style="font-size:16px">位</span></span> <span class="sub">勝点${t.pts}　${t.w}勝${t.d}分${t.l}敗</span><div style="margin-top:2px">${formGuide()}</div></div><span class="sub">社長の目標：${S.target.txt}${S.pledge?`<br>公約：<b style="color:var(--ink)">${S.pledge.txt}</b>`:''}</span></div>
+    <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap"><div><span class="serif" style="font-size:30px;font-weight:800">${rk}<span style="font-size:16px">位</span></span> <span class="sub">勝点${t.pts}　${t.w}勝${t.d}分${t.l}敗</span><div style="margin-top:2px">${formGuide()}</div></div></div>
+    <div style="display:grid;gap:6px;margin-top:10px">${[[ '社長との目標','中の約束：信頼・解任に関わる',S.target],['サポーターへの公約','外の約束：サポーター満足に関わる',S.pledge]].map(([lab,why,g])=>{if(!g)return `<div style="display:flex;justify-content:space-between;gap:8px;background:var(--card2);border-radius:10px;padding:7px 10px"><span><b style="font-size:13px">${lab}</b><div class="sub" style="font-size:11px">${why}</div></span><span class="sub">まだ発表していない</span></div>`;const d=rk-g.rank,ok=S.round===0||d<=0;return `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;background:var(--card2);border-radius:10px;padding:7px 10px"><span><b style="font-size:13px">${lab}</b><div class="sub" style="font-size:11px">${why}</div></span><span style="text-align:right"><b>${esc(g.txt)}</b><div style="font-size:11.5px;color:${S.round===0?'var(--sub)':ok?'var(--ok)':d<=3?'var(--po)':'var(--bad)'}">${S.round===0?'開幕前':ok?'いまは達成ライン':`あと${d}つ順位を上げたい`}</div></span></div>`}).join('')}</div>
     <div class="minis">
       ${mini('チーム総合',me.str,me.str.toFixed(1),0,'str')}${mini('雰囲気',S.morale,null,1,'morale')}${mini('方針',S.adh,null,1,'adh')}${mini('サポーター',S.support,null,1,'support')}
       ${mini('スポンサー',spMood(),null,1,'sp')}${mini('社長の信頼',S.trust,null,1,'trust')}<div class="mini"><div class="k">サポの声</div><div class="v" style="font-size:15px">${['ふつう','大きい','とても大','激しい'][Math.min(3,S.voice)]}</div></div><div class="mini"><div class="k">資金</div><div class="v ${S.money<0?'lo':''}" style="font-size:15px">${yen(S.money)}</div></div>
@@ -1913,7 +1942,7 @@ function renderHome(){
   if($('talkBtn'))$('talkBtn').onclick=showTalk;
   $('main').querySelectorAll('[data-scout]').forEach(b=>b.onclick=()=>scout(+b.dataset.scout,!!b.dataset.cup));
   $('main').querySelectorAll('[data-go]').forEach(el=>el.onclick=()=>{tab=el.dataset.go;render();scrollTo(0,0)});
-  $('main').querySelectorAll('.mini').forEach(el=>{const k=el.querySelector('.k');if(k&&k.textContent==='サポーター'){el.style.cursor='pointer';k.innerHTML='サポーター <span style="color:var(--acc2);font-size:11px">理由 ›</span>';el.onclick=showSupLog}});
+  $('main').querySelectorAll('.mini').forEach(el=>{const k=el.querySelector('.k');if(k&&k.textContent==='サポーター'){el.style.cursor='pointer';k.innerHTML='サポーター<span style="color:var(--acc2)"> ›</span>';el.onclick=showSupLog}});
 }
 // ---- 軽いチュートリアル ----
 const TUT=[
@@ -1968,6 +1997,7 @@ function nextTip(){
 }
 // お知らせの順番待ち（移籍期間の開始・終了など）→ 終わったらヒント
 function queuePop(html){(S.popQ=S.popQ||[]).push(html)}
+function queueFront(...hs){(S.popQ=S.popQ||[]).unshift(...hs)}
 function flushPop(){
   if(!S||S.my==null||S.over||$('modal').style.display==='flex'||$('coach'))return;
   if(S.popQ&&S.popQ.length){const p=S.popQ.shift();save();modal(p,[{t:'OK',c:'main'}]);return}
@@ -1975,7 +2005,7 @@ function flushPop(){
   const t=nextTip();if(t)modal(`<div class="in"><div class="sub">ヒント</div><h2 style="font-size:19px">知っておくと便利</h2><p>${t.x}</p></div>`,[{t:'OK',c:'main',f:()=>{S.hints[t.k]=1;save()}}]);
 }
 // ---- 画面下の「次の試合」バー ----
-function run(n,show){const b=metrics();for(let i=0;i<n;i++){if(!advance())break;if(S.lastStep==='comp')break;if(S.pending.length||(S.popQ&&S.popQ.length)||S.over)break}S.lastDelta=diffs(b,metrics()).filter(x=>x.k!=='money').map(x=>({...x,mn:x.d,mx:x.d}));if(S.pending.length)tab='home';render();scrollTo(0,0);if(show&&S.lastStep==='league'&&S.last&&!S.over&&!S.pending.length)showResult();else flushPop()}
+function run(n,show){const b=metrics();for(let i=0;i<n;i++){if(!advance())break;if(S.lastStep==='comp')break;if(S.pending.length||(S.popQ&&S.popQ.length)||S.over)break}S.lastDelta=diffs(b,metrics()).filter(x=>x.k!=='money').map(x=>({...x,mn:x.d,mx:x.d}));if(S.pending.length)tab='home';render();scrollTo(0,0);if(show&&S.lastStep==='league'&&S.last&&!S.over)showResult();else flushPop()}
 function skipSheet(){
   const left=ROUNDS-S.round,m=$('modal');
   m.innerHTML=`<div class="mbox skipsheet" role="dialog"><div class="in"><div class="sub">試合の進め方</div><h2>まとめて進める</h2>
@@ -2014,7 +2044,7 @@ function renderBar(){
 function poHTML(po,div){const g=po.games,s=m=>`${nm(m.h)} ${m.hg}-${m.ag} ${nm(m.a)}${m.hg===m.ag?'（引分→上位が勝ち上がり）':''}`;
   return `<h3>${DIVN[div-1]}昇格プレーオフ</h3><div class="sub">準決勝　${s(g[0])}<br>準決勝　${s(g[1])}<br>決勝　${s(g[2])}<br>→ <b>${nm(po.winner)}</b> が昇格</div>`}
 function snsSeason(r){
-  const E=r.E,club=shortClub(),pos=[],neg=[],neu=[],tg=S.target.txt.replace(/（.*）/,''),ttl=(S.titles||[]).filter(t=>t.s===S.season-1).map(t=>t.name);
+  const E=r.E,club=shortClub(),pos=[],neg=[],neu=[],tg=((r.pl&&r.pl.txt)||S.target.txt).replace(/（.*）/,''),ttl=(S.titles||[]).filter(t=>t.s===S.season-1).map(t=>t.name);
   if(E.rank===1)pos.push(`${DIVN[E.div]}優勝！！！ 一生忘れない1年`,`${club}を応援してきて本当によかった`,`泣いた。選手もスタッフも、ゴール裏も最高`);
   if(E.move<0)pos.push(`昇格おめでとう！ 来季は${DIVN[E.div-1]}だ`,`この景色を見るために通い続けてきた`);
   if(E.move>0)neg.push(`降格…言葉が出ない`,`フロントは責任を取れ。このままじゃ戻ってこられない`,`それでも来季もゴール裏にいる。必ず戻ろう`);
@@ -2255,7 +2285,7 @@ function snsMgr(p,kind,reason){
     const vk=has('攻撃')&&DEFS.includes(p.style)?'攻撃':has('堅守')&&ATTACK.includes(p.style)?'堅守':null;if(vk)neg.push(`${p.style}の監督って、「${VISION[vk].t}」を掲げてるのに矛盾してない？`);
     if(has('色')&&!fit)neg.push(`「クラブの色を守る」って言ったのは誰だっけ…`);
     if(!fit&&!has('色'))neu.push(`${p.style}か。${me.phil}が好きで応援してきた身としては複雑`);
-    if(avg<52)neg.push(`正直、誰…？実績ほぼないよね`,`これで「${S.target.txt.split('（')[0]}」いけると本気で思ってる？`);
+    if(avg<52)neg.push(`正直、誰…？実績ほぼないよね`,S.pledge?`これで「${S.pledge.txt.split('（')[0]}」いけると本気で思ってる？`:`この人選で上を目指せるの？`);
     if(p.over)neg.push(`年俸を積んで口説いたらしい。その金、補強に回せなかったのか`);
     if(p.age>=62)neu.push(`${p.age}歳か。経験は十分だけど体力が心配`);
     if(p.age<=42)neu.push(`${p.age}歳の若い監督。勢いに期待したい`);
