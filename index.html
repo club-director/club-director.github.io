@@ -922,7 +922,7 @@ function cupTie(h,a,mine){
   let saved=null;if(mine&&S.cup.line==='rotate'){saved=ME().str;ME().str-=6}
   const m=play(C(h),C(a),true);if(saved!=null)ME().str=saved;
   let w=m.hg>m.ag?h:m.ag>m.hg?a:null,pk=null;
-  if(!w){const ph=0.5+(C(h).str-C(a).str)*0.01;w=Math.random()<ph?h:a;const x=ri(3,5);pk=w===h?[x,x-ri(1,2)]:[x-ri(1,2),x]}
+  if(w==null){const ph=0.5+(C(h).str-C(a).str)*0.01;w=Math.random()<ph?h:a;const x=ri(3,5);pk=w===h?[x,x-ri(1,2)]:[x-ri(1,2),x]}
   return {...m,w,pk};
 }
 // リーグ戦のあとに組み合わせ抽選 → 次に「試合へ」を押すとカップ戦
@@ -1043,7 +1043,7 @@ function tieW(h,a,line,pk){
   let saved=null;if((h===S.my||a===S.my)&&line==='rotate'){saved=ME().str;ME().str-=6}
   const m=play(C(h),C(a),true);if(saved!=null)ME().str=saved;
   let w=m.hg>m.ag?h:m.ag>m.hg?a:null,pkr=null;
-  if(!w&&pk){const ph=0.5+(C(h).str-C(a).str)*0.01;w=Math.random()<ph?h:a;const x=ri(3,5);pkr=w===h?[x,x-ri(1,2)]:[x-ri(1,2),x]}
+  if(w==null&&pk){const ph=0.5+(C(h).str-C(a).str)*0.01;w=Math.random()<ph?h:a;const x=ri(3,5);pkr=w===h?[x,x-ri(1,2)]:[x-ri(1,2),x]}
   return {...m,w,pk:pkr};
 }
 function compPop(o){ // o: {title, sub, res(h,a,hg,ag,pk,d), note, trophyKind, color}
@@ -1084,7 +1084,7 @@ function lcPlay(){
     const key=x+'-'+y,mine=x===S.my||y===S.my;
     if(t==='l1'){const m=tieW(x,y,L.line,false);L.first[key]=[m.hg,m.ag];if(mine){if(S.mgr)detail(m,pickXI());my=m}continue}
     if(t==='l2'){const m=tieW(y,x,L.line,false),f=L.first[key]||[0,0],gx=f[0]+m.ag,gy=f[1]+m.hg;let w=gx>gy?x:gy>gx?y:null,pk=null;
-      if(!w){const ph=0.5+(C(x).str-C(y).str)*0.01;w=Math.random()<ph?x:y;const n=ri(3,5);pk=[n,n-ri(1,2)];if(w!==y)pk=pk;else pk=[pk[1],pk[0]]}
+      if(w==null){const ph=0.5+(C(x).str-C(y).str)*0.01;w=Math.random()<ph?x:y;const n=ri(3,5);pk=[n,n-ri(1,2)];if(w!==y)pk=pk;else pk=[pk[1],pk[0]]}
       next.push(w);if(mine){if(S.mgr)detail(m,pickXI());my={...m,w,pk:pk?(y===m.h?[pk[1],pk[0]]:pk):null};agg=`2試合合計 ${C(x).name} ${gx}-${gy} ${C(y).name}`}continue}
     const m=tieW(x,y,L.line,true);next.push(m.w);if(mine){if(S.mgr)detail(m,pickXI());my=m}
   }
