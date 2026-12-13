@@ -2,7 +2,15 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<meta name="theme-color" content="#0e0f11">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="クラブD物語">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>クラブディレクター物語</title>
 <meta name="claude:search" content="サッカークラブの強化ディレクターになってチームを作るブラウザゲーム。監督とSDを指名し、選手の総合値、スポンサー契約、クラブの方針、サポーターの反発、社長の信頼と向き合いながらN1〜N3リーグで目標達成をめざす。落ち着いたダークな画面のサッカー経営シミュレーション、サカつく風。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -27,10 +35,10 @@ button{font:inherit;cursor:pointer;color:inherit}
 </head>
 <body>
 <style>
-header{position:sticky;top:0;z-index:5;padding:14px 16px 12px;transition:padding .15s;background:linear-gradient(180deg,color-mix(in srgb,var(--club) 38%,var(--bg)) 0%,var(--bg) 100%)}
+header{position:sticky;top:0;z-index:5;padding:calc(14px + env(safe-area-inset-top)) 16px 12px;transition:padding .15s;background:linear-gradient(180deg,color-mix(in srgb,var(--club) 38%,var(--bg)) 0%,var(--bg) 100%)}
 header .t{font-size:12px;color:var(--sub)}header h1{margin:0;font-size:22px;line-height:1.2}
 header .row{display:flex;flex-wrap:nowrap;gap:6px;margin-top:10px;overflow-x:auto;scrollbar-width:none;margin-right:-16px;padding-right:16px}header .row::-webkit-scrollbar{display:none}header .row span{white-space:nowrap;flex:none}
-header.mini{padding:8px 16px 8px;background:color-mix(in srgb,color-mix(in srgb,var(--club) 30%,var(--bg)) 88%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+header.mini{padding:calc(8px + env(safe-area-inset-top)) 16px 8px;background:color-mix(in srgb,color-mix(in srgb,var(--club) 30%,var(--bg)) 88%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
 header.mini .t{display:none}header.mini h1{font-size:16px}header.mini .hd svg{width:26px;height:26px}header.mini .hd{gap:8px}header.mini .row{margin-top:6px}header.mini .row span{font-size:11.5px;padding:1px 8px}
 html{touch-action:manipulation;-webkit-text-size-adjust:100%}button,nav,#bar,.seg{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .mbox{overscroll-behavior:contain}.mbox.drag{transition:none!important}
@@ -1216,6 +1224,7 @@ function advance(){
   if(S.money<-spTotal()*1.2)S.over='broke';
   cupDraw(S.round);lcDraw(S.round);aclDraw(S.round);
   makePreBan();
+  if(S.round===2&&!S.instTip&&typeof matchMedia==='function'&&!isStandalone()){S.instTip=1;queuePop(`<div class="in"><div class="sub">ちょっとしたコツ</div><h2>ホーム画面に追加できます</h2><p>ホーム画面に追加すると、ブラウザの枠が消えてアプリのように全画面で遊べます。</p><p class="sub">やり方は「クラブ」タブのいちばん下の「ホーム画面に追加する」からいつでも見られます。</p></div>`)}
   if(S.round===ROUNDS){if(!startPO())S.endData=finishSeason()}
   return true;
 }
@@ -1516,12 +1525,21 @@ function trophyMini(kind,h_=96){
 function trophyShelf(list,emptyTxt){
   if(!list.length)return `<p class="sub">${emptyTxt}</p>`;
   const g={};list.forEach(t=>{const k=t.kind+'|'+t.name;(g[k]=g[k]||{kind:t.kind,name:t.name,ys:[]}).ys.push(t.y||t.s)});
-  const items=Object.values(g).sort((a,b)=>['acl','league1','league','cup','lc','league2','league3','promo'].indexOf(a.kind)-['acl','league1','league','cup','lc','league2','league3','promo'].indexOf(b.kind));
+  const ORD=['acl','league1','league','cup','lc','league2','league3','promo'];
+  const items=Object.values(g).sort((a,b)=>ORD.indexOf(a.kind)-ORD.indexOf(b.kind));
   const rows=[];for(let i=0;i<items.length;i+=3)rows.push(items.slice(i,i+3));
-  return `<div style="border-radius:14px;padding:10px 10px 4px;background:linear-gradient(180deg,#2a1c12,#1a110a);box-shadow:inset 0 0 0 2px #3d2a1a,inset 0 0 30px rgba(0,0,0,.6)">
-   ${rows.map(r=>`<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;align-items:end;padding:8px 4px 0;background:radial-gradient(ellipse at 50% 0%,rgba(255,230,170,.12),transparent 70%)">${r.map(t=>`<div style="text-align:center">${trophyMini(t.kind)}<div style="margin-top:2px;position:relative">${t.ys.length>1?`<span style="position:absolute;top:-112px;right:4px;background:var(--acc2);color:#fff;border-radius:10px;padding:0 6px;font-size:11px;font-weight:700">×${t.ys.length}</span>`:''}</div></div>`).join('')}</div>
-     <div style="height:8px;margin:0 -4px;background:linear-gradient(180deg,#6b4a2c,#3a2715);border-radius:2px;box-shadow:0 3px 4px rgba(0,0,0,.5)"></div>
-     <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:4px 2px 10px">${r.map(t=>`<div style="background:linear-gradient(180deg,#c9a85a,#8d6c2a);color:#1d1408;border-radius:3px;padding:3px 4px;text-align:center;font-size:10.5px;line-height:1.3"><b>${esc(t.name)}</b><br>${t.ys.slice(-4).join('・')}${t.ys.length>4?'…':''}</div>`).join('')}</div>`).join('')}
+  // 木目の外枠・奥の板・上からのスポットライト・ガラスの映り込みで、本物の飾り棚っぽく
+  const wood='repeating-linear-gradient(92deg,rgba(255,255,255,.025) 0 2px,transparent 2px 7px),repeating-linear-gradient(88deg,rgba(0,0,0,.12) 0 1px,transparent 1px 11px)';
+  return `<div style="position:relative;border-radius:10px;padding:12px;background:${wood},linear-gradient(180deg,#5a3a20,#3b2513 60%,#2c1b0e);box-shadow:0 10px 24px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,220,170,.25),inset 0 -2px 0 rgba(0,0,0,.4)">
+   <div style="position:relative;border-radius:4px;overflow:hidden;background:repeating-linear-gradient(90deg,rgba(0,0,0,.18) 0 1px,transparent 1px 48px),linear-gradient(180deg,#24170d,#140d07);box-shadow:inset 0 0 0 1px #1a100a,inset 0 12px 30px rgba(0,0,0,.7),inset 0 -6px 20px rgba(0,0,0,.6)">
+   ${rows.map(r=>`<div style="position:relative;display:grid;grid-template-columns:repeat(3,1fr);gap:6px;align-items:end;padding:14px 6px 0">
+       ${[0,1,2].map(k=>`<div style="position:absolute;top:0;left:${k*33.3}%;width:33.3%;height:100%;background:radial-gradient(ellipse 45% 75% at 50% 0%,rgba(255,236,190,.20),rgba(255,220,160,.06) 55%,transparent 75%);pointer-events:none"></div>`).join('')}
+       ${r.map(t=>`<div style="position:relative;text-align:center"><div style="position:absolute;left:18%;right:18%;bottom:-2px;height:10px;border-radius:50%;background:radial-gradient(rgba(0,0,0,.6),transparent 70%)"></div>${trophyMini(t.kind)}${t.ys.length>1?`<span style="position:absolute;top:2px;right:6px;background:linear-gradient(180deg,#e9d28b,#a8822f);color:#1d1408;border-radius:10px;padding:0 7px;font-size:11px;font-weight:800;box-shadow:0 1px 2px rgba(0,0,0,.5)">×${t.ys.length}</span>`:''}</div>`).join('')}</div>
+     <div style="height:10px;margin:0;background:${wood},linear-gradient(180deg,#8a6038,#5b3c20 45%,#3a2512);box-shadow:0 4px 6px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,220,170,.35)"></div>
+     <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:6px 8px 12px">${r.map(t=>`<div style="background:linear-gradient(180deg,#e8cf86,#b8913f 55%,#8d6c2a);color:#241806;border-radius:2px;padding:3px 4px;text-align:center;font-size:10.5px;line-height:1.3;box-shadow:0 1px 2px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.4)"><b>${esc(t.name)}</b><br>${t.ys.slice(-4).join('・')}${t.ys.length>4?'…':''}</div>`).join('')}</div>`).join('')}
+   <div style="position:absolute;inset:0;pointer-events:none;background:linear-gradient(115deg,transparent 0 18%,rgba(255,255,255,.07) 22%,transparent 30% 62%,rgba(255,255,255,.05) 66%,transparent 72%)"></div>
+   </div>
+   <div style="position:absolute;left:50%;top:50%;width:3px;height:26px;margin:-13px 0 0 -1.5px;border-radius:2px;background:linear-gradient(90deg,#8a6a2a,#e8cf86,#8a6a2a);box-shadow:0 1px 2px rgba(0,0,0,.6);opacity:.0"></div>
   </div>`;
 }
 
@@ -1582,15 +1600,41 @@ function formGuide(n=5){const d=ME().div,out=[];for(let r=S.round-1;r>=0&&out.le
   return `<span class="form">${out.map(x=>`<i style="background:${x==='W'?'var(--ok)':x==='L'?'var(--bad)':'#7a766e'}">${x==='W'?'勝':x==='L'?'負':'分'}</i>`).join('')||'<span class="sub">まだ試合なし</span>'}</span>`}
 
 // --- クラブ選択 ---
+// ---- ホーム画面に追加（アプリのように遊ぶ）----
+const GAME_URL='https://club-director.github.io/';
+let _bip=null;typeof addEventListener==='function'&&addEventListener('beforeinstallprompt',e=>{e.preventDefault();_bip=e});
+function isStandalone(){try{return matchMedia('(display-mode: standalone)').matches||navigator.standalone===true}catch(e){return false}}
+function osKind(){const u=(typeof navigator!=='undefined'&&navigator.userAgent)||'';return /iPhone|iPad|iPod/.test(u)||(/Macintosh/.test(u)&&navigator.maxTouchPoints>1)?'ios':/Android/.test(u)?'android':'pc'}
+const SHARE_IC='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px"><path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>';
+function showInstall(){
+  const os=osKind(),here=typeof location!=='undefined'&&location.hostname==='club-director.github.io',m=$('modal');
+  const step=(n,t,x)=>`<div style="display:flex;gap:12px;align-items:flex-start;margin:10px 0"><div style="flex:none;width:28px;height:28px;border-radius:50%;background:var(--acc);color:#fff;font-weight:800;display:flex;align-items:center;justify-content:center">${n}</div><div><b>${t}</b>${x?`<div class="sub" style="font-size:13px">${x}</div>`:''}</div></div>`;
+  let body='';
+  if(isStandalone())body=`<p>もうホーム画面から開いています。このまま遊べます。</p>`;
+  else{
+    if(!here)body+=`<div class="card" style="padding:10px 12px;margin:6px 0 10px"><b>まずはゲームのページを開こう</b><div class="sub" style="font-size:13px;margin:4px 0 8px">ホーム画面に追加するのは、ブラウザで開いたゲームのページです。</div><a class="btn sm" href="${GAME_URL}" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;text-decoration:none">${GAME_URL} を開く</a></div>`;
+    if(os==='ios')body+=step(1,'Safariで開く','LINEやXの中で開いた場合は、右下などの「…」から「Safariで開く」を選んでね')+step(2,`下の${SHARE_IC}（共有ボタン）を押す`,'画面の下（iPadは右上）にある、四角から矢印が出ているボタン')+step(3,'「ホーム画面に追加」を押す','見つからないときは、メニューを下にスクロール')+step(4,'右上の「追加」を押す','ホーム画面にトロフィーのアイコンができます');
+    else if(os==='android')body+=(_bip?`<button class="btn main" id="instNow" style="width:100%;margin:6px 0 4px">ホーム画面に追加する</button><p class="sub" style="font-size:12.5px;text-align:center;margin:0 0 6px">押すだけで追加できます</p>`:'')+step(1,'Chromeで開く','LINEやXの中で開いた場合は「ブラウザで開く」を選んでね')+step(2,'右上の「︙」を押す','')+step(3,'「ホーム画面に追加」か「アプリをインストール」を押す','')+step(4,'「追加」または「インストール」を押す','ホーム画面にトロフィーのアイコンができます');
+    else body+=`<p>スマホで <b>${GAME_URL}</b> を開いて、この画面の手順でホーム画面に追加してください。パソコンのChromeなら、アドレスバー右端のインストールボタンからも追加できます。</p>`;
+    body+=`<p class="sub" style="font-size:12.5px;margin-top:10px">ホーム画面から開くと、ブラウザの枠が消えてアプリのように全画面で遊べます。${os==='ios'?'<b>iPhone・iPadでは、ホーム画面のアプリはSafariとは別にセーブされるため、最初からのスタートになります。</b>':'セーブデータは、同じブラウザで遊んでいたものがそのまま使えます。'}</p>`}
+  m.innerHTML=`<div class="mbox" role="dialog"><div class="in"><div class="sub">アプリのように遊ぶ</div><h2>ホーム画面に追加しよう</h2>
+   <div style="display:flex;align-items:center;gap:12px;margin:6px 0 4px"><img src="icon-192.png" alt="" width="56" height="56" style="border-radius:14px;box-shadow:0 4px 12px rgba(0,0,0,.4)" onerror="this.style.display='none'"><div><b>クラブD物語</b><div class="sub" style="font-size:12.5px">${os==='ios'?'iPhone・iPad':os==='android'?'Android':'スマホ'}での追加のしかた</div></div></div>${body}</div>
+   <div class="mfoot"><div class="mbtns"><button class="btn main" id="instClose" style="flex:1">閉じる</button></div></div></div>`;
+  m.style.display='flex';
+  $('instClose').onclick=()=>{m.style.display='none';setTimeout(flushPop,0)};
+  const ib=document.getElementById('instNow');if(ib)ib.onclick=async()=>{try{_bip.prompt();await _bip.userChoice}catch(e){}_bip=null;m.style.display='none'};
+}
 function renderPick(){
   $('nav').hidden=true;$('bar').hidden=true;
   const list=S.clubs.filter(c=>c.div===pickDiv).sort((a,b)=>b.pres-a.pres||b.str-a.str);
   $('main').innerHTML=`
   <div class="hero">${scene('stand',{ban:'この情熱は揺るがない お前達が戦う場所に俺たちは必ずいる'})}<div class="in"><h1>どのクラブの強化を任される？</h1><p class="sub" style="font-size:15px;margin:0">あなたは強化ディレクター。クラブの方針を決め、監督とSDを選び、スポンサーやサポーターの声と向き合いながら、社長が決めた目標をめざします。社長の信頼がなくなれば解任です。</p></div></div>
+  ${isStandalone()?'':`<button class="btn" id="instBtn" style="width:100%;margin:0 0 12px;display:flex;align-items:center;justify-content:center;gap:8px">📲 ホーム画面に追加してアプリで遊ぶ</button>`}
   <div class="seg">${[1,2,3].map(d=>`<button data-d="${d}" class="${pickDiv===d?'on':''}">${DIVN[d]}</button>`).join('')}</div>
   <div class="card">${list.map(c=>`<button class="btn clubpick" data-id="${c.id}"><span style="display:flex;align-items:center;gap:8px">${crest(c,22)}${esc(c.name)}</span><span class="sub">${stars(c.pres)}　${targetFor(c).txt}</span></button>`).join('')}</div>
   <p class="sub">クラブ名・人物・企業名はすべて架空です。★はクラブの格（規模・人気）。</p>`;
   $('main').querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{pickDiv=+b.dataset.d;renderPick()});
+  {const ib=document.getElementById('instBtn');if(ib)ib.onclick=showInstall}
   $('main').querySelectorAll('[data-id]').forEach(b=>b.onclick=()=>{
     const c=C(+b.dataset.id);
     modal(`<div class="in"><h2>${esc(c.name)}</h2><p>${DIVN[c.div]}　格 ${stars(c.pres)}<br>クラブの色：<b>${c.phil}</b>（${STYLES[c.phil].desc}）<br>社長の目標：<b>${targetFor(c).txt}</b></p></div>`,
@@ -2291,7 +2335,7 @@ function renderClub(){
   <div class="card"><h2>クラブの殿堂</h2>${(S.hof||[]).length?S.hof.map(x=>`<div class="kv"><span><b>${esc(x.name)}</b> <span class="sub">${x.type==='mgr'?'監督':x.pos}・${x.years}</span><br><span class="sub" style="font-size:12px">${esc(x.why)}</span></span><b style="font-size:13px;white-space:nowrap">${x.type==='mgr'?esc(x.rec):`${x.app} APPS ${x.g}G`}</b></div>`).join(''):'<p class="sub">長くクラブを支えた選手が引退したり、実績のある監督が去ったりすると、ここに名前が刻まれます。</p>'}</div>
   <div class="card"><h2>クラブの年表</h2>${S.history.length?S.history.map(x=>`<div class="kv"><span><span class="sub" style="display:inline-block;min-width:44px">${x.y||(2025+x.season)}</span>${DIVN[x.div]} <b>${x.rank}位</b>${x.move<0?' <span class="tag g">昇格</span>':x.move>0?' <span class="tag r">降格</span>':''}${x.titles?` <span class="tag a">${esc(x.titles)}</span>`:''}<br><span class="sub" style="font-size:12px">${x.mgr?'監督 '+esc(x.mgr):''}${x.top?'　得点王 '+esc(x.top):''}</span></span></div>`).join(''):'<p class="sub">シーズンが終わるごとに記録されます。</p>'}</div>
   <div class="card"><h2>あなたの歩み</h2>${(S.resume||[]).length?`<div class="sub" style="margin-bottom:6px">これまでのクラブ：${S.resume.map(r=>`${esc(r.club)}（${r.from}〜${r.to}・タイトル${r.titles}）`).join(' → ')} → <b style="color:var(--ink)">${esc(ME().name)}</b></div>`:''}${S.history.length?`<ul class="news">${S.history.map(h=>`<li>${h.season}年目：${DIVN[h.div]} ${h.rank}位${h.rank===1?'（優勝）':''}${h.move<0?'　昇格':h.move>0?'　降格':''}　<span class="sub">${h.pledge?`公約 ${esc(h.pledge)}　`:''}方針 ${esc(VISION[h.vision]?VISION[h.vision].t:h.vision||'')} 守り具合${h.adh}</span></li>`).join('')}</ul>`:'<p class="sub">まだ記録はありません</p>'}</div>
-  <div class="card btns"><button class="btn" id="tutBtn">はじめてガイドをもう一度</button><button class="btn bad" id="resetBtn">はじめからやり直す</button></div>`;
+  <div class="card btns">${isStandalone()?'':'<button class="btn" id="instBtn2">📲 ホーム画面に追加する</button>'}<button class="btn" id="tutBtn">はじめてガイドをもう一度</button><button class="btn bad" id="resetBtn">はじめからやり直す</button></div>`;
   // セクション分け（スクロールを減らす）
   const SEC={'トロフィー棚':'記録','クラブの殿堂':'記録','クラブの年表':'記録','お金の見通し':'お金','クラブの方針':'方針','補強の準備':'方針','補強は方針に沿っている？':'方針','お金':'お金','施設投資':'お金','スポンサー':'スポンサー','観客動員と人気':'観客','ゴール裏の横断幕':'観客','トロフィー':'記録','あなたの歩み':'記録','クラブ情報':'記録'};
   const cards=[...$('main').children];cards.forEach(c=>{const t=(c.querySelector('h2')||{}).textContent||'';const k=Object.keys(SEC).find(x=>t.startsWith(x));c.dataset.sec=k?SEC[k]:'記録'});
@@ -2305,7 +2349,7 @@ function renderClub(){
   if($('visChange'))$('visChange').onclick=()=>chooseVision(null,true);
   $('main').querySelectorAll('[data-up]').forEach(b=>b.onclick=()=>{const k=b.dataset.up,lv=S.fac[k],c=FCOST[lv+1];exp('施設投資',c);S.fac[k]++;S.trust=clamp(S.trust-2,-10,100);news(`${k==='train'?'練習場':'ユース施設'}をLv${lv+1}に`);render()});
   $('ext').onclick=()=>{exp('施設投資',extC);S.cap+=ext;S.trust=clamp(S.trust-3,-10,100);news(`スタジアムを増築（収容 ${S.cap.toLocaleString()}人）`);render()};
-  $('tutBtn').onclick=()=>{tab='home';render();scrollTo(0,0);tutorial(0)};
+  $('tutBtn').onclick=()=>{tab='home';render();scrollTo(0,0);tutorial(0)};{const ib=document.getElementById('instBtn2');if(ib)ib.onclick=showInstall}
   $('resetBtn').onclick=()=>modal('<div class="in"><h2>はじめからやり直しますか？</h2><p>今のセーブデータは消えます。</p></div>',[{t:'やめる'},{t:'やり直す',c:'bad',f:reset}]);
 }
 
