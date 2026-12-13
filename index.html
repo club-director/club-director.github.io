@@ -360,7 +360,7 @@ function setupSeason(){
   S.round=0;S.pledge=null;S.boos=0;S.win=null;S.fin={inc:{},exp:{}};S.flags={};S.endData=null;S.streak=0;S.bent={};S.last=null;
   S.squad.forEach(p=>{p.g=0;p.as=0;p.app=0;p.ck=p.ovr});S.ckFrom=1;
   cupSetup();S.acl=null;if(S.aclQ){aclSetup();S.aclQ=false}lcSetup();
-  S.target=targetFor(ME());S.targetBase=S.target;S.tbExtra=S.tbExtraNext||0;S.tbExtraNext=0;S.targetSet=false;S.pending.unshift({type:'target_set'});S.cand={mgr:gen('mgr',6),sd:gen('sd',5)};S.msearch=null;
+  S.target=targetFor(ME());S.targetBase=S.target;S.tbExtra=S.tbExtraNext||0;S.tbExtraNext=0;S.targetSet=false;S.pending.unshift({type:'target_set'});S.cand={mgr:gen('mgr',6),sd:gen('sd',5)};S.msearch=null;if(S.season>1&&S.mgr)S.pending.splice(1,0,{type:'mgr_next',mname:S.mgr.name,interim:!!S.mgr.interim});
   winOpen('開幕前',0,0);queuePop(`${scene('phone')}<div class="in"><div class="sub">移籍期間</div><h2>開幕前の移籍期間が始まりました</h2><p>開幕戦の直前まで、選手の獲得と放出ができます。SDは開幕前に補強に動きます。補強の方針は「クラブ」タブで決めておきましょう。</p></div>`);
 }
 
@@ -492,7 +492,7 @@ const danger=()=>{const d=ME().div,rk=myRank();return (d<3&&rk>=16)||rk>=S.targe
 
 // ============ 決断イベント ============
 function push(e,multi){if(S.pending.length<4&&(multi||!S.pending.some(x=>x.type===e.type)))S.pending.push(e)}
-function fireCost(p){return p.sal*((p.years-1)+(ROUNDS-S.round)/ROUNDS)*0.5}
+function fireCost(p){return Math.max(0,p.sal*((p.years-1)+(ROUNDS-S.round)/ROUNDS)*0.5)}
 // ---- 暫定監督と監督探し ----
 function makeInterim(){
   const q=rnd(34,60),me=ME(),p={name:pname(),age:ri(40,58),years:1,interim:true,type:'暫定監督',gm:0,mat:0.35,stale:0,hm:{},rec:{w:0,d:0,l:0}};
@@ -516,6 +516,10 @@ const MGR_EV=['mgr_quit','mgr_req','interim_keep'];
 function mgrTenure(m){return m.hiredS==null?99:(S.season-m.hiredS)*ROUNDS+S.round-(m.hiredR||0)}
 function purgeMgrEv(){const before=S.pending.length;S.pending=S.pending.filter(e=>!MGR_EV.includes(e.type));return before-S.pending.length}
 function vacateMgr(){purgeMgrEv();const pv=S.prevTac;S.mgr=makeInterim();if(pv&&Math.random()<0.7)S.mgr.fm=pv.fm;tacCarry(S.mgr);if(S.round>0)S.cand.mgr=S.cand.mgr.filter(p=>joinChance(p)>=0.5).slice(0,2);news(`ヘッドコーチの${S.mgr.name}さんが暫定監督に就任`)}
+// オフの監督交代：その場で後任候補を揃えて、スタッフ画面へ
+function offseasonPick(fromInterim){const n=ri(3,5),add=gen('mgr',n);add.forEach(p=>p.fresh=1);S.cand.mgr=add.concat(S.cand.mgr||[]).slice(0,9);S.flags.preSearch=1;S.msearch=null;
+  tab='staff';candTab='mgr';news(`オフの監督探しで後任候補が揃った（${S.cand.mgr.length}人）`);
+  queuePop(`${scene('office')}<div class="in"><div class="sub">来季の監督</div><h2>後任を選ぼう</h2><p>オフなので、後任候補がすぐに揃いました（${S.cand.mgr.length}人）。<b>スタッフ</b>画面の候補から指名してください。</p><p class="sub">${S.mgr&&S.mgr.interim?`いまはヘッドコーチの${esc(S.mgr.name)}さんが暫定監督です。「正式な監督にする」を押せば、そのまま来季の監督にもできます。`:''}</p></div>`)}
 function promoteInterim(){const m=S.mgr;if(!m||!m.interim)return;m.hiredS=S.season;m.hiredR=S.round;m.interim=false;m.years=2;m.sal=+Math.max(m.sal*2.2,1.9*Math.exp(avgOf(m,MGR_ATTR)*0.045)*0.75).toFixed(1);
   m.type=MGR_TYPE[MGR_ATTR.reduce((a,[k])=>m[k]>m[a]?k:a,MGR_ATTR[0][0])];S.msearch=null;S.morale=clamp(S.morale+4,0,100);news(`暫定監督の${m.name}さんを正式な監督に（2年契約・年俸 ${yen(m.sal)}）`);S.sns=snsMgr(m,'promo')}
 function startSearch(){exp('調査費',3);
@@ -632,6 +636,15 @@ const EV={
    if(i===0){const pl=mask(newPlayer(e.ps,e.lv,ri(23,29)),S.sd?S.sd.scout/100:0.4),from=levelClub(pl);pl.from=from;
      buyPlayer(pl,e.fee,from);S.tbExtra=Math.max(0,(S.tbExtra||0)-e.fee);S.morale=clamp(S.morale+5,0,100);m.mat=clamp((m.mat||0)+0.05,0,1);logSD(`監督の要望で${pl.name}（${pl.pos}・${estTxt(pl)}）を${from}から ${yen(e.fee)} で獲得`,judge('buy',pl,e.fee),'あなた')}
    else{S.morale=clamp(S.morale-3,0,100);m.unhappy=(m.unhappy||0)+1;news(`監督の補強要望を断った。${shortN(m.name)}監督は「分かりました」とだけ…`)}}},
+ mgr_next:{v:e=>{const m=S.mgr,h=S.history&&S.history[0],rec=h?`昨季は${h.div?DIVN[h.div]+"で":""}${h.rank}位。`:'',c=m?fireCost(m):0;
+   if(!m||m.name!==e.mname)return {sc:'office',who:'社長',t:'来季の監督',x:'監督はすでに決まっています。',o:['閉じる']};
+   return e.interim?{sc:'office',who:`暫定監督 ${m.name}`,t:'来季の監督をどうする？',x:`${rec}シーズン途中から指揮した暫定監督の${m.name}さん（${m.rec?`${m.rec.w}勝${m.rec.d}分${m.rec.l}敗`:'—'}）。正式な監督にするか、新しい監督を選ぶか決めよう。オフなので、候補はすぐに揃う。`,o:['正式な監督にする','新しい監督を選ぶ（候補を見る）']}
+    :{sc:'office',who:`監督 ${m.name}`,t:'来季も任せる？',x:`${rec}${m.name}監督に来季も指揮を任せるか、ここで交代するか。${m.years>0?`契約は残り${m.years}年。交代するなら違約金 ${yen(c)}。`:'契約は今季で満了。交代しても違約金はかからない。'}交代する場合は、ヘッドコーチがいったん暫定監督になり、すぐに後任を選べる（暫定監督をそのまま正式にすることもできる）。`,o:['続投させる','交代して、後任を選ぶ']}},
+  p(e,i){const m=S.mgr;if(!m||m.name!==e.mname)return;
+   if(e.interim){if(i===0)promoteInterim();else offseasonPick(true);return}
+   if(i===0){if(m.years<=0)m.years=1;S.morale=clamp(S.morale+2,0,100);news(`${m.name}監督の続投が決定`);return}
+   if(m.years>0)fireMgr('シーズン終了後の交代');else{keepPrev(m);S.mgr=null;news(`${m.name}監督が契約満了で退任`);S.sns=snsMgr(m,'fire','契約満了');vacateMgr()}
+   offseasonPick(false)}},
  interim_keep:{v:e=>{const m=S.mgr,r=m&&m.rec||{w:0,d:0,l:0};return {sc:'board',who:`暫定監督 ${m?m.name:''}`,t:'暫定監督の評判が上々',x:`就任から${r.w}勝${r.d}分${r.l}敗。選手の信頼も厚く、「このまま任せては」という声が出ています。正式な監督にすると2年契約で、年俸は上がります。`,o:['正式な監督にする','このまま後任を探す']}},
   p(e,i){if(i===0)promoteInterim();else news('暫定監督の続投は見送り。後任探しを続ける')}},
  mgr_quit:{v:e=>{const m=S.mgr,chance=e.prob>=0.65?'高い':e.prob>=0.4?'五分五分':'低い';return {sc:e.kind==='step'?'press':'office',who:`監督 ${m?m.name:''}`,
