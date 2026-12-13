@@ -500,9 +500,11 @@ function hofMgr(m){const H=(m.hist||[]).filter(x=>x.club===ME().name),ttl=H.filt
   (S.hof=S.hof||[]).unshift({type:'mgr',name:m.name,years:`${H.length}シーズン`,rec:H.map(x=>x.res.split('・').pop()).slice(0,3).join('／'),why:ttl?'タイトル・昇格をもたらした名将':'長期政権を築いた指揮官',y:NOW()});news(`【殿堂入り】${m.name}監督がクラブの殿堂に`)}
 // 監督が代わったら、前の監督がらみの相談（辞任の申し出・選手のリクエストなど）は取り下げる
 const MGR_EV=['mgr_quit','mgr_req','interim_keep'];
+// 就任してからの試合数（リーグ戦の節数）。就任半年（19節）までは他クラブからの引き抜きは来ない
+function mgrTenure(m){return m.hiredS==null?99:(S.season-m.hiredS)*ROUNDS+S.round-(m.hiredR||0)}
 function purgeMgrEv(){const before=S.pending.length;S.pending=S.pending.filter(e=>!MGR_EV.includes(e.type));return before-S.pending.length}
 function vacateMgr(){purgeMgrEv();const pv=S.prevTac;S.mgr=makeInterim();if(pv&&Math.random()<0.7)S.mgr.fm=pv.fm;tacCarry(S.mgr);if(S.round>0)S.cand.mgr=S.cand.mgr.filter(p=>joinChance(p)>=0.5).slice(0,2);news(`ヘッドコーチの${S.mgr.name}さんが暫定監督に就任`)}
-function promoteInterim(){const m=S.mgr;if(!m||!m.interim)return;m.interim=false;m.years=2;m.sal=+Math.max(m.sal*2.2,1.9*Math.exp(avgOf(m,MGR_ATTR)*0.045)*0.75).toFixed(1);
+function promoteInterim(){const m=S.mgr;if(!m||!m.interim)return;m.hiredS=S.season;m.hiredR=S.round;m.interim=false;m.years=2;m.sal=+Math.max(m.sal*2.2,1.9*Math.exp(avgOf(m,MGR_ATTR)*0.045)*0.75).toFixed(1);
   m.type=MGR_TYPE[MGR_ATTR.reduce((a,[k])=>m[k]>m[a]?k:a,MGR_ATTR[0][0])];S.msearch=null;S.morale=clamp(S.morale+4,0,100);news(`暫定監督の${m.name}さんを正式な監督に（2年契約・年俸 ${yen(m.sal)}）`);S.sns=snsMgr(m,'promo')}
 function startSearch(){exp('調査費',3);
   if(S.round===0&&!S.flags.preSearch){S.flags.preSearch=1;const n=ri(3,4),add=gen('mgr',n);add.forEach(p=>p.fresh=1);S.cand.mgr=add.concat(S.cand.mgr).slice(0,9);news(`オフの監督探しで候補が${n}人見つかった（調査費 300万円）`);
@@ -1362,7 +1364,7 @@ function applySeason(){
   ['mgr','sd'].forEach(k=>{const p=S[k];if(!p||p.interim)return;p.years--;if(p.years<=0){p.years=0;S.pending.push({type:'renew',kind:k,name:p.name})}});
   if(S.mgr&&!S.mgr.interim&&S.mgr.years>0){const m=S.mgr,good=!m.interim&&(E.rank<=3||E.move<0||avgOf(m,MGR_ATTR)>66);
     const big=S.clubs.filter(c=>c.id!==S.my&&(c.div<me.div||(c.div===me.div&&c.pres>me.pres)));
-    if(good&&big.length&&Math.random()<0.35){const c=pick(big),gap=c.pres-me.pres+(me.div-c.div)*2;
+    if(good&&big.length&&mgrTenure(m)>=ROUNDS/2&&Math.random()<0.35){const c=pick(big),gap=c.pres-me.pres+(me.div-c.div)*2;
       S.pending.push({type:'mgr_quit',mname:m.name,kind:'step',club:c.name,up:1.4,prob:clamp(0.55-gap*0.07+(S.trust-50)/250+(S.support-50)/300,0.1,0.85),comp:Math.round(m.sal*rnd(1,2)*10)/10})}}
   // 親会社の交代（まれ）
   if(!S.over&&S.season-(S.ownerS||0)>=4&&Math.random()<0.12){S.ownerS=S.season;const rich=Math.random()<0.7,co=pick(rich?['ネクスティア・ホールディングス','大和グローバル','ソラリンク・グループ','東邦インダストリーズ','ミナトキャピタル']:['地元の経済連合','市民持ち株会']);
@@ -2192,6 +2194,7 @@ function hire(kind,i,over){
   if(kind==='mgr'&&S.cand.mgr[i])purgeMgrEv();
   const p=S.cand[kind][i];if(S[kind]&&!(kind==='mgr'&&S.mgr.interim))return;if(kind==='mgr'&&S.mgr&&S.mgr.interim){keepPrev(S.mgr);news(`暫定監督の${S.mgr.name}さんはヘッドコーチに戻る`);S.msearch=null}
   if(over)p.sal=+(p.sal*1.5).toFixed(1);
+  if(kind==='mgr'){p.hiredS=S.season;p.hiredR=S.round}
   S[kind]=p;S.cand[kind].splice(i,1);if(kind==='mgr'){tacCarry(p);if(S.prevTac)news(S.prevTac.style===p.style&&S.prevTac.fm===p.fm?'前監督と同じ戦い方・フォーメーション。チームはスムーズに入れそう':S.prevTac.style!==p.style&&S.prevTac.fm!==p.fm?'戦い方もフォーメーションも一新。チームは一から作り直し':'前監督と一部共通するやり方。移行はほどほど')}news(`${kind==='mgr'?'監督':'SD'}に ${p.name} さんを指名`);
   if(kind==='mgr'){p.over=!!over;S.morale=clamp(S.morale+5,0,100);S.sns=snsMgr(p,'hire');S.support=clamp(S.support+S.sns.delta,0,100);if(S.sns.wow!=null){S.morale=clamp(S.morale+5,0,100);news(`サプライズ人事！ ${p.name}監督の就任にSNSが騒然`)}news(`新監督の発表にSNSは${S.sns.delta>=3?'歓迎ムード':S.sns.delta<=-3?'批判が目立つ':'賛否両論'}`)}
 }
