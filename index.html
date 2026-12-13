@@ -366,7 +366,9 @@ function setupSeason(){
 
 // ============ 選手 ============
 function newPlayer(pos,ovr,age,o={}){
-  const nm_=pnameP(o),p={id:S.pid++,name:nm_.name,nat:nm_.nat,half:nm_.half,pfrom:nm_.from,pos,age,ovr:clamp(ovr,30,95),years:ri(1,3),local:o.local??Math.random()<0.15,home:!!o.home,ng:false,inj:0,form:0,g:0,app:0};
+  const nm_=pnameP(o),p={id:S.pid++,name:nm_.name,nat:nm_.nat,half:nm_.half,pfrom:nm_.from,pos,age,ovr:clamp(ovr,30,95),years:ri(1,3),local:false,home:!!o.home,ng:false,inj:0,form:0,g:0,app:0};
+  // 地元出身は日本国籍の選手だけ（外国籍・提携国の選手はなし）
+  p.local=p.nat==='JP'&&(o.local??Math.random()<0.15);
   p.pot=age<24?Math.min(95,p.ovr+rnd(4,22)):p.ovr;p.sal=salOf(p.ovr);p.ck=p.ovr;return p;
 }
 function makeSquad(T){
@@ -2147,6 +2149,7 @@ function careerOf(p){
   if(!p.car){const me=ME(),first=(p.hist&&p.hist.length?+p.hist[p.hist.length-1].y:NOW())-1,foreign=isF(p)||p.nat==='P';
     const startAge=p.home?18:foreign?18:(p.age>=23&&Math.random()<0.45?22:18),start=NOW()-(p.age-startAge),rows=[];
     if(p.home)rows.push({y:`〜${start-1}`,club:me.name+' U-18',app:'—',g:'—',as:'—',amateur:1});
+    else if(p.local&&startAge===18)rows.push({y:`〜${start-1}`,club:`地元の高校（${me.name}のホームタウン）`,app:'—',g:'—',as:'—',amateur:1});
     else if(startAge===22)rows.push({y:`〜${start-1}`,club:pick(UNIV),app:'—',g:'—',as:'—',amateur:1});
     else if(!foreign&&Math.random()<0.6){const yc=levelClub(p,p.ovr+4);rows.push({y:`〜${start-1}`,club:(yc.includes('（')?yc:yc+' U-18'),app:'—',g:'—',as:'—',amateur:1})}
     // 獲得した選手は最後の数年が獲得元。最初からいた選手は何年か前からこのクラブ
@@ -2446,6 +2449,7 @@ if(!S||!S.clubs)makeWorld();
 else{if(S.squad)S.squad.forEach(p=>{if(p.home&&p.name.includes('・')){p.name=pick(SN)+' '+pick(GN);p.nat='JP'}});
  if(!S.opNetV){S.opNetV=1;if(S.lastFin&&S.debt>0){const n=opNet(S.lastFin);if(n>=0){S.debt=0;S.lastNet=n}else S.lastNet=n}}
  if(S.my!=null&&S.pending){S.pending=S.pending.filter(e=>!(MGR_EV.includes(e.type)&&e.type!=='interim_keep'&&(!S.mgr||S.mgr.interim||!e.mname||S.mgr.name!==e.mname)))}
+ if(S.my!=null){(S.squad||[]).forEach(p=>{if(p.local&&p.nat!=='JP')p.local=false})}
  if(S.my!=null&&!S.carV3){S.carV3=1;(S.squad||[]).forEach(p=>{delete p.car})}
  if(S.my!=null&&!S.carV2){S.carV2=1;[S.mgr,...(S.cand?S.cand.mgr:[])].forEach(m=>{if(m&&!m.interim)delete m.car})}
  if(S.my!=null&&!S.mgr&&(S.round>0||S.history.length))S.mgr=makeInterim();
