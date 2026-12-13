@@ -501,7 +501,12 @@ function makeInterim(){
   return p;
 }
 function tacCarry(p){const pv=S.prevTac;let mat=0.03;if(pv){if(pv.style===p.style)mat+=0.18+pv.mat*0.3;if(pv.fm===p.fm)mat+=0.1}p.gm=0;p.mat=clamp(mat,0,0.75);p.stale=0;p.hm={};return p}
-function keepPrev(m){if(m){S.prevTac={style:m.style,fm:m.fm,mat:m.mat||0};hofMgr(m)}}
+function keepPrev(m){if(m){staffLeave(m,'mgr');S.prevTac={style:m.style,fm:m.fm,mat:m.mat||0};hofMgr(m)}}
+// シーズン途中で去るスタッフの経歴に「第◯節まで」の行を残す（シーズン終了時の行と重ならないように）
+function staffLeave(p,kind){if(!p||!S.round||S.round>=ROUNDS)return;const me=ME(),rec=p.rec?`${p.rec.w}勝${p.rec.d}分${p.rec.l}敗・`:'';
+  (p.hist=p.hist||[]).unshift({y:String(NOW()),club:me.name,role:kind==='mgr'?(p.interim?'暫定監督':'監督'):'SD',res:`${DIVN[me.div]} 第${S.round}節まで（${rec}途中退任）`})}
+// SDが代わったら、前のSDがらみの話（目玉補強の提案・SDの契約更新）は取り下げる
+function purgeSdEv(){S.pending=S.pending.filter(e=>!(e.type==='sd_star'||(e.type==='renew'&&e.kind==='sd')))}
 // ---- クラブの殿堂 ----
 function hofCheck(p,how){const H=(p.hist||[]).filter(x=>x.club===ME().name),app=H.reduce((a,x)=>a+x.app,0)+(p.app||0),g=H.reduce((a,x)=>a+x.g,0)+(p.g||0),as_=H.reduce((a,x)=>a+x.as,0)+(p.as||0),n=H.length+(p.app?1:0);
   if(!(app>=90||g>=30||(p.home&&app>=60)||(n>=6&&app>=50)))return;if((S.hof||[]).some(x=>x.name===p.name))return;
@@ -514,7 +519,7 @@ function hofMgr(m){const H=(m.hist||[]).filter(x=>x.club===ME().name),ttl=H.filt
 const MGR_EV=['mgr_quit','mgr_req','interim_keep'];
 // 就任してからの試合数（リーグ戦の節数）。就任半年（19節）までは他クラブからの引き抜きは来ない
 function mgrTenure(m){return m.hiredS==null?99:(S.season-m.hiredS)*ROUNDS+S.round-(m.hiredR||0)}
-function purgeMgrEv(){const before=S.pending.length;S.pending=S.pending.filter(e=>!MGR_EV.includes(e.type));return before-S.pending.length}
+function purgeMgrEv(){const before=S.pending.length;S.pending=S.pending.filter(e=>!MGR_EV.includes(e.type)&&e.type!=='poach'&&!(e.type==='renew'&&e.kind==='mgr'));return before-S.pending.length}
 function vacateMgr(){purgeMgrEv();const pv=S.prevTac;S.mgr=makeInterim();if(pv&&Math.random()<0.7)S.mgr.fm=pv.fm;tacCarry(S.mgr);if(S.round>0)S.cand.mgr=S.cand.mgr.filter(p=>joinChance(p)>=0.5).slice(0,2);news(`ヘッドコーチの${S.mgr.name}さんが暫定監督に就任`)}
 // オフの監督交代：その場で後任候補を揃えて、スタッフ画面へ
 function offseasonPick(fromInterim){const n=ri(3,5),add=gen('mgr',n);add.forEach(p=>p.fresh=1);S.cand.mgr=add.concat(S.cand.mgr||[]).slice(0,9);S.flags.preSearch=1;S.msearch=null;
@@ -693,7 +698,7 @@ function logSD(t,j,who){
 }
 
 // ============ SDの移籍活動 ============
-function sdWindow(label){
+function sdWindow(label){if(S.win)S.win.ran=1;
   const me=ME();
   if(!S.sd){news(`${label}：SDがいないので補強できず`);fillSquad();sync();return}
   const sd=S.sd,nego=1.15-sd.nego/100*0.35,scout=sd.scout/100;
@@ -1351,7 +1356,8 @@ function finishSeason(){
 function applySeason(){
   const E=S.endData,me=ME();
   S.squad.forEach(p=>{if(p.app||p.g)(p.hist=p.hist||[]).unshift({y:String(NOW()),club:me.name,app:p.app,g:p.g,as:p.as||0})});
-  if(S.mgr)(S.mgr.hist=S.mgr.hist||[]).unshift({y:String(NOW()),club:me.name,role:'監督',res:`${DIVN[E.div]} ${E.rank}位${E.rank===1?'・優勝':''}${E.move<0?'・昇格':E.move>0?'・降格':''}`});
+  if(S.sd)(S.sd.hist=S.sd.hist||[]).unshift({y:String(NOW()),club:me.name,role:'SD',res:`${DIVN[E.div]} ${E.rank}位${E.rank===1?'・優勝':''}${E.move<0?'・昇格':E.move>0?'・降格':''}`});
+  if(S.mgr)(S.mgr.hist=S.mgr.hist||[]).unshift({y:String(NOW()),club:me.name,role:S.mgr.interim?'暫定監督':'監督',res:`${DIVN[E.div]} ${E.rank}位${E.rank===1?'・優勝':''}${E.move<0?'・昇格':E.move>0?'・降格':''}`});
   let dt=E.hit?15+Math.max(0,S.target.rank-E.rank)*2:-Math.min(30,(E.rank-S.target.rank)*4);
   if(E.move<0)dt+=20;if(E.move>0)dt-=30;if(E.rank===1)dt+=15;
   const va=S.visions.filter(k=>k!=='即戦力').reduce((a,k)=>a+(S.adhs[k]>=60?4:S.adhs[k]<30?-4:0),0);dt+=va;
@@ -2275,6 +2281,7 @@ function hire(kind,i,over){
   const p=S.cand[kind][i];if(S[kind]&&!(kind==='mgr'&&S.mgr.interim))return;if(kind==='mgr'&&S.mgr&&S.mgr.interim){keepPrev(S.mgr);news(`暫定監督の${S.mgr.name}さんはヘッドコーチに戻る`);S.msearch=null}
   if(over)p.sal=+(p.sal*1.5).toFixed(1);
   if(kind==='mgr'){p.hiredS=S.season;p.hiredR=S.round}
+  if(kind==='sd'){purgeSdEv();p.hiredS=S.season;p.hiredR=S.round;if(S.planOK&&(S.round===0||S.round===17)&&!(S.win&&S.win.ran)){S.planOK=null;news('新しいSDと補強方針を確認し直す')}}
   S[kind]=p;S.cand[kind].splice(i,1);if(kind==='mgr'){tacCarry(p);if(S.prevTac)news(S.prevTac.style===p.style&&S.prevTac.fm===p.fm?'前監督と同じ戦い方・フォーメーション。チームはスムーズに入れそう':S.prevTac.style!==p.style&&S.prevTac.fm!==p.fm?'戦い方もフォーメーションも一新。チームは一から作り直し':'前監督と一部共通するやり方。移行はほどほど')}news(`${kind==='mgr'?'監督':'SD'}に ${p.name} さんを指名`);
   if(kind==='mgr'){p.over=!!over;S.morale=clamp(S.morale+5,0,100);S.sns=snsMgr(p,'hire');S.support=clamp(S.support+S.sns.delta,0,100);if(S.sns.wow!=null){S.morale=clamp(S.morale+5,0,100);news(`サプライズ人事！ ${p.name}監督の就任にSNSが騒然`)}news(`新監督の発表にSNSは${S.sns.delta>=3?'歓迎ムード':S.sns.delta<=-3?'批判が目立つ':'賛否両論'}`)}
 }
@@ -2370,7 +2377,7 @@ function renderStaff(){
   $('main').querySelectorAll('[data-hire]').forEach(b=>b.onclick=()=>{const k=candTab;coachOff();if(!tryHire(k,+b.dataset.hire)){save();render();return}if(k==='mgr'&&!S.sd)candTab='sd';else if(k==='sd'&&(!S.mgr||S.mgr.interim))candTab='mgr';render();showSNS(()=>tutResume(k))});
   $('main').querySelectorAll('[data-over]').forEach(b=>b.onclick=()=>{const k=candTab;coachOff();if(!tryHire(k,+b.dataset.over,true)){save();render();return}if(k==='mgr'&&!S.sd)candTab='sd';else if(k==='sd'&&(!S.mgr||S.mgr.interim))candTab='mgr';render();showSNS(()=>tutResume(k))});
   $('main').querySelectorAll('[data-fire]').forEach(b=>b.onclick=()=>{const k=b.dataset.fire;
-    modal(`<div class="in"><h2>解任しますか？</h2><p>${esc(S[k].name)}さんの違約金は ${yen(fireCost(S[k]))} です。</p></div>`,[{t:'やめる'},{t:'解任する',c:'main',f:()=>{if(k==='mgr'){fireMgr('ディレクターの判断');render();showSNS();return}else{exp('違約金',fireCost(S.sd));news(`SDの${S.sd.name}さんを解任`);S.sd=null}render()}}])});
+    modal(`<div class="in"><h2>解任しますか？</h2><p>${esc(S[k].name)}さんの違約金は ${yen(fireCost(S[k]))} です。</p></div>`,[{t:'やめる'},{t:'解任する',c:'main',f:()=>{if(k==='mgr'){fireMgr('ディレクターの判断');render();showSNS();return}else{exp('違約金',fireCost(S.sd));news(`SDの${S.sd.name}さんを解任（違約金 ${yen(fireCost(S.sd))}）`);staffLeave(S.sd,'sd');purgeSdEv();S.sd=null}render()}}])});
   {const rs=$('rescout');if(rs)rs.onclick=()=>{if(candTab==='mgr'){S.cand.mgr.forEach(p=>p.fresh=0);startSearch()}else{exp('調査費',3);S.cand.sd.forEach(p=>p.fresh=0);const add=gen('sd',3);add.forEach(p=>p.fresh=1);S.cand.sd=add.concat(S.cand.sd).slice(0,9)}render()}}
   {const pb=$('promo');if(pb)pb.onclick=()=>modal(`<div class="in"><h2>正式な監督にしますか？</h2><p>${esc(S.mgr.name)}さんと2年契約を結びます。年俸は上がります。</p></div>`,[{t:'やめる'},{t:'正式な監督にする',c:'main',f:()=>{promoteInterim();render();showSNS()}}]);const ms=$('msearch');if(ms)ms.onclick=()=>{S.cand.mgr.forEach(p=>p.fresh=0);startSearch();render()}}
 }
