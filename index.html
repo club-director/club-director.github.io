@@ -423,12 +423,12 @@ const SD_TYPE={scout:'目利き',nego:'交渉上手',youth:'ユース重視',net
 const STAFF_Q={1:[48,46],2:[36,42],3:[28,36]},STAFF_STD={1:62,2:51,3:42};
 function staffA(p){return p.sp?SD_ATTR:MGR_ATTR}
 // 来てくれる確率：クラブのカテゴリーに対して大物ほど来にくい。クラブの格・社長の信頼・年俸アップで上がる
-function joinChance(p,over){if(!S||S.my==null)return 1;const me=ME(),d=me.div,diff=avgOf(p,staffA(p))-STAFF_STD[d];
+function joinChance(p,over){if(!S||S.my==null)return 1;const me=ME(),d=clamp(me.div,1,3),diff=avgOf(p,staffA(p))-STAFF_STD[d];
   let c=0.96-Math.max(0,diff)*0.03+Math.min(0,diff)*-0.004+(me.pres-3)*0.04+(S.trust-60)*0.0015;if(over)c+=0.3;return clamp(c,0.08,0.98)}
 function gen(kind,n){const d=S&&S.my!=null?ME().div:1,out=[];let guard=0;
   while(out.length<n&&guard++<200){const p=genStaff(kind,d),easy=joinChance(p)>=0.8;if(easy||out.filter(x=>joinChance(x)<0.8).length<Math.floor(n/2))out.push(p)}
   return out}
-function genStaff(kind,d){d=d||(S&&S.my!=null?ME().div:2);
+function genStaff(kind,d){d=clamp(d||(S&&S.my!=null?ME().div:2),1,3);
   const q=STAFF_Q[d][0]+Math.pow(Math.random(),1.5)*STAFF_Q[d][1],A=kind==='mgr'?MGR_ATTR:SD_ATTR,p={name:pname(),age:ri(38,66),years:ri(1,3)};
   A.forEach(([k])=>p[k]=clamp(Math.round(q+rnd(-13,13)),15,95));
   const avg=avgOf(p,A);
@@ -702,10 +702,13 @@ function sdWindow(label){if(S.win)S.win.ran=1;
   const me=ME();
   if(!S.sd){news(`${label}：SDがいないので補強できず`);fillSquad();sync();return}
   const sd=S.sd,nego=1.15-sd.nego/100*0.35,scout=sd.scout/100;
-  sdSpec(sd);let budget=tBudget();
+  sdSpec(sd);
   let spent=0,used=0,bought=0,sold=0;
-  if(S.money<0){const cand=S.squad.filter(p=>!p.ng&&!isNew(p)).sort((a,b)=>valOf(b)-valOf(a))[1];if(cand){const j=judge('sell',cand),f=valOf(cand)*(2-nego);sellPlayer(cand,f,pick([pick(ABROAD_EU),pick(S.clubs.filter(c=>c.id!==S.my&&c.div<=3)).name]));logSD(`${label}：資金難のため${cand.name}を ${yen(f)} で売却`,j,'SD');sold++}}
-  S.squad.filter(p=>!p.ng&&!isNew(p)&&(p.age>=33||p.ovr<me.str-18)).slice(0,2).forEach(p=>{if(S.squad.filter(x=>x.pos===p.pos).length>FORMX()[p.pos]+1){const f=valOf(p)*0.5;S.squad=S.squad.filter(x=>x!==p);inc('移籍金',f);S.tbExtra=(S.tbExtra||0)+f;sold++;logSD(`${label}：${p.name}（${p.age}歳・総合${Math.round(p.ovr)}）を放出`,judge('sell',p),'SD')}});
+  // 放出・売却を先に済ませ、そのお金も補強に回す。ニュースでは放出が補強より上（先）に並ぶようにする
+  const later=[],logLater=(...a)=>later.push(a),w0=S.win&&S.win.log?S.win.log.length:0;
+  if(S.money<0){const cand=S.squad.filter(p=>!p.ng&&!isNew(p)).sort((a,b)=>valOf(b)-valOf(a))[1];if(cand){const j=judge('sell',cand),f=valOf(cand)*(2-nego);sellPlayer(cand,f,pick([pick(ABROAD_EU),pick(S.clubs.filter(c=>c.id!==S.my&&c.div<=3)).name]));logLater(`${label}：資金難のため${cand.name}を ${yen(f)} で売却`,j,'SD');sold++}}
+  S.squad.filter(p=>!p.ng&&!isNew(p)&&(p.age>=33||p.ovr<me.str-18)).slice(0,2).forEach(p=>{if(S.squad.filter(x=>x.pos===p.pos).length>FORMX()[p.pos]+1){const f=valOf(p)*0.5;S.squad=S.squad.filter(x=>x!==p);inc('移籍金',f);S.tbExtra=(S.tbExtra||0)+f;sold++;logLater(`${label}：${p.name}（${p.age}歳・総合${Math.round(p.ovr)}）を放出${f>=1?`（移籍金 ${yen(f)}）`:''}`,judge('sell',p),'SD')}});
+  let budget=tBudget();
   const TY=ptype(),PL=sdPlan(budget,TY);
   if(!PL.length)news(`${label}：補強資金が足りず、新しい選手は獲れず`);
   for(const q of PL){
@@ -723,6 +726,7 @@ function sdWindow(label){if(S.win)S.win.ran=1;
     logSD(`${label}：${pl.name}（${pl.pos}・${pl.age}歳・${estTxt(pl)}${pl.local?'・地元出身':''}）を${from}から ${yen(fee)} で獲得${quirk?`（SDが得意な${quirk==='pos'?sd.sp:quirk==='age'?sd.sa:sd.sp+'・'+sd.sa}を優先）`:spHit?'（SDの得意分野）':''}`,j,'SD');
   }
   if(spent){exp('移籍金',spent);S.tbExtra=Math.max(0,(S.tbExtra||0)-used)}
+  if(later.length){const w1=S.win&&S.win.log?S.win.log.length:0;later.forEach(a=>logSD(...a));if(S.win&&S.win.log){const mv=S.win.log.splice(w1);S.win.log.splice(w0,0,...mv)}}
   if(TY==='育成'||has('育成')||has('生え抜き')){const y=Math.max(0,(budget-used)*(TY==='育成'?0.5:0.3));if(y>1){S.youthInv+=y;exp('ユース投資',y);logSD(`${label}：ユース育成に ${yen(y)} を投資`,{ok:null,det:['育成','地元','生え抜き'].filter(has).map(k=>[k,true])},'SD')}}
   while(S.squad.length>28){const p=S.squad.filter(x=>!x.ng&&!isNew(x)).sort((a,b)=>a.ovr-b.ovr)[0]||S.squad.filter(x=>!x.ng).sort((a,b)=>a.ovr-b.ovr)[0];if(!p)break;S.squad=S.squad.filter(x=>x!==p);news(`${p.name}（${p.pos}・総合${Math.round(p.ovr)}）との契約を解除`)}
   fillSquad();sync();
@@ -2181,7 +2185,7 @@ function careerOf(p){
       else if(bought&&y>first-lastLen)cl=p.from;
       else{if(left<=0||!club){club=levelClub(p,po,used);used.add(club);left=ri(1,4)}
         if(a<=21&&!foreign&&left>1&&Math.random()<0.25){cl=levelClub(p,po-7,used);isLoan=true}else cl=club;left--}
-      const dv=clubDiv(cl),std=dv?PL_STD[dv]:ABROAD_EU.includes(cl)?62:(TH_CL.includes(cl)||VN_CL.includes(cl))?45:52,share=clamp(0.55+(po-std)*0.05+(isLoan?0.25:0),0.04,0.95)*(a<20?0.6:1);
+      const dv=clubDiv(cl),std=dv?(PL_STD[dv]||44):ABROAD_EU.includes(cl)?62:(TH_CL.includes(cl)||VN_CL.includes(cl))?45:52,share=clamp(0.55+(po-std)*0.05+(isLoan?0.25:0),0.04,0.95)*(a<20?0.6:1);
       const app=Math.round(clamp(38*share*rnd(0.75,1.1),0,38)),gr={FW:0.33,MF:0.1,DF:0.03,GK:0}[p.pos]*clamp((po-35)/40,0.2,1.2),ar={FW:0.12,MF:0.15,DF:0.05,GK:0}[p.pos];
       rows.push({y:String(y),club:cl+(isLoan?'（期限付き）':''),app,g:Math.round(app*gr*rnd(0.5,1.4)),as:Math.round(app*ar*rnd(0.4,1.3))})}
     p.car=rows.reverse()}
@@ -2271,7 +2275,7 @@ function willJoin(p){return joinChance(p)>=0.9?0:1}
 function tryHire(kind,i,over){const p=S.cand[kind][i];if(!p)return false;const c=joinChance(p,over);
   if(p.asked&&!over)return false;
   if(Math.random()<c){p.gotCh=c;hire(kind,i,over);return true}
-  const why=pick(avgOf(p,staffA(p))>STAFF_STD[ME().div]+8?[`もっと上のカテゴリーのクラブからの話を待ちたい`,`今のクラブの規模では、やりたいことができないと思う`,`家族とも相談したが、今回は見送らせてほしい`]:[`条件面で折り合わなかった`,`ほかのクラブと先に話が進んでいる`,`今はまだ現場に戻るタイミングではない`]);
+  const why=pick(avgOf(p,staffA(p))>STAFF_STD[clamp(ME().div,1,3)]+8?[`もっと上のカテゴリーのクラブからの話を待ちたい`,`今のクラブの規模では、やりたいことができないと思う`,`家族とも相談したが、今回は見送らせてほしい`]:[`条件面で折り合わなかった`,`ほかのクラブと先に話が進んでいる`,`今はまだ現場に戻るタイミングではない`]);
   news(`${p.name}さんに${kind==='mgr'?'監督':'SD'}就任を断られた`);
   if(over){S.cand[kind].splice(i,1)}else{p.asked=1}
   modal(`${scene('phone')}<div class="in"><div class="sub">${kind==='mgr'?'監督':'SD'}の交渉</div><h2 style="color:var(--bad)">断られました</h2><p><b>${esc(p.name)}</b>さん「${why}」</p><p class="sub">${over?'年俸を上げても届かなかった。この人はもう候補から外れます。':'年俸を1.5倍にすれば、もう一度だけ口説けます（来てくれる確率 '+Math.round(joinChance(p,true)*100)+'%）。'}</p></div>`,[{t:'閉じる',c:'main'}]);
