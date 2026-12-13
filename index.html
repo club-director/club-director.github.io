@@ -2312,7 +2312,7 @@ function renderClub(){
      <div style="font-size:12px;color:var(--sub)">${l.split('（')[1].replace('）','')}</div><div style="font-weight:700">${l.split('（')[0]}</div><div style="font-size:12px;color:var(--ok)">${yen(ex+rest*v)}</div></button>`}).join('')}</div>
    ${on('堅実')?'<div class="sub" style="margin-top:6px">方針「堅実経営」なので15%までです。</div>':''}
    <div class="sub" style="margin-top:8px">今のチームの総合は <b style="color:var(--ink)">${ME().str.toFixed(0)}</b>。</div></div>`})()}
-  ${S.sd?'':'<p class="sub">SDがいないので、移籍期間に補強はできません。</p>'}${planCards()}${needPlan()?`<button class="btn main" id="planOk" style="width:100%;margin:10px 0 8px">「${PTYPE[ptype()].lab}」でSDに任せる</button>`:''}
+  ${S.sd?'':'<p class="sub">SDがいないので、移籍期間に補強はできません。</p>'}${planCards()}${needPlan()?`<div class="sub" style="text-align:center;margin:10px 0 4px;color:var(--acc2)">選んだら、下の「この内容でSDに任せる」を押してね ↓</div>`:''}
   <p class="sub" style="margin-top:8px">SDは開幕前と夏（第18節のあと）に自動で動きます。数字は目安で、実際の選手の能力は入団後に分かります。${S.sd?`SDの${esc(S.sd.name)}さんの得意分野は「${sdSpec(S.sd).sp}・${S.sd.sa}」。この分野の選手なら当たりを引きやすく、安く獲れます。`:''}</p></div>
   <div class="card"><h2>補強は方針に沿っている？</h2><p class="sub">SDやあなたの移籍の判断を、クラブの方針「${vnames()}」と照らし合わせます。外れるとサポーターの満足度と方針の守り具合が下がります${S.voice?'（サポーターの声が大きいので、下がり方も大きめ）':''}。</p>
   ${S.sdLog.length?`<ul class="news">${S.sdLog.slice(0,15).map(l=>`<li><span class="tag ${l.ok===true?'g':l.ok===false?'r':''}">${l.ok===true?'沿う':l.ok===false?'外れる':'中立'}</span>${l.s}年目 ${esc(l.who)}：${esc(l.t)}${l.v?`<div class="sub">${esc(l.v)}</div>`:''}</li>`).join('')}</ul>`:'<p class="sub">まだ動きはありません</p>'}</div>
