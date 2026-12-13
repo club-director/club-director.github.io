@@ -203,7 +203,7 @@ function planBudget(){return S.sd?tBudget():0}
 // 今季の残りの見通し（このまま行くとシーズン終了時にいくら残るか）
 function gatePerHome(){const me=ME(),hs=(S.attLog||[]).filter(a=>a.s===S.season);const g=(S.fin.inc['入場料']||0)+(S.fin.inc['グッズ・飲食']||0);return hs.length?g/hs.length:Math.min(S.cap,me.fans*0.55*(0.6+S.support/100))*PRICE[me.div]/1e6*1.35}
 function forecast(addFee=0,addSalYear=0){const me=ME(),RR=Math.max(0,ROUNDS-S.round),f=RR/ROUNDS;
-  const inc_={sp:spTotal()*f,dist:LEAGUE[me.div]*f,gate:gatePerHome()*RR/2};
+  const inc_={sp:spPayTotal()*f,dist:LEAGUE[me.div]*f,gate:gatePerHome()*RR/2};
   const exp_={wage:(wages()+addSalYear)*f,staff:((S.mgr?S.mgr.sal:0)+(S.sd?S.sd.sal:0))*f,ops:opex()*f,fee:addFee};
   const end=S.money+inc_.sp+inc_.dist+inc_.gate-exp_.wage-exp_.staff-exp_.ops-exp_.fee;return {RR,inc_,exp_,end}}
 const seasonFrac=()=>Math.max(0,ROUNDS-S.round)/ROUNDS;
@@ -410,6 +410,10 @@ function genSponsors(){
   S.partners=Math.round(total*0.32);
 }
 const spTotal=()=>S.sponsors.reduce((a,s)=>a+s.amt,0)+S.partners;
+// 実際に入るスポンサー料：満足度と戦績で上下する（契約額の85%〜120%くらい）
+function spPerf(){if(!S||S.my==null||S.round<5||!S.target)return 1;const rk=myRank(),t=S.target.rank;return rk<=t?1.06:rk<=t+3?1:rk<=t+7?0.95:0.9}
+function spMult(s){const pf=spPerf(),k=s.trait==='成績重視'?2:s.trait==='露出重視'?1.3:1;return clamp((0.85+s.mood*0.003)*(1+(pf-1)*k),0.7,1.25)}
+const spPay=s=>s.amt*spMult(s),spPayTotal=()=>S.sponsors.reduce((a,s)=>a+spPay(s),0)+S.partners;
 const spMood=()=>{const t=S.sponsors.reduce((a,s)=>a+s.amt,0)||1;return S.sponsors.reduce((a,s)=>a+s.mood*s.amt,0)/t};
 const spBy=tr=>S.sponsors.filter(s=>s.trait===tr);
 function spAll(d){S.sponsors.forEach(s=>s.mood=clamp(s.mood+d,0,100))}
@@ -612,8 +616,8 @@ const EV={
   p(e,i){if(i===0){buyPlayer(e.p,e.fee,e.from);S.morale+=3;S.support+=3;spBy('露出重視').forEach(s=>s.mood+=5);logSD(`${e.p.name}（${e.p.pos}・${e.p.age}歳・${estTxt(e.p)}）を${e.from}から ${yen(e.fee)} で獲得`,judge('buy',e.p,e.fee),'あなた')}else news(`${e.p.name}の獲得は見送り`)}},
  sd_offer:{v:e=>{const p=P(e.pid);return {sc:'phone',who:`SD ${S.sd?S.sd.name:''}`,t:`${p?p.name:''}に移籍オファー`,x:p?`${e.from}が${p.name}（${p.pos}・${p.age}歳・総合${Math.round(p.ovr)}${p.home?'・ユース出身':''}）に移籍金 ${yen(e.fee)} を提示しています。${p.ng?'放出NGに指定している選手です。':''}売った移籍金は、まるごと補強に使えます。${S.win&&S.win.open?'いまは移籍期間中なので、SDがすぐに同じポジションの後釜を探し、残りは補強資金になります。':'次の移籍期間に、SDが補強で使います。'}${judgeTxt(judge('sell',p))}`:'',o:[`売る（移籍金 ${p?yen(e.fee):''}）`,'断る']}},
   p(e,i){const p=P(e.pid);if(!p)return;if(i===0){const j=judge('sell',p),b0=tBudget();sellPlayer(p,e.fee,e.from);logSD(`${p.name}を${e.from}へ ${yen(e.fee)} で売却`,j,'あなた');const rp=sdReplace(p,e.fee);queuePop(`${scene('phone')}<div class="in"><div class="sub">移籍成立</div><h2>${esc(p.name)}が${esc(e.from)}へ</h2><div class="kv"><span>受け取った移籍金</span><b style="color:var(--ok)">+${yen(e.fee)}</b></div><div class="kv"><span>資金</span><b>${yen(S.money)}</b></div>${rp?`<div class="kv"><span>SDが後釜を獲得</span><b>${esc(rp.pl.name)}（${rp.pl.pos}・${estTxt(rp.pl)}）−${yen(rp.cost)}</b></div>`:''}<div class="kv"><span>補強資金</span><b>${yen(b0)} → ${yen(tBudget())}</b></div><p class="sub">${rp?'残りは補強資金として次の移籍期間に使えます。':'このお金は次の移籍期間にSDが補強で使います。'}</p></div>`)}else{S.morale+=2;news(`${p.name}へのオファーを断った`)}}},
- star_renew:{v:e=>{const p=P(e.pid);return {sc:'phone',who:`SD ${S.sd?S.sd.name:''}`,t:`${p?p.name:''}の契約が切れます`,x:p?`主力の${p.name}（総合${Math.round(p.ovr)}・${p.age}歳）が年俸 ${yen(p.sal)} → ${yen(e.ask)} を求めています。のむと人件費が年 +${yen(e.ask-p.sal)}、3年契約なら計 +${yen((e.ask-p.sal)*3)} の負担です。1年契約は安く済みますが、断られることもあります。`:'',o:['3年契約で要求をのむ','2年契約で要求をのむ','1年契約（年俸は要求の9割）','放出する']}},
-  p(e,i){const p=P(e.pid);if(!p)return;if(i===2&&Math.random()<0.4){i=3;queuePop(`<div class="in"><h2>交渉決裂</h2><p>${esc(p.name)}は「1年だけなら他を探す」と首を縦に振らなかった。</p></div>`)}if(i<3){p.sal=i===2?+(e.ask*0.9).toFixed(1):e.ask;p.years=3-i;news(`${p.name}と契約延長（年俸 ${yen(p.sal)}）`)}else{const j=judge('sell',p);S.squad=S.squad.filter(x=>x!==p);logSD(`${p.name}が契約満了で退団（延長せず）`,j,'あなた');if(p.home)S.support-=5;fillSquad()}}},
+ star_renew:{v:e=>{const p=P(e.pid);return {sc:'phone',who:`SD ${S.sd?S.sd.name:''}`,t:`${p?p.name:''}の契約が切れます`,x:p?`主力の${p.name}（総合${Math.round(p.ovr)}・${p.age}歳）が年俸 ${yen(p.sal)} → ${yen(e.ask)} を求めています。のむと人件費が年 +${yen(e.ask-p.sal)}。長い契約ほど1年あたりは安く、3年契約なら年 ${yen(starSal(e.ask,3))}（12%お得）。1年契約は満額のうえ、断られることもあります。`:'',o:['3年契約で要求をのむ','2年契約で要求をのむ','1年契約（年俸は要求の9割）','放出する']}},
+  p(e,i){const p=P(e.pid);if(!p)return;if(i===2&&Math.random()<0.4){i=3;queuePop(`<div class="in"><h2>交渉決裂</h2><p>${esc(p.name)}は「1年だけなら他を探す」と首を縦に振らなかった。</p></div>`)}if(i<3){p.years=3-i;p.sal=starSal(e.ask,p.years);news(`${p.name}と${p.years}年契約で延長（年俸 ${yen(p.sal)}）`)}else{const j=judge('sell',p);S.squad=S.squad.filter(x=>x!==p);logSD(`${p.name}が契約満了で退団（延長せず）`,j,'あなた');if(p.home)S.support-=5;fillSquad()}}},
  young:{v:e=>{const p=P(e.pid);return {sc:'board',who:'若手選手',t:`${p?p.name:''}「もっと試合に出たい」`,x:p?`${p.name}（${p.age}歳・総合${Math.round(p.ovr)}・伸びしろあり）が出場機会を求めています。レンタルに出せるのは移籍期間中だけ。出すと成長は早まりますが、今季は戦力になりません。`:'',o:['レンタルに出す','チームに残す']}},
   p(e,i){const p=P(e.pid);if(!p)return;if(i===0){p.loan=true;p.inj=ROUNDS;news(`${p.name}を今季レンタルへ`)}else{if(Math.random()<0.4){p.ovr-=1;news(`${p.name}は不満を抱えたまま残留`)}}}},
  bend:{v:e=>({sc:'board',who:'苦しい順位',t:`方針「${VISION[e.key].t}」を曲げますか？`,x:`今の順位は${myRank()}位。「${VISION[e.key].bend}」と勝ちやすくなりますが、この方針を信じてくれたサポーターや社長の評価は下がります。`,o:['方針を守る',VISION[e.key].bend]}),
@@ -667,8 +671,8 @@ const EV={
   p(e,i){S.cup.line=i===0?'best':'rotate';news(`ニッポン杯${CUPN[e.rd]}は${i===0?'主力で':'控え中心で'}戦う方針`)}},
  comp_line:{v:e=>({sc:'board',who:`監督 ${S.mgr?S.mgr.name:'（暫定）'}`,t:`次は${e.label}`,x:`相手は${C(e.opp).name}。主力で勝ちにいくか、控えや若手に経験を積ませるか。`,o:['主力で勝ちにいく','控え中心で戦う']}),
   p(e,i){S[e.key].line=i===0?'best':'rotate';news(`${e.label}は${i===0?'主力で':'控え中心で'}戦う方針`)}},
- renew:{v:e=>({sc:'office',who:e.kind==='mgr'?'監督':'SD',t:`${e.name}さんの契約が切れます`,x:`延長すると年俸が1割上がります（年 +${yen((S[e.kind]?S[e.kind].sal:0)*0.1)}）。`,o:['3年延長','2年延長','1年延長','退任してもらう']}),
-  p(e,i){const p=S[e.kind];if(!p)return;if(i<3){p.years=3-i;p.sal=+(p.sal*1.1).toFixed(1);news(`${p.name}さんと契約延長`)}else{S[e.kind]=null;news(`${p.name}さんが退任`);if(e.kind==='mgr'){keepPrev(p);vacateMgr()}}}}
+ renew:{v:e=>({sc:'office',who:e.kind==='mgr'?'監督':'SD',t:`${e.name}さんの契約が切れます`,x:`延長すると年俸が上がります。長い契約ほど1年あたりは安く、3年なら+3%、1年なら+10%。`,o:['3年延長','2年延長','1年延長','退任してもらう']}),
+  p(e,i){const p=S[e.kind];if(!p)return;if(i<3){p.years=3-i;p.sal=staffSal(p.sal,p.years);news(`${p.name}さんと${p.years}年契約で延長（年俸 ${yen(p.sal)}）`)}else{S[e.kind]=null;news(`${p.name}さんが退任`);if(e.kind==='mgr'){keepPrev(p);vacateMgr()}}}}
 };
 
 // ============ 方針との照らし合わせ ============
@@ -982,7 +986,7 @@ function cupPlay(){
       <div class="board"><div class="nm">${crest(C(myRes.h),30)}<br>${nm(myRes.h)}</div><div class="sc">${myRes.hg} - ${myRes.ag}</div><div class="nm">${crest(C(myRes.a),30)}<br>${nm(myRes.a)}</div></div>
       ${myRes.pk?`<p class="sub" style="text-align:center">延長でも決着つかず、PK戦 ${myRes.pk[0]}-${myRes.pk[1]}</p>`:''}
       ${myRes.d?`<div class="goals"><div class="r">${myRes.d.ev.filter(e=>(e.me?(myRes.h===S.my):(myRes.h!==S.my))).map(e=>`${esc(e.name)} ${e.min}'`).join('<br>')}</div><div>${myRes.d.ev.filter(e=>(e.me?(myRes.a===S.my):(myRes.a!==S.my))).map(e=>`${esc(e.name)} ${e.min}'`).join('<br>')}</div></div>`:''}
-      <p class="sub">${won?(rd<5?`次は${CUPN[rd+1]}（第${Object.keys(CUP_AT).find(k=>CUP_AT[k]===rd+1)}節のあと）。賞金 +${yen(CUP_PRIZE[rd+1]||0)}`:`優勝賞金 ${yen(CUP_PRIZE[6])}`):'今季のカップ戦はここまで。'}</p></div>`,compSNS({sub:`ニッポン杯　${CUPN[rd]}${S.cup.line==='rotate'?'　控え中心':''}`,title:champ?'優勝':won?'勝ち上がり':'敗退',gf,ga,won,lost:!won,dr:false,pk:!!myRes.pk,opp,champ}));
+      <p class="sub">${won?(rd<5?`次は${CUPN[rd+1]}（第${Object.keys(CUP_AT).find(k=>CUP_AT[k]===rd+1)}節のあと）。賞金 +${yen(CUP_PRIZE[rd+1]||0)}`:`優勝賞金 ${yen(CUP_PRIZE[6])}`):'今季のカップ戦はここまで。'}</p></div>`,compSNS({sub:`ニッポン杯　${CUPN[rd]}${S.cup.line==='rotate'?'　控え中心':''}`,title:champ?'優勝':won?'勝ち上がり':'敗退',gf,ga,won,lost:!won,dr:false,pk:!!myRes.pk,opp,champ}));if(CUPN[rd]==='決勝')S.popQ.unshift(bigIntro('final','ニッポン杯　決勝',opp.name,'元日の決勝。タイトルをかけた一発勝負に、スタジアムは両クラブのサポーターで真っ二つに染まっている。'));
   }
   // 次のラウンドのメンバー相談
   const nextAt=Object.keys(CUP_AT).find(k=>CUP_AT[k]===S.cup.rd);
@@ -1074,11 +1078,14 @@ function compPop(o){ // o: {title, sub, res(h,a,hg,ag,pk,d), note, trophyKind, c
   const r=o.m,d=r.d;
   const home=r.h===S.my,gf=home?r.hg:r.ag,ga=home?r.ag:r.hg,won=r.w!=null?r.w===S.my:/勝|進出|王者|突破|昇格！/.test(o.title)&&!/敗|ならず/.test(o.title),lost=/敗退|ならず|敗れ/.test(o.title),dr=!won&&!lost&&gf===ga;
   const sns=compSNS({sub:o.sub,title:o.title,gf,ga,won,lost,dr,pk:!!r.pk,opp:C(home?r.a:r.h),champ:!!o.trophy});
+  const isFinal=/決勝/.test(o.sub)&&!/準/.test(o.sub);
+  if(isFinal)queueFront(bigIntro('final',o.sub,C(home?r.a:r.h).name,/プレーオフ/.test(o.sub)?'勝てば昇格、負ければ来季も同じカテゴリー。両クラブのサポーターでスタジアムは超満員。':'タイトルをかけた一発勝負。スタジアムは両クラブのサポーターで真っ二つに染まっている。'));
+  const intro=isFinal?S.popQ.shift():null;
   queueFront(`${o.trophy?celebrate(o.trophy):''}<div class="in"><div class="sub">${o.sub}</div><h2 style="color:${o.color}">${o.title}</h2>
    <div class="board"><div class="nm">${crest(C(r.h),30)}<br>${esc(C(r.h).name)}</div><div class="sc">${r.hg} - ${r.ag}</div><div class="nm">${crest(C(r.a),30)}<br>${esc(C(r.a).name)}</div></div>
    ${o.agg?`<p class="sub" style="text-align:center">${o.agg}</p>`:''}${r.pk?`<p class="sub" style="text-align:center">PK戦 ${r.pk[0]}-${r.pk[1]}</p>`:''}
    ${d?`<div class="goals"><div class="r">${d.ev.filter(e=>e.me===(r.h===S.my?1:0)).map(e=>`${esc(e.name)} ${e.min}'`).join('<br>')}</div><div>${d.ev.filter(e=>e.me===(r.a===S.my?1:0)).map(e=>`${esc(e.name)} ${e.min}'`).join('<br>')}</div></div>`:''}
-   <p class="sub">${o.note||''}</p></div>`,sns);
+   <p class="sub">${o.note||''}</p></div>`,sns);if(intro)S.popQ.unshift(intro);
 }
 // カップ戦・アジア・プレーオフの試合後のSNS
 function compSNS(c){const club=shortClub(),o=c.opp.name,comp=c.sub.split(/[\s　]/)[0],stage=c.sub.replace(comp,'').trim(),me=ME(),giant=c.won&&c.opp.div<me.div,upset=c.lost&&c.opp.div>me.div,rot=/控え中心/.test(c.sub),po=/プレーオフ/.test(comp),asia=/アジア/.test(comp);
@@ -1237,7 +1244,7 @@ function advance(){
     if(s.trait==='成績重視')d=w?2.5:dr?0:-2.5;else if(s.trait==='露出重視')d=gf*0.8-0.6;else if(s.trait==='地元愛')d=localXI>=3?0.8:-0.6;else if(s.trait==='口うるさい')d=w?1.5:dr?-0.5:-2;else d=w?0.5:dr?0:-0.4;
     s.mood=clamp(s.mood+d,0,100)});
   // お金
-  inc('スポンサー',spTotal()/ROUNDS);inc('リーグ分配金',LEAGUE[me.div]/ROUNDS);
+  inc('スポンサー',spPayTotal()/ROUNDS);inc('リーグ分配金',LEAGUE[me.div]/ROUNDS);
   let att=0;
   if(home){const demand=popDemand(opp,mine.der)*rnd(0.92,1.08);att=Math.round(Math.min(S.cap,demand));const g=att*PRICE[me.div]/1e6;inc('入場料',g);inc('グッズ・飲食',g*0.35);mine.d.gate=g*1.35;mine.d.full=demand>=S.cap;
     (S.attLog=S.attLog||[]).push({s:S.season,r:r+1,att,cap:S.cap,opp:opp.id});if(S.attLog.length>40)S.attLog.shift();
@@ -1264,7 +1271,7 @@ function advance(){
   const VCHK={育成:()=>X.filter(p=>p.age<=23).length>=3,地元:()=>localXI>=3,生え抜き:()=>X.filter(p=>p.home).length>=2,攻撃:()=>S.mgr&&ATTACK.includes(S.mgr.style),堅守:()=>S.mgr&&DEFS.includes(S.mgr.style),
     色:()=>S.mgr&&S.mgr.style===me.phil,継続:()=>!!S.mgr&&!S.flags.fired,堅実:()=>S.money>=0,共存:()=>spMood()>=50,即戦力:()=>rk<=S.target.rank};
   S.vok={};S.visions.forEach(k=>{const ok=!bent(k)&&!!VCHK[k]();S.vok[k]=ok;addAdh(k,ok?1:-1.5);if(!ok)supWhy(`方針「${VISION[k].t}」が守れていない`,()=>{S.support=clamp(S.support-0.3*(1+S.voice*0.3),0,100)})});
-  S.last={r:r+1,m:mine,opp:opp.id,home,gf,ga,before,after:rk};
+  S.last={r:r+1,m:mine,opp:opp.id,home,gf,ga,before,after:rk,big:(mine.six==='優勝争い'&&r+1>=30)||(r+1===ROUNDS&&Math.min(before||99,rk)<=2)?'title':(mine.six==='自動昇格争い'&&r+1>=32)?'promo':(r+1===ROUNDS&&mine.six==='残留争い')?'stay':null};
   news(`第${r+1}節 ${mine.der?'【ダービー】':''}${mine.six?`【6ポイント・${mine.six}】`:''}${home?'(H)':'(A)'} ${opp.name} ${gf}-${ga} ${w?'勝利':dr?'引き分け':'敗戦'}${mine.sai?'（采配ズバリの終盤弾）':''}`);
   if(S.round>=10)S.trust=clamp(S.trust+(rk<=S.target.rank?0.4:rk>S.target.rank+4?-0.5:0)+(spMood()<25?-0.5:0),-10,100);
   if(S.pledge&&S.round>=15&&rk>S.pledge.rank+5){supWhy(`公約「${S.pledge.txt}」から大きく離れた順位`,()=>{S.support=clamp(S.support-0.4,0,100)});if(!S.flags.plw){S.flags.plw=1;news(`サポーター「開幕前に『${S.pledge.txt}』って言ったよな？」公約との差に批判が強まる`)}}
@@ -1401,7 +1408,7 @@ function applySeason(){
     // 放出NGの選手（SDがいない時は主力も）は、あなたに相談が来る
     if(p.ng||(star&&!S.sd)){p.years=0;S.pending.push({type:'star_renew',pid:p.id,ask:+(Math.max(p.sal,salOf(p.ovr))*1.4).toFixed(1)});return true}
     // それ以外はSDが交渉して決める
-    if(S.sd&&(star||(p.ovr>=med-2&&p.age<=32))){const sd=S.sd,deal=+(ask*(1.08-sd.nego/100*0.2)).toFixed(1),yrs=p.age<=26?3:p.age<=29?2:1,old=p.sal;
+    if(S.sd&&(star||(p.ovr>=med-2&&p.age<=32))){const sd=S.sd,yrs=p.age<=26?3:p.age<=29?2:1,deal=+(ask*(1.08-sd.nego/100*0.2)*STAR_RATE[yrs]).toFixed(1),old=p.sal;
       p.sal=deal;p.years=yrs;(S.sdRenew=S.sdRenew||[]).push({n:p.name,pos:p.pos,age:p.age,ovr:Math.round(p.ovr),old,sal:deal,yrs,star});return true}
     if(!S.sd&&p.ovr>=med-2&&p.age<=32){p.years=ri(1,3);p.sal=salOf(p.ovr);return true}
     if(S.sd)(S.sdRenew=S.sdRenew||[]).push({n:p.name,pos:p.pos,age:p.age,ovr:Math.round(p.ovr),out:1});
@@ -1422,6 +1429,7 @@ function applySeason(){
       else if(s.slot==='胸'||s.slot==='背中')S.pending.push({type:'sp_renew',slot:s.slot,name:s.name,old:s.amt,offer});
       else{s.amt=offer;s.years=ri(1,3);s.mood=55}}});
   S.sponsors=S.sponsors.filter(s=>s.slot!=='命名権'||s.years>0);
+  if(E.rank===1){const b=Math.round(spTotal()*0.1);inc('スポンサーの優勝ボーナス',b);S.sponsors.forEach(s=>s.mood=clamp(s.mood+10,0,100));news(`優勝ボーナスとしてスポンサー各社から計 ${yen(b)}`)}
   if(E.move){const nd=E.div+(E.move<0?-1:1),dist1=LEAGUE[nd]||dist0,bonus=E.move<0?Math.round((dist1-dist0)*0.6+spTotal()*0.08):Math.round((dist0-dist1)*0.4);
     inc(E.move<0?'昇格ボーナス':'降格救済金',bonus);S.moveInfo={up:E.move<0,div:nd,sp0,sp1:spTotal(),d0:dist0,d1:dist1,bonus,tb0,tb1:tBudget()}}
   ['mgr','sd'].forEach(k=>{const p=S[k];if(!p||p.interim)return;p.years--;if(p.years<=0){p.years=0;S.pending.push({type:'renew',kind:k,name:p.name})}});
@@ -1802,22 +1810,25 @@ function preview(e,i){
   return MET.map(([k,l])=>{const ds=res.map(r=>r[k]-base[k]);return {k,l,mn:Math.min(...ds),mx:Math.max(...ds)}}).filter(x=>Math.max(Math.abs(x.mn),Math.abs(x.mx))>=(x.k==='str'?0.05:0.5));
 }
 // 契約更新：年俸がいくら上がり、何年でいくらになるかを並べて見せる
+// 契約年数ごとの年俸：長い契約ほど1年あたりは安い（選手・スタッフは長く安定するほうを喜ぶ）
+const STAR_RATE={3:0.88,2:0.94,1:1.0},STAFF_RATE={3:1.03,2:1.06,1:1.1};
+function starSal(ask,y){return +(ask*STAR_RATE[y]).toFixed(1)}function staffSal(sal,y){return +(sal*STAFF_RATE[y]).toFixed(1)}
 function renewCard(e,i){
   const star=e.type==='star_renew',p=star?P(e.pid):S[e.kind];if(!p)return null;
   const now=p.sal,ask=star?e.ask:+(p.sal*1.1).toFixed(1),F0=forecast().end,fr=seasonFrac();
-  const opts=star?[[3,ask,''],[2,ask,''],[1,+(ask*0.9).toFixed(1),'4割の確率で断られて退団'],[0,0,'']]:[[3,ask,''],[2,ask,''],[1,ask,''],[0,0,'']];
+  const opts=star?[[3,starSal(ask,3),'1年あたり最安'],[2,starSal(ask,2),''],[1,starSal(ask,1),'4割の確率で断られて退団'],[0,0,'']]:[[3,staffSal(now,3),'1年あたり最安'],[2,staffSal(now,2),''],[1,staffSal(now,1),''],[0,0,'']];
   const who=star?`${p.name}（${p.pos}・${p.age}歳・総合${Math.round(p.ovr)}）`:`${e.kind==='mgr'?'監督':'SD'} ${p.name}さん`;
   const cards=opts.map(([y,s,note],j)=>{
     if(!y)return `<button class="optb" data-ev="${i}" data-o="${j}" style="padding:12px 14px"><b>${star?'放出する（延長しない）':'退任してもらう'}</b>
       <div style="font-size:13px;margin-top:4px">人件費（年） <span style="font-weight:700;color:var(--ok)">−${yen(now)}</span></div>
       <div class="sub" style="font-size:12.5px">${star?`主力がいなくなりチームは弱くなる${p.home?'。生え抜きなのでサポーターが悲しむ（満足 −5）':''}`:e.kind==='mgr'?'ヘッドコーチが暫定監督に。新しい監督を探すことに':'新しいSDを探すことに'}</div></button>`;
     const up=s-now;return `<button class="optb ${j===0?'pri':''}" data-ev="${i}" data-o="${j}" style="padding:12px 14px">
-      <div style="display:flex;justify-content:space-between"><b>${y}年契約${star&&j<2?'で要求をのむ':star?'（少し値切る）':'で延長'}</b>${note?`<span class="tag r">${note}</span>`:''}</div>
+      <div style="display:flex;justify-content:space-between"><b>${y}年契約${star?'':'で延長'}</b>${note?`<span class="tag ${/最安/.test(note)?'g':'r'}">${note}</span>`:''}</div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px">
         <div style="background:var(--card);border-radius:8px;padding:6px 8px"><div class="sub" style="font-size:11px">年俸（1年あたり）</div><span style="font-weight:700">${yen(now)} → ${yen(s)}</span><div style="font-size:12px;color:${up>0?'var(--bad)':'var(--ok)'}">${up>=0?'+':''}${yen(up)}／年</div></div>
         <div style="background:var(--card);border-radius:8px;padding:6px 8px"><div class="sub" style="font-size:11px">${y}年間で払う年俸</div><span style="font-weight:700">${yen(s*y)}</span><div class="sub" style="font-size:12px">今より +${yen(Math.max(0,up)*y)}</div></div></div></button>`}).join('');
   return `<div class="ev">${scene(star?'phone':'office',{})}<div class="body"><div class="who">${star?`SD ${S.sd?esc(S.sd.name):''}`:'クラブ'}</div><h3>${esc(who)}の契約が切れます</h3>
-   <p>${star?`年俸アップを求めています。`:'延長するなら年俸は1割アップです。'}契約を長くすると、そのぶん長く高い年俸を払い続けることになります。</p>
+   <p>${star?`年俸アップを求めています。`:'延長すると年俸が上がります。'}<b>長い契約ほど1年あたりの年俸は安く</b>なります（3年なら${star?'12':'7'}%お得）。そのかわり、力が落ちても長く払い続けることになります。</p>
    <div class="sub" style="margin:2px 0 4px">今の人件費（チーム全体・年）：<b style="color:var(--ink)">${yen(payroll())}</b>／シーズン終了時の資金の見込み：<b style="color:${F0<0?'var(--bad)':'var(--ink)'}">${yen(F0)}</b></div>${cards}</div></div>`;
 }
 // 社長との目標設定：3つを見比べやすいカードで
@@ -1898,8 +1909,15 @@ function snsMatch(L){
 function showMatchSNS(s,L,then){
   modal(`<div class="in"><div class="sub">第${L.r}節　${esc(ME().name)} ${L.gf}-${L.ga} ${esc(C(L.m.h===S.my?L.m.a:L.m.h).name)}</div><h2>試合後のSNS</h2><div class="sub" style="margin:0 0 6px">#${esc(shortClub())}　${s.why.map(w=>`<span class="tag ${/大敗|連敗|ブーイング/.test(w)?'r':'a'}">${w}</span>`).join(' ')}</div>`+s.posts.map(x=>`<div class="tw"><div class="av" style="background:${col(x.h)}">${esc(x.n[0])}</div><div><div><b>${esc(x.n)}</b> <span class="sub">${esc(x.h)}</span></div><div>${esc(x.t)}</div><div class="sub">♡ ${x.l}　↻ ${x.r}</div></div></div>`).join('')+`</div>`,[{t:'閉じる',c:'main',f:then||null}]);
 }
+// 大一番・決勝の前の演出
+const BIGBAN={title:['頂点へ','この一戦に全てを','歴史を変えろ','タイトルを掴め','最後に笑うのは俺たちだ','夢はすぐそこに','この街に星を'],promo:['上へ行こう','昇格を掴み取れ','この90分に全てを','共に上へ','あの舞台へ帰ろう'],stay:['落ちるわけにはいかない','残留を掴め','最後まで闘え','この街のクラブを守れ'],
+  final:['頂点まであと1勝','タイトルを掴め','この一戦に全てを','歴史を変えろ','最後に笑うのは俺たちだ','ここで決めなきゃ一生後悔する','カップを掲げろ','全員で掴み取れ']};
+function bigIntro(kind,sub,oppName,txt){const ban=pick(BIGBAN[kind]||BIGBAN.final);
+  return `${scene('stand',{ban,tone:'pos'})}<div class="in"><div class="sub">${esc(sub)}</div><h2 style="letter-spacing:.04em">${kind==='title'?'優勝をかけた大一番':kind==='promo'?'昇格をかけた大一番':kind==='stay'?'残留をかけた最終決戦':'決勝'}</h2>
+   <p>相手は<b>${esc(oppName)}</b>。${txt||'スタジアムは満員。キックオフの何時間も前から、ゴール裏は歌い続けている。'}</p><p>ゴール裏には「<b>${esc(ban)}</b>」の大きな横断幕。選手たちが入場すると、スタジアムが揺れた。</p></div>`}
 function showResult(){
   const L=S.last;if(!L)return;
+  if(L.big&&!L.bigShown){L.bigShown=1;save();const o=C(L.opp);modal(bigIntro(L.big,`第${L.r}節${L.r===ROUNDS?'（最終節）':''}`,o.name,L.big==='title'?`勝点を争うライバルとの直接対決${L.r===ROUNDS?'、そして今季最後の90分':''}。スタジアムは満員、チケットは発売日に完売した。`:L.big==='promo'?'昇格を争う相手との直接対決。アウェイ席まで、こちらのサポーターで埋まっている。':'負ければ降格の可能性も。それでもゴール裏は、いつもより大きな声で歌っている。'),[{t:'試合結果を見る',c:'main',f:()=>showResult()}]);return}
   const w=L.gf>L.ga,dr=L.gf===L.ga;
   const bo=L.m.d&&L.m.d.boo,sns=snsMatch(L),bigL=!(L.m.d&&L.m.d.cheer)&&(L.ga-L.gf>=3||(bo&&L.ga>L.gf)),talkNow=bigL&&S.round-(S.lastTalk??-99)>=4&&!S.over;
   const afterRes=()=>{if(talkNow)showTalk(L.ga-L.gf>=3?`${L.gf}-${L.ga}の大敗。試合後、ゴール裏のサポーターが居残ってディレクターを呼んでいます`:'ブーイングが鳴りやまず、ゴール裏がディレクターを呼んでいます')};
@@ -2417,8 +2435,8 @@ function renderClub(){
   <p class="sub" style="margin-top:8px">SDは開幕前と夏（第18節のあと）に自動で動きます。数字は目安で、実際の選手の能力は入団後に分かります。${S.sd?`SDの${esc(S.sd.name)}さんの得意分野は「${sdSpec(S.sd).sp}・${S.sd.sa}」。この分野の選手なら当たりを引きやすく、安く獲れます。`:''}</p></div>
   <div class="card"><h2>補強は方針に沿っている？</h2><p class="sub">SDやあなたの移籍の判断を、クラブの方針「${vnames()}」と照らし合わせます。外れるとサポーターの満足度と方針の守り具合が下がります${S.voice?'（サポーターの声が大きいので、下がり方も大きめ）':''}。</p>
   ${S.sdLog.length?`<ul class="news">${S.sdLog.slice(0,15).map(l=>`<li><span class="tag ${l.ok===true?'g':l.ok===false?'r':''}">${l.ok===true?'沿う':l.ok===false?'外れる':'中立'}</span>${l.s}年目 ${esc(l.who)}：${esc(l.t)}${l.v?`<div class="sub">${esc(l.v)}</div>`:''}</li>`).join('')}</ul>`:'<p class="sub">まだ動きはありません</p>'}</div>
-  <div class="card"><h2>スポンサー</h2><p class="sub">年間 ${yen(spTotal())}（パートナー企業分 ${yen(S.partners)} を含む）。満足度が低いと、契約更新で減額や撤退があります。</p>
-  ${S.sponsors.map(s=>`<div style="border-top:1px solid var(--line);padding:8px 0"><div style="display:flex;justify-content:space-between;gap:8px"><b>${esc(s.name)}</b><span>${yen(s.amt)}/年</span></div><div class="sub">${s.slot}　${s.ind}　<span class="tag">${s.trait}</span>${s.leave?'<span class="tag r">撤退予定</span>':''}契約あと${s.years}年</div><div class="bar"><i style="width:${s.mood}%;${s.mood<30?'background:var(--bad)':''}"></i></div></div>`).join('')}</div>
+  <div class="card"><h2>スポンサー</h2><p class="sub">契約額は年間 ${yen(spTotal())}（パートナー企業分 ${yen(S.partners)} を含む）。<b>実際に入る額は満足度と戦績で上下</b>し、いまのペースだと年 <b style="color:${spPayTotal()>=spTotal()?'var(--ok)':'var(--bad)'}">${yen(spPayTotal())}</b>。成績重視のスポンサーほど戦績の影響が大きく、満足度が低いと契約更新で減額や撤退もあります。${S.round>=5?`<br>戦績の評価：<b>${spPerf()>1?'目標以上（上乗せ）':spPerf()===1?'目標近く（ふつう）':spPerf()>0.92?'目標より下（少し減額）':'目標から遠い（減額）'}</b>`:''}</p>
+  ${S.sponsors.map(s=>`<div style="border-top:1px solid var(--line);padding:8px 0"><div style="display:flex;justify-content:space-between;gap:8px"><b>${esc(s.name)}</b><span>${yen(s.amt)}/年 <span style="font-size:12px;color:${spMult(s)>=1?'var(--ok)':'var(--bad)'}">→ 実際 ${yen(spPay(s))}（${spMult(s)>=1?'+':''}${Math.round((spMult(s)-1)*100)}%）</span></span></div><div class="sub">${s.slot}　${s.ind}　<span class="tag">${s.trait}</span>${s.leave?'<span class="tag r">撤退予定</span>':''}契約あと${s.years}年</div><div class="bar"><i style="width:${s.mood}%;${s.mood<30?'background:var(--bad)':''}"></i></div></div>`).join('')}</div>
   ${S.banLog&&S.banLog.length?`<div class="card"><h2>ゴール裏の横断幕</h2><p class="sub">大事な試合や抗議の時に掲げられたもの。</p><ul class="news">${S.banLog.slice(0,15).map(b=>`<li><span class="tag ${['好調','ダービー','信頼'].includes(b.ctx)?'g':b.ctx==='大敗後'?'':'r'}">${b.ctx}</span><b>「${esc(b.text)}」</b> <span class="sub">${b.s}年目 第${b.r}節${b.real?'・実例':''}</span></li>`).join('')}</ul></div>`:''}
   ${(()=>{const L=(S.attLog||[]).filter(x=>x.s===S.season).slice(-10),avg=L.length?Math.round(L.reduce((a,x)=>a+x.att,0)/L.length):0,mx=Math.max(S.cap,1);
     return `<div class="card"><h2>観客動員と人気</h2><div class="grid2"><div class="stat"><div class="k">今季の平均</div><div class="v">${avg?avg.toLocaleString()+'人':'—'}</div></div><div class="stat"><div class="k">収容人数</div><div class="v">${S.cap.toLocaleString()}人</div></div></div>
