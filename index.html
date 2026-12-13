@@ -387,7 +387,7 @@ const wages=()=>S.squad.reduce((a,p)=>a+p.sal,0);
 function fillSquad(size){
   if(size){let k=0;while(S.squad.length<size&&k++<10){const ps=POS.map(x=>({x,r:S.squad.filter(p=>p.pos===x).length/SQ[x]})).sort((a,b)=>a.r-b.r)[0].x;const young=Math.random()<0.5,p=newPlayer(ps,Math.round(ME().str-rnd(young?12:6,young?18:12)),young?ri(19,22):ri(27,32));p.years=young?2:1;S.squad.push(p);news(`補充：${ps} ${p.name}（${p.age}歳・総合${p.ovr}）とフリーで契約`)}}
   POS.forEach(ps=>{const need=Math.max(FORMX()[ps],ps==='GK'?1:4)+(ps==='GK'?1:2);let n=S.squad.filter(p=>p.pos===ps).length;
-    while(n<need){const p=newPlayer(ps,Math.round(ME().str-rnd(10,16)),ri(24,31));p.years=1;p.from='フリー';S.squad.push(p);news(`フリーの${ps} ${p.name}（総合${p.ovr}）と契約`);n++}});
+    while(n<need){const p=newPlayer(ps,Math.round(ME().str-rnd(10,16)),ri(24,31));p.years=1;p.from='フリー';joinMark(p,true);S.squad.push(p);news(`フリーの${ps} ${p.name}（総合${p.ovr}）と契約`);n++}});
 }
 
 // ============ スポンサー ============
@@ -549,10 +549,13 @@ function sdReplace(sold,fee){
   for(let k=0;k<8;k++){const age=ri(22,29),q=newPlayer(sold.pos,tgt,age,{nat:S.squad.filter(isF).length>=FCAP()+1?'JP':undefined});cost=valOf(q)*nego;if(cost<=fee*0.9){pl=q;break}tgt-=2}
   if(!pl)return null;mask(pl,S.sd.scout/100);pl.rev=S.round+3;
   const from=levelClub(pl);pl.from=from;
-  S.squad.push(pl);exp('移籍金',cost);S.tbExtra=Math.max(0,(S.tbExtra||0)-cost);
+  joinMark(pl);S.squad.push(pl);exp('移籍金',cost);S.tbExtra=Math.max(0,(S.tbExtra||0)-cost);
   logSD(`${sold.name}の穴埋めに${pl.name}（${pl.pos}・${pl.age}歳・${estTxt(pl)}）を${from}から ${yen(cost)} で獲得`,judge('buy',pl,cost),'SD');
   news(`${pl.name}（${pl.pos}・${estTxt(pl)}）を${from}から獲得。${sold.name}の後釜`);return {pl,cost,from}}
-function buyPlayer(p,fee,from){p.rev=S.round+3;p.from=p.from||from;S.squad.push(p);exp('移籍金',fee);news(`${p.name}（${p.pos}・${p.age}歳・${estTxt(p)}）を${from}から獲得。移籍金 ${yen(fee)}`)}
+// 新加入選手：複数年契約にして、加入から1年間は放出・売却・トレードの対象にしない
+function joinMark(p,free){p.joinS=S.season;p.joinR=S.round;if(!free)p.years=Math.max(p.years||1,p.age<=27?3:2);return p}
+function isNew(p){return p.joinS!=null&&((S.season-p.joinS)*ROUNDS+S.round-(p.joinR||0))<ROUNDS}
+function buyPlayer(p,fee,from){p.rev=S.round+3;p.from=p.from||from;joinMark(p);S.squad.push(p);exp('移籍金',fee);news(`${p.name}（${p.pos}・${p.age}歳・${estTxt(p)}）を${from}から獲得。移籍金 ${yen(fee)}`)}
 const SPW=s=>`スポンサー ${s.name}（${s.slot}・${s.ind}）`;
 const EV={
  sp_attack:{v:e=>({sc:'meeting',sp:sp(e.s).name,who:SPW(sp(e.s)),t:'「もっと点を取るサッカーを見せてほしい」',x:'招待したお客さんが退屈していたそうです。監督に伝えると、守備的な監督は不満を持つかもしれません。',o:['監督に伝える','今のやり方を貫く']}),
@@ -666,8 +669,8 @@ function sdWindow(label){
   const sd=S.sd,nego=1.15-sd.nego/100*0.35,scout=sd.scout/100;
   sdSpec(sd);let budget=tBudget();
   let spent=0,used=0,bought=0,sold=0;
-  if(S.money<0){const cand=S.squad.filter(p=>!p.ng).sort((a,b)=>valOf(b)-valOf(a))[1];if(cand){const j=judge('sell',cand),f=valOf(cand)*(2-nego);sellPlayer(cand,f,pick([pick(ABROAD_EU),pick(S.clubs.filter(c=>c.id!==S.my&&c.div<=3)).name]));logSD(`${label}：資金難のため${cand.name}を ${yen(f)} で売却`,j,'SD');sold++}}
-  S.squad.filter(p=>!p.ng&&(p.age>=33||p.ovr<me.str-18)).slice(0,2).forEach(p=>{if(S.squad.filter(x=>x.pos===p.pos).length>FORMX()[p.pos]+1){const f=valOf(p)*0.5;S.squad=S.squad.filter(x=>x!==p);inc('移籍金',f);S.tbExtra=(S.tbExtra||0)+f;sold++;logSD(`${label}：${p.name}（${p.age}歳・総合${Math.round(p.ovr)}）を放出`,judge('sell',p),'SD')}});
+  if(S.money<0){const cand=S.squad.filter(p=>!p.ng&&!isNew(p)).sort((a,b)=>valOf(b)-valOf(a))[1];if(cand){const j=judge('sell',cand),f=valOf(cand)*(2-nego);sellPlayer(cand,f,pick([pick(ABROAD_EU),pick(S.clubs.filter(c=>c.id!==S.my&&c.div<=3)).name]));logSD(`${label}：資金難のため${cand.name}を ${yen(f)} で売却`,j,'SD');sold++}}
+  S.squad.filter(p=>!p.ng&&!isNew(p)&&(p.age>=33||p.ovr<me.str-18)).slice(0,2).forEach(p=>{if(S.squad.filter(x=>x.pos===p.pos).length>FORMX()[p.pos]+1){const f=valOf(p)*0.5;S.squad=S.squad.filter(x=>x!==p);inc('移籍金',f);S.tbExtra=(S.tbExtra||0)+f;sold++;logSD(`${label}：${p.name}（${p.age}歳・総合${Math.round(p.ovr)}）を放出`,judge('sell',p),'SD')}});
   const TY=ptype(),PL=sdPlan(budget,TY);
   if(!PL.length)news(`${label}：補強資金が足りず、新しい選手は獲れず`);
   for(const q of PL){
@@ -681,19 +684,19 @@ function sdWindow(label){
     const fee=Math.min(q.fee*cheap*rnd(0.95,1.05),budget-used-pl.sal*seasonFrac());
     if(fee<=0)break;used+=fee+pl.sal*seasonFrac();
     const j=judge('buy',pl,fee);
-    S.squad.push(pl);spent+=fee;bought++;
+    joinMark(pl);S.squad.push(pl);spent+=fee;bought++;
     logSD(`${label}：${pl.name}（${pl.pos}・${pl.age}歳・${estTxt(pl)}${pl.local?'・地元出身':''}）を${from}から ${yen(fee)} で獲得${quirk?`（SDが得意な${quirk==='pos'?sd.sp:quirk==='age'?sd.sa:sd.sp+'・'+sd.sa}を優先）`:spHit?'（SDの得意分野）':''}`,j,'SD');
   }
   if(spent){exp('移籍金',spent);S.tbExtra=Math.max(0,(S.tbExtra||0)-used)}
   if(TY==='育成'||has('育成')||has('生え抜き')){const y=Math.max(0,(budget-used)*(TY==='育成'?0.5:0.3));if(y>1){S.youthInv+=y;exp('ユース投資',y);logSD(`${label}：ユース育成に ${yen(y)} を投資`,{ok:null,det:['育成','地元','生え抜き'].filter(has).map(k=>[k,true])},'SD')}}
-  while(S.squad.length>28){const p=S.squad.filter(x=>!x.ng).sort((a,b)=>a.ovr-b.ovr)[0];S.squad=S.squad.filter(x=>x!==p)}
+  while(S.squad.length>28){const p=S.squad.filter(x=>!x.ng&&!isNew(x)).sort((a,b)=>a.ovr-b.ovr)[0]||S.squad.filter(x=>!x.ng).sort((a,b)=>a.ovr-b.ovr)[0];if(!p)break;S.squad=S.squad.filter(x=>x!==p);news(`${p.name}（${p.pos}・総合${Math.round(p.ovr)}）との契約を解除`)}
   fillSquad();sync();
   news(`${label}：SDの動き 獲得${bought}人・放出${sold}人（補強費 ${yen(spent)}）`);
   const c=ME();
   if(!on('堅実')&&Math.random()<0.35+sd.net/250){const age=has('育成')?ri(20,23):ri(24,31),p=mask(newPlayer(pick(['FW','MF','DF']),Math.round(c.str+rnd(7,12)),age),S.sd.scout/100);
     const big=S.clubs.filter(x=>x.div<=c.div&&x.id!==S.my);push({type:'sd_star',p,fee:Math.round(valOf(p)*nego*1.2),from:p.name.includes('・')?pick(ABROAD):big.length?pick(big).name:pick(ABROAD)})}
-  if(Math.random()<(has('育成')?0.6:0.4)){const top=S.squad.slice().sort((a,b)=>valOf(b)-valOf(a)).slice(0,4);const p=pick(top);
-    const bigger=S.clubs.filter(x=>x.div<=c.div&&x.pres>c.pres&&x.id!==S.my);push({type:'sd_offer',pid:p.id,fee:Math.round(valOf(p)*rnd(1.1,1.8)*(2-nego)),from:Math.random()<0.3||!bigger.length?pick([pick(ABROAD_EU),pick(ABROAD_EU),pick(ABROAD_EU),pick(ASIA_W)[0]]):pick(bigger).name})}
+  if(Math.random()<(has('育成')?0.6:0.4)){const top=S.squad.filter(p=>!isNew(p)).sort((a,b)=>valOf(b)-valOf(a)).slice(0,4);const p=pick(top);if(p){
+    const bigger=S.clubs.filter(x=>x.div<=c.div&&x.pres>c.pres&&x.id!==S.my);push({type:'sd_offer',pid:p.id,fee:Math.round(valOf(p)*rnd(1.1,1.8)*(2-nego)),from:Math.random()<0.3||!bigger.length?pick([pick(ABROAD_EU),pick(ABROAD_EU),pick(ABROAD_EU),pick(ASIA_W)[0]]):pick(bigger).name})}}
 }
 
 // ============ 1節 ============
@@ -745,7 +748,7 @@ function showPledge(){
 // ---- 移籍期間 ----
 const tnet=()=>(S.fin.inc['移籍金']||0)-(S.fin.exp['移籍金']||0)-(S.fin.exp['ユース投資']||0);
 function winOpen(name,from,to){S.win={name,open:true,from,to,log:[],str0:ME().str,t0:tnet()};mgrRequest();wishRequest()}
-function wishRequest(){if(Math.random()>0.35)return;const me=ME(),ranked=S.squad.filter(p=>!p.inj&&!p.loan&&p.age<=29&&!p.hid).sort((a,b)=>b.ovr-a.ovr).slice(0,4),p=pick(ranked);if(!p)return;
+function wishRequest(){if(Math.random()>0.35)return;const me=ME(),ranked=S.squad.filter(p=>!p.inj&&!p.loan&&p.age<=29&&!p.hid&&!isNew(p)).sort((a,b)=>b.ovr-a.ovr).slice(0,4),p=pick(ranked);if(!p)return;
   const abroad=p.ovr>=Math.max(72,me.str+2)&&Math.random()<0.6,big=S.clubs.filter(c=>c.div<=me.div&&c.pres>me.pres&&c.id!==S.my);
   const to=abroad?pick(ABROAD_EU):big.length?pick(big).name:pick(ABROAD_EU);push({type:'wish',pid:p.id,to,abroad,fee:Math.round(valOf(p)*rnd(1.3,1.8))})}
 function mgrRequest(){const m=S.mgr;if(!m||m.interim||Math.random()>0.6)return;
@@ -1325,7 +1328,7 @@ function applySeason(){
     p.ovr=clamp(p.ovr,30,95);p.years--});
   S.squad=S.squad.filter(p=>{if((p.age>=35&&Math.random()<0.6)||p.age>=38){out.push(`${p.name}（${p.age}歳）が引退`);hofCheck(p,'引退');return false}return true});
   const ranked=S.squad.slice().sort((a,b)=>b.ovr-a.ovr),med=ranked[Math.floor(ranked.length/2)].ovr;
-  S.squad=S.squad.filter(p=>{if(p.years>0)return true;
+  S.squad=S.squad.filter(p=>{if(p.years>0)return true;if(isNew(p)){p.years=1;return true}
     const star=ranked.indexOf(p)<5&&p.age<=31,ask=+(Math.max(p.sal,salOf(p.ovr))*(star?1.4:1)).toFixed(1);
     // 放出NGの選手（SDがいない時は主力も）は、あなたに相談が来る
     if(p.ng||(star&&!S.sd)){p.years=0;S.pending.push({type:'star_renew',pid:p.id,ask:+(Math.max(p.sal,salOf(p.ovr))*1.4).toFixed(1)});return true}
