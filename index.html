@@ -234,12 +234,16 @@ function planPreview(k){
   const can=Math.max(0,Math.min(n,Math.floor(B/Math.max(fee,0.1))));
   return {B,n,can,fee,lv:Math.round(tgt),sal:one.sal*can,youth:k==='育成投資'?Math.max(0,(B-fee*can)*0.5):0};
 }
+function confirmPlan(){{const B=planBudget();if(!sdPlan(B,ptype()).length&&ptype()!=='育成'){const alt=['安定','育成'].find(k=>sdPlan(B,k).length)||'育成';S.policy=alt}}S.planOK=planKey();news(`補強資金 ${yen(tBudget())}・「${PTYPE[ptype()].lab}」でSDに補強を任せた`);save();tab='home';render();scrollTo(0,0);
+  queuePop(`<div class="in"><div class="sub">補強の準備</div><h2>SDに任せました</h2><div class="kv"><span>補強資金</span><b>${yen(tBudget())}</b></div><div class="kv"><span>狙う選手</span><b>${PTYPE[ptype()].lab}</b></div><p class="sub">${S.round===0?'開幕前':'夏'}の移籍期間に、SDがこの内容で選手を探します。結果はニュースと「クラブ」タブで確認できます。</p></div>`);flushPop()}
 function planCards(){
-  if(!S.sd)return '';const me=ME(),B=planBudget(),cur=ptype(),X=pickXI(),wk=ps=>Math.min(...X.filter(p=>p.pos===ps).map(p=>p.ovr),99);
+  if(!S.sd)return '';{const B0=planBudget();if(ptype()!=='育成'&&!sdPlan(B0,ptype()).length)S.policy=sdPlan(B0,'安定').length?'安定':'育成'}
+  const me=ME(),B=planBudget(),cur=ptype(),X=pickXI(),wk=ps=>Math.min(...X.filter(p=>p.pos===ps).map(p=>p.ovr),99);
   const lv=(t,ps,y)=>y?'将来性◎':t>=me.str+5?'<span style="color:var(--ok)">エース級</span>':`今の${ps}の先発${t>wk(ps)?'より上':'くらい'}`;
   return `<div class="sub" style="margin:10px 0 0">どんな選手を狙う？</div>`+Object.keys(PTYPE).map(k=>{const x=PTYPE[k],PL=sdPlan(B,k),sel=cur===k,fee=PL.reduce((a,q)=>a+q.fee,0),sal=PL.reduce((a,q)=>a+salOf(q.tgt),0),wg=PL.reduce((a,q)=>a+q.wage,0),F=forecast(fee,sal);
-    return `<button class="optb ${sel?'pri':''}" data-pol="${k}" style="padding:12px 14px">
-     <div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:16px">${sel?'● ':''}${x.lab}</b><span class="tag ${k==='エース'?'r':k==='安定'?'g':'a'}">${x.risk}</span></div>
+    const no=!PL.length&&k!=='育成';
+    return `<button class="optb ${sel?'pri':''}" data-pol="${k}" ${no?'disabled':''} style="padding:12px 14px;${no?'opacity:.45':''}">
+     <div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:16px">${sel?'✓ ':''}${x.lab}${sel?' <span style="font-size:12px;color:var(--acc2)">選択中</span>':''}</b><span class="tag ${k==='エース'?'r':k==='安定'?'g':'a'}">${x.risk}</span></div>
      <div class="sub" style="margin:2px 0 6px">${x.cat}</div>
      <div style="background:var(--card);border-radius:8px;padding:6px 10px;font-size:13px">${PL.length?PL.map(q=>`<div style="display:flex;justify-content:space-between;gap:6px"><span>${q.ps}${q.young?'（19歳前後）':''}　総合${q.tgt}前後 <span class="sub">${lv(q.tgt,q.ps,q.young)}</span></span><span class="sub">${yen(q.fee+q.wage)}</span></div>`).join('')+`<div class="sub" style="margin-top:4px">補強費 合計 <span style="color:var(--ink);font-weight:700">${yen(fee+wg)}</span>（移籍金 ${yen(fee)}＋今季の年俸 ${yen(wg)}）</div><div class="sub">シーズン終了時の資金の見込み：<span style="font-weight:700;color:${F.end<0?'var(--bad)':'var(--ok)'}">${yen(F.end)}</span>${F.end<0?'（赤字になる）':''}</div>`:'<span style="color:var(--bad)">今の補強資金では獲れません</span>'}</div>
      <div style="font-size:12.5px;margin-top:6px"><span style="color:var(--ok)">◎ ${x.good}</span><br><span style="color:var(--bad)">△ ${x.bad}</span></div></button>`}).join('');
@@ -1956,7 +1960,9 @@ function skipAsk(n){
 function renderBar(){
   const bar=$('bar');bar.hidden=false;
   if(S.pending.length){bar.innerHTML=`<div class="info"><b>決断が${S.pending.length}件あります</b><div class="sub">決めるまで試合を進められません</div></div><button class="btn main" id="bGo">確認する</button>`;$('bGo').onclick=()=>{tab='home';render();scrollTo(0,0)};return}
-  if(needPlan()){bar.innerHTML=`<div class="info"><b>補強資金を決める</b><div class="sub">${S.round===0?'開幕前':'夏'}の移籍期間の前に、補強にいくら使うか確認</div></div><button class="btn main" id="bGo">補強を決める</button>`;$('bGo').onclick=()=>{tab='club';clubSec='方針';render();setTimeout(()=>{const c=$('planCard');c&&c.scrollIntoView({block:'center',behavior:'smooth'})},60)};return}
+  if(needPlan()){
+    if(tab==='club'&&clubSec==='方針'){bar.innerHTML=`<div class="info"><div class="sub" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">補強資金 <b style="color:var(--ink)">${yen(tBudget())}</b></div><b style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block">「${PTYPE[ptype()].lab}」</b></div><button class="btn main" id="bGo">この内容でSDに任せる</button>`;$('bGo').onclick=()=>{buzz();confirmPlan()};return}
+    bar.innerHTML=`<div class="info"><b>補強資金を決める</b><div class="sub">${S.round===0?'開幕前':'夏'}の移籍期間の前に、補強にいくら使うか確認</div></div><button class="btn main" id="bGo">補強を決める</button>`;$('bGo').onclick=()=>{tab='club';clubSec='方針';render();setTimeout(()=>{const c=$('planCard');c&&c.scrollIntoView({block:'center',behavior:'smooth'})},60)};return}
   if(S.round===0&&!S.pledge){bar.innerHTML=`<div class="info"><b>開幕前の記者会見</b><div class="sub">今季の目標を発表しよう${S.win&&S.win.open?'　<span class="tag a">移籍期間中</span>':''}</div></div><button class="btn main" id="bGo">目標を発表</button>`;$('bGo').onclick=showPledge;return}
   if(S.round>=ROUNDS&&S.endData){bar.innerHTML=`<div class="info"><b>シーズン終了</b><div class="sub">${myRank()}位でフィニッシュ</div></div><button class="btn main" id="bGo">結果発表へ</button>`;$('bGo').onclick=showEnd;return}
   const pc=pendingComp();if(pc){const mp=pc.pair,o=C(mp[0]===S.my?mp[1]:mp[0]);
@@ -2342,10 +2348,10 @@ function renderClub(){
   const segs=['方針','お金','スポンサー','観客','記録'];
   const sg=document.createElement('div');sg.className='seg';sg.style.position='sticky';sg.style.top='6px';sg.style.zIndex='4';sg.innerHTML=segs.map(s=>`<button data-sec="${s}" class="${clubSec===s?'on':''}">${s}</button>`).join('');
   $('main').prepend(sg);cards.forEach(c=>c.hidden=c.dataset.sec!==clubSec);
-  sg.querySelectorAll('button').forEach(b=>b.onclick=()=>{clubSec=b.dataset.sec;renderClub();scrollTo(0,0)});
-  $('main').querySelectorAll('[data-pol]').forEach(b=>b.onclick=()=>{S.policy=b.dataset.pol;render();const c=$('planCard');c&&c.scrollIntoView({block:'center'})});
-  $('main').querySelectorAll('[data-tb]').forEach(b=>b.onclick=()=>{S.tbShare=+b.dataset.tb;render();const c=$('planCard');c&&c.scrollIntoView({block:'start'})});
-  {const ok=$('planOk');if(ok)ok.onclick=()=>{S.planOK=planKey();news(`補強資金 ${yen(tBudget())}・「${PTYPE[ptype()].lab}」でSDに補強を任せた`);save();tab='home';render();scrollTo(0,0)}}
+  sg.querySelectorAll('button').forEach(b=>b.onclick=()=>{clubSec=b.dataset.sec;render();scrollTo(0,0)});
+  $('main').querySelectorAll('[data-pol]').forEach(b=>b.onclick=()=>{const y=scrollY;S.policy=b.dataset.pol;render();scrollTo(0,y)});
+  $('main').querySelectorAll('[data-tb]').forEach(b=>b.onclick=()=>{const y=scrollY;S.tbShare=+b.dataset.tb;render();scrollTo(0,y)});
+  {const ok=$('planOk');if(ok)ok.onclick=confirmPlan}
   if($('visChange'))$('visChange').onclick=()=>chooseVision(null,true);
   $('main').querySelectorAll('[data-up]').forEach(b=>b.onclick=()=>{const k=b.dataset.up,lv=S.fac[k],c=FCOST[lv+1];exp('施設投資',c);S.fac[k]++;S.trust=clamp(S.trust-2,-10,100);news(`${k==='train'?'練習場':'ユース施設'}をLv${lv+1}に`);render()});
   $('ext').onclick=()=>{exp('施設投資',extC);S.cap+=ext;S.trust=clamp(S.trust-3,-10,100);news(`スタジアムを増築（収容 ${S.cap.toLocaleString()}人）`);render()};
