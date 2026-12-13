@@ -1625,8 +1625,12 @@ function renderHeader(){
   $('hdr').innerHTML=`<div class="hd">${crest(me,40)}<div style="flex:1"><div class="t">${S.season}年目　${DIVN[me.div]}　第${S.round}節 / ${ROUNDS}</div><h1>${esc(me.name)}</h1></div></div>
   <div class="row"><span><b>${myRank()}位</b></span><span>資金 <b>${yen(S.money)}</b></span><span>補強資金 <b>${yen(tBudget())}</b></span><span>信頼 <b>${Math.round(S.trust)}</b></span></div>`;
 }
+// もういない選手についての相談（移籍オファー・契約更新・移籍志願など）は取り下げる
+const PID_EV=['sd_offer','star_renew','wish','young'];
+function prunePending(){if(!S||!S.pending)return;S.pending=S.pending.filter(e=>!(PID_EV.includes(e.type)&&e.pid!=null&&!S.squad.some(p=>p.id===e.pid)));
+  const seen=new Set();S.pending=S.pending.filter(e=>{if(e.type!=='sd_offer')return true;if(seen.has(e.pid))return false;seen.add(e.pid);return true})}
 function render(){
-  if(S&&S.my!=null)instSup(S);
+  if(S&&S.my!=null){instSup(S);prunePending()}
   renderHeader();
   if(S.my==null){renderPick();return}
   if(needPlan()&&S.planShown!==planKey()&&!S.pending.length){S.planShown=planKey();tab='club';clubSec='方針';setTimeout(()=>{const c=$('planCard');c&&c.scrollIntoView({block:'center',behavior:'smooth'})},60)}
