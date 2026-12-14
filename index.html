@@ -453,7 +453,7 @@ const STAFF_Q={1:[48,46],2:[36,42],3:[28,36]},STAFF_STD={1:62,2:51,3:42};
 function staffA(p){return p.sp?SD_ATTR:MGR_ATTR}
 // 来てくれる確率：クラブのカテゴリーに対して大物ほど来にくい。クラブの格・社長の信頼・年俸アップで上がる
 function joinChance(p,over){if(!S||S.my==null)return 1;const me=ME(),d=clamp(me.div,1,3),diff=avgOf(p,staffA(p))-STAFF_STD[d];
-  let c=0.96-Math.max(0,diff)*0.03+Math.min(0,diff)*-0.004+(me.pres-3)*0.04+(S.trust-60)*0.0015;if(over)c+=0.3;return clamp(c,0.08,0.98)}
+  let c=0.96-Math.max(0,diff)*0.03+Math.min(0,diff)*-0.004+(me.pres-3)*0.04+(S.trust-60)*0.0015;if(over)c+=0.3;if(p.snub)c-=0.25;if(p.deal)c+=0.25;return clamp(c,0.08,0.98)}
 function gen(kind,n){const d=S&&S.my!=null?ME().div:1,out=[];let guard=0;
   while(out.length<n&&guard++<200){const p=genStaff(kind,d),easy=joinChance(p)>=0.8;if(easy||out.filter(x=>joinChance(x)<0.8).length<Math.floor(n/2))out.push(p)}
   return out}
@@ -839,7 +839,7 @@ function winOpen(name,from,to){S.win={name,open:true,from,to,log:[],str0:ME().st
 function wishRequest(){if(Math.random()>0.35)return;const me=ME(),ranked=S.squad.filter(p=>!p.inj&&!p.loan&&p.age<=29&&!p.hid&&!isNew(p)).sort((a,b)=>b.ovr-a.ovr).slice(0,4),p=pick(ranked);if(!p)return;
   const abroad=p.ovr>=Math.max(72,me.str+2)&&Math.random()<0.6,big=S.clubs.filter(c=>c.div<=me.div&&c.pres>me.pres&&c.id!==S.my);
   const to=abroad?pick(ABROAD_EU):big.length?pick(big).name:pick(ABROAD_EU);push({type:'wish',pid:p.id,to,abroad,fee:Math.round(valOf(p)*rnd(1.3,1.8))})}
-function mgrRequest(){const m=S.mgr;if(!m||m.interim||Math.random()>0.6)return;
+function mgrRequest(){const m=S.mgr;if(!m||m.interim||(!S.mgrAsk&&Math.random()>0.6))return;S.mgrAsk=0;
   const WANT={ハイプレス:['MF','走り続けられるMF','前から追いかけるサッカーには、走れる中盤が足りません。'],ロングボール:['FW','空中戦に強い大型FW','前線で競り勝てる選手がいないと、うちのやり方が成り立ちません。'],ポゼッション:['MF','足元のうまいMF','ボールを持つサッカーには、パスをさばける選手がもう1人必要です。'],カウンター:['FW','スピードのあるFW','カウンターで一発を狙うには、走れるFWが欲しい。'],堅守:['DF','高さと強さのあるDF','守備を固めるなら、最終ラインの柱がもう1枚必要です。'],サイド攻撃:['MF','縦に突破できるサイドの選手','サイドから崩すには、1対1で勝てる選手が欠かせません。']};
   const [ps,what,why]=WANT[m.style]||['MF','中盤の選手','層が薄いので補強をお願いしたい。'],lv=Math.round(ME().str+rnd(1,4)),tmp=newPlayer(ps,lv,26);
   push({type:'mgr_req',mname:S.mgr&&S.mgr.name,ps,what,why,lv,fee:Math.round(valOf(tmp)*(S.sd?1.15-S.sd.nego/100*0.35:1.1)*10)/10,sal:tmp.sal})}
@@ -1277,7 +1277,7 @@ function advance(){
   const me=ME(),home=mine.h===S.my,gf=home?mine.hg:mine.ag,ga=home?mine.ag:mine.hg,opp=C(home?mine.a:mine.h);
   const w=gf>ga,dr=gf===ga,k=mine.der?2:mine.six?1.6:1,before=S.lastRank||0;
   X.forEach(p=>p.app++);
-  tacTick(w,dr,ga-gf);revealTick();awakeTick();searchTick();intlTick();
+  tacTick(w,dr,ga-gf);revealTick();candTick();awakeTick();searchTick();intlTick();
   S.squad.forEach(p=>{if(p.sad&&p.sad>S.round)p.form=Math.min(p.form||0,-3);else if(p.sad)p.sad=0});
   S.streak=w?Math.max(1,S.streak+1):dr?0:Math.min(-1,S.streak-1);
   S.morale=clamp(S.morale+(w?5:dr?0:-5)+(55-S.morale)*0.06*(S.mgr?S.mgr.lead/45:0.6),0,100);
@@ -1961,7 +1961,7 @@ function scoreBoard(L,big){
   <div class="board"><div class="nm">${crest(h,30)}<br>${esc(h.name)}</div><div class="sc">${m.hg} - ${m.ag}</div><div class="nm">${crest(a,30)}<br>${esc(a.name)}</div></div>
   <div class="goals"><div class="r">${col2('h')}</div><div>${col2('a')}</div></div>
   ${big&&g.length?`<div class="tl"><i class="ht"></i>${g.map(e=>`<b class="${e.side}" style="left:${Math.min(97,Math.max(3,e.min/90*100))}%;background:${e.me?'var(--ok)':'var(--bad)'}"></b>`).join('')}<span style="left:3%">0'</span><span style="left:50%">45'</span><span style="left:96%">90'</span></div><div style="height:14px"></div>`:''}
-  ${big?`<div class="kv"><span>観客数</span><b>${(d.att||0).toLocaleString()}人${d.cap?`<span class="sub">（収容の${Math.round(d.att/d.cap*100)}%${d.full?'・満員':''}）</span>`:''}</b></div>${d.gate?`<div class="kv"><span>入場料・グッズ収入</span><b style="color:var(--ok)">+${yen(d.gate)}</b></div>`:''}<div class="kv"><span>ボール保持（自チーム）</span><b>${d.poss}%</b></div><div class="kv"><span>xG（ゴール期待値）</span><b>${d.xg?`${d.xg[0].toFixed(2)} 対 ${d.xg[1].toFixed(2)}`:d.shots?`シュート ${d.shots[0]} 対 ${d.shots[1]}`:'—'}</b></div><div class="kv"><span>最優秀選手（自チーム）</span><b>${esc(d.mom)}</b></div><div class="kv"><span>順位</span><b>${L.before?L.before+'位 → ':''}${L.after}位</b></div>${m.sai?'<p class="sub">監督の采配が的中した終盤のゴール！</p>':''}`:''}`;
+  ${big?`<div class="kv"><span>観客数</span><b>${(d.att||0).toLocaleString()}人${d.cap?`<span class="sub">（収容の${Math.round(d.att/d.cap*100)}%${d.full?'・満員':''}）</span>`:''}</b></div>${d.gate?`<div class="kv"><span>入場料・グッズ収入</span><b style="color:var(--ok)">+${yen(d.gate)}</b></div>`:''}<div class="kv"><span>ボール支配率</span><b>${d.poss}% 対 ${100-d.poss}%</b></div><div class="kv"><span>xG（ゴール期待値）</span><b>${d.xg?`${d.xg[0].toFixed(2)} 対 ${d.xg[1].toFixed(2)}`:d.shots?`シュート ${d.shots[0]} 対 ${d.shots[1]}`:'—'}</b></div><div class="kv"><span>最優秀選手（自チーム）</span><b>${esc(d.mom)}</b></div><div class="kv"><span>順位</span><b>${L.before?L.before+'位 → ':''}${L.after}位</b></div>${m.sai?'<p class="sub">監督の采配が的中した終盤のゴール！</p>':''}`:''}`;
 }
 function otherResults(r){
   const d=ME().div,ms=S.results[d][r-1]||[];
@@ -2487,8 +2487,13 @@ function playerModal(p){
   ${p.hid?`<p class="sub" style="margin:6px 0 0">「?」は獲得時の推定値（${estTxt(p)}）。本当の実力は第${Math.max(p.rev||0,S.round)+1}節ごろに分かります。</p>`:""}${p.awake===S.season?`<p class="sub" style="margin:6px 0 0;color:var(--acc2)">今季、覚醒した選手</p>`:""}<div class="sub" style="margin-top:8px">${S.season}年目の成績</div><div class="statbar"><div><b>${p.app}</b><span>APPS</span></div><div><b>${p.g}</b><span>GOALS</span></div><div><b>${p.as||0}</b><span>ASSISTS</span></div></div>${careerTable(careerOf(p))}
   <div class="kv"><span>年俸</span><b>${yen(p.sal)}</b></div><div class="kv"><span>契約</span><b>あと${p.years}年</b></div><div class="kv"><span>推定の移籍金</span><b>${yen(valOf(p))}</b></div><div class="kv"><span>第${S.ckFrom||1}節からの伸び</span><b style="color:${p.ovr-(p.ck??p.ovr)>=0?'var(--ok)':'var(--bad)'}">${p.ovr-(p.ck??p.ovr)>=0?'+':''}${(p.ovr-(p.ck??p.ovr)).toFixed(1)}</b></div>
   <div style="margin-top:6px">${isF(p)?'<span class="tag">外国籍</span>':''}${p.nat==='P'?`<span class="tag">${p.pfrom||'提携国'}（外国籍枠外）</span>`:''}${p.home?'<span class="tag a">ユース出身</span>':''}${p.local?'<span class="tag">地元出身</span>':''}${p.caps?Object.entries(p.caps).map(([n,c])=>`<span class="tag g">${n}代表 ${c}回</span>`).join(''):''}${callChance(p)>=0.08&&!p.caps?`<span class="tag">${natOf(p)}代表候補</span>`:''}${(p.awards||[]).slice(0,4).map(a=>`<span class="tag a">🏅 ${esc(a)}</span>`).join('')}${p.inj?`<span class="tag r">${p.loan?'レンタル中':p.sus?'出場停止 あと'+p.inj+'試合':'負傷 あと'+p.inj+'週'}</span>`:''}${p.form<0?`<span class="tag r">不調（総合${p.form}）</span>`:''}${isFace(p)?'<span class="tag g">クラブの顔</span>':''}</div></div>
-  <div style="margin-top:10px;padding:10px 12px;border-radius:12px;background:${isFace(p)?'color-mix(in srgb,#cfae55 18%,var(--card2))':'var(--card2)'}"><b>${isFace(p)?'★ クラブの顔':'クラブの顔'}</b><div class="sub" style="font-size:12.5px;margin-top:2px">1人だけ指名できる。SDは売らず、サポーターが喜ぶ。そのかわり契約更新では高めの年俸を求め、手放すとサポーターが怒る。指名・変更はシーズン開幕前（第1節の前）に1回だけ。</div></div>`,
-  canFace()?[{t:isFace(p)?'クラブの顔の指名を外す':faceP()?`クラブの顔をこの選手に変える`:'クラブの顔に指名する',f:()=>setFace(p)},{t:'閉じる',c:'main'}]:[{t:'閉じる',c:'main'}]);
+  <div style="margin-top:10px;padding:12px;border-radius:12px;background:${isFace(p)?'color-mix(in srgb,#cfae55 18%,var(--card2))':'var(--card2)'};border:1px solid ${isFace(p)?'#cfae55':'var(--line)'}">
+   <b style="font-size:15px">${isFace(p)?'★ この選手は「クラブの顔」':'クラブの顔とは？'}</b>
+   <div style="font-size:13px;line-height:1.6;margin-top:4px">チームを象徴する選手を<b>1人だけ</b>指名できます。${faceP()&&!isFace(p)?`いまは<b>${esc(faceP().name)}</b>が指名されています。`:''}</div>
+   <div style="font-size:12.5px;line-height:1.6;margin-top:6px"><b style="color:var(--ok)">良いこと</b><br>・指名するとサポーター満足が上がる（+3）<br>・お金が苦しくなっても、SDはこの選手を売らない</div>
+   <div style="font-size:12.5px;line-height:1.6;margin-top:6px"><b style="color:var(--bad)">気をつけること</b><br>・契約更新は必ずあなたに相談が来て、年俸を高めに求めてくる<br>・大きな移籍オファーを断ると、不満で調子を落とすことがある<br>・売るとサポーター満足が大きく下がり（−12）、抗議の横断幕が出る<br>・契約を延長せずに手放しても、サポーターは怒る（−8）</div>
+   <div class="sub" style="font-size:12px;margin-top:6px">指名・変更はシーズン開幕前（第1節の前）に1回だけ。${canFace()?'<b style="color:var(--acc2)">いまは指名できます。</b>':'いまは変更できません。'}</div></div>`,
+  canFace()?[{t:isFace(p)?'指名を外す':faceP()?'この選手に変更':'クラブの顔に指名',f:()=>setFace(p)},{t:'閉じる',c:'main'}]:[{t:'閉じる',c:'main'}]);
 }
 function renderSquad(){
   const X=pickXI(),cons=visionCons();
@@ -2539,6 +2544,22 @@ function personHTML(p,kind){
   <div class="sub">年俸 ${yen(p.sal)}　契約あと${p.years}年</div></div></div>${kind==='mgr'?careerTable(mgrCareer(p),1):''}`;
 }
 function willJoin(p){return joinChance(p)>=0.9?0:1}
+// シーズン中は、候補が少しずつほかのクラブに決まって消えていく（オフや開幕前は消えない）
+function candTick(){if(!S.cand||S.round<1||S.round>=ROUNDS)return;['mgr','sd'].forEach(k=>{S.cand[k]=(S.cand[k]||[]).filter(p=>Math.random()>(k==='mgr'?0.06:0.04))})}
+// サインの前の事前交渉：本人の本音と条件が分かる。条件をのめば来てくれやすい。話を聞いて見送ると、気を悪くして来にくくなる
+const COND={sal:{t:'年俸をもう少し上げてほしい',d:'年俸が1.25倍になる'},yrs:{t:'腰を据えてやりたい。3年契約がほしい',d:'3年契約（途中で解任すると違約金が高い）'},bonus:{t:'家族の引っ越しもある。支度金を出してほしい',d:'支度金として年俸の半分を一度だけ払う'}};
+function preTalk(kind,i){const p=S.cand[kind][i];if(!p)return;if(!p.cond)p.cond=pick(Object.keys(COND));const c=joinChance(p),C0=COND[p.cond],role=kind==='mgr'?'監督':'SD';
+  const mood=c>=0.8?['前向き','「ぜひ一緒にやりたい。条件の話だけさせてほしい」','var(--ok)']:c>=0.5?['迷っている','「興味はある。ただ、ほかの話も来ていて……」','var(--po)']:['消極的','「正直、今回は厳しいと思っている。条件しだいだ」','var(--bad)'];
+  const cc=Math.min(0.98,c+0.25),pc=v=>Math.round(v*100)+'%';
+  modal(`${scene('office')}<div class="in"><div class="sub">${role}候補との事前交渉</div><h2>${esc(p.name)}さんと話した</h2>
+   <div class="kv"><span>本人の気持ち</span><b style="color:${mood[2]}">${mood[0]}</b></div><p>${mood[1]}</p>
+   <div style="background:var(--card2);border-radius:12px;padding:10px 12px;margin:8px 0"><div class="sub" style="font-size:12px">本人からの条件</div><b>「${COND[p.cond].t}」</b><div class="sub" style="font-size:12.5px;margin-top:2px">→ ${C0.d}</div></div>
+   <div class="kv"><span>条件をのんだ場合</span><b style="color:var(--ok)">来てくれる確率 ${pc(cc)}</b></div><div class="kv"><span>条件なしの場合</span><b>${pc(c)}</b></div>
+   <p class="sub" style="font-size:12.5px">話を聞いたうえで見送ると、気を悪くして次からは来てくれにくくなります（確率 −25%）。</p>
+   <button class="optb pri" data-pt="0" style="padding:11px 14px"><b>条件をのんで契約を申し込む</b><div class="sub" style="font-size:12.5px">${pc(cc)}・${C0.d}</div></button><button class="optb" data-pt="1" style="padding:11px 14px"><b>条件なしで申し込む</b><div class="sub" style="font-size:12.5px">${pc(c)}</div></button></div>`,
+   [{t:'今回は見送る',f:()=>{p.snub=1;p.talked=1;save();render()}}]);p.talked=1;
+  const A=[()=>{p.deal=1;const s0=p.sal,y0=p.years;if(p.cond==='sal')p.sal=+(p.sal*1.25).toFixed(1);if(p.cond==='yrs')p.years=3;const ok=tryHire(kind,i);if(ok&&p.cond==='bonus')exp('支度金',+(p.sal*0.5).toFixed(1));delete p.deal;if(!ok){p.sal=s0;p.years=y0}if(ok){if(kind==='mgr'&&!S.sd)candTab='sd';else if(kind==='sd'&&(!S.mgr||S.mgr.interim))candTab='mgr'}save();render();if(ok)showSNS()},()=>{const ok=tryHire(kind,i);save();render();if(ok)showSNS()}];
+  $('modal').querySelectorAll('[data-pt]').forEach(b=>b.onclick=()=>{$('modal').style.display='none';A[+b.dataset.pt]()})}
 function tryHire(kind,i,over){const p=S.cand[kind][i];if(!p)return false;const c=joinChance(p,over);
   if(p.asked&&!over)return false;
   if(Math.random()<c){p.gotCh=c;hire(kind,i,over);return true}
@@ -2553,7 +2574,7 @@ function hire(kind,i,over){
   if(over)p.sal=+(p.sal*1.5).toFixed(1);
   if(kind==='mgr'){p.hiredS=S.season;p.hiredR=S.round}
   if(kind==='sd'){purgeSdEv();p.hiredS=S.season;p.hiredR=S.round;if(S.planOK&&(S.round===0||S.round===17)&&!(S.win&&S.win.ran)){S.planOK=null;news('新しいSDと補強方針を確認し直す')}}
-  S[kind]=p;S.cand[kind].splice(i,1);if(kind==='mgr'){tacCarry(p);if(S.prevTac)news(S.prevTac.style===p.style&&S.prevTac.fm===p.fm?'前監督と同じ戦い方・フォーメーション。チームはスムーズに入れそう':S.prevTac.style!==p.style&&S.prevTac.fm!==p.fm?'戦い方もフォーメーションも一新。チームは一から作り直し':'前監督と一部共通するやり方。移行はほどほど')}news(`${kind==='mgr'?'監督':'SD'}に ${p.name} さんを指名`);
+  S[kind]=p;S.cand[kind].splice(i,1);S.cand[kind].forEach(x=>{if(x.talked)x.snub=1});if(kind==='mgr'){tacCarry(p);if(S.prevTac)news(S.prevTac.style===p.style&&S.prevTac.fm===p.fm?'前監督と同じ戦い方・フォーメーション。チームはスムーズに入れそう':S.prevTac.style!==p.style&&S.prevTac.fm!==p.fm?'戦い方もフォーメーションも一新。チームは一から作り直し':'前監督と一部共通するやり方。移行はほどほど')}news(`${kind==='mgr'?'監督':'SD'}に ${p.name} さんを指名`);
   if(kind==='mgr'){p.over=!!over;S.morale=clamp(S.morale+5,0,100);S.sns=snsMgr(p,'hire');S.support=clamp(S.support+S.sns.delta,0,100);if(S.sns.wow!=null){S.morale=clamp(S.morale+5,0,100);news(`サプライズ人事！ ${p.name}監督の就任にSNSが騒然`)}news(`新監督の発表にSNSは${S.sns.delta>=3?'歓迎ムード':S.sns.delta<=-3?'批判が目立つ':'賛否両論'}`)}
 }
 // ---- SNS（サポーターの反応）----
@@ -2627,9 +2648,20 @@ function snsHTML(o){
   return (o.wow!=null?`<div style="border:2px solid var(--acc2);border-radius:14px;padding:10px 12px;margin:4px 0 10px;background:color-mix(in srgb,var(--acc2) 14%,var(--card2))"><div style="font-size:12px;color:var(--acc2);font-weight:900;letter-spacing:.08em">⚡ サプライズ人事</div><b style="font-size:16px">来てくれる確率 ${o.wow}% からの就任</b><div class="sub" style="font-size:12.5px">「まさか」の一報に、SNSが大騒ぎになっている</div>${shareBtn(`サプライズ人事！\n${o.name}監督が就任（来てくれる確率${o.wow}%）`)}</div>`:'')+`<div class="sub" style="margin:2px 0 6px">SNSの反応　#${esc(shortClub())}　${o.kind==='hire'?'新監督':o.kind==='promo'?'暫定監督の正式就任':o.kind==='pledge'?'今季の目標発表':'監督解任'}</div>`+o.posts.map(x=>`<div class="tw"><div class="av" style="background:${col(x.h)}">${esc(x.n[0])}</div><div><div><b>${esc(x.n)}</b> <span class="sub">${esc(x.h)}</span>${x.hot?' <span class="tag a" style="font-size:10.5px">話題</span>':''}</div><div>${esc(x.t)}</div><div class="sub">♡ ${x.l}　↻ ${x.r}</div></div></div>`).join('')+(o.delta?`<div style="margin-top:6px">${chips([{k:'support',l:'サポーター満足',mn:o.delta,mx:o.delta}])}</div>`:'');
 }
 function showSNS(then){const o=S.sns;if(!o){if(then)then();return}S.sns=null;save();modal(`<div class="in"><h2>${o.kind==='pledge'?`目標「${esc(o.name)}」を発表`:esc(o.name)+(o.kind==='hire'?' 新監督就任':o.kind==='promo'?' 暫定から正式に監督就任':o.off?(o.reason==='契約満了'?' 監督が契約満了で退任':' オフに監督交代'):' 監督解任')}</h2>${snsHTML(o)}</div>`,[{t:'閉じる',c:'main',f:then||null}])}
+// ---- 監督との面談（シーズンに1回。話題はチームの状況で変わる）----
+function talkTopic(){const m=S.mgr,me=ME(),rk=myRank(),tg=(S.target||{rank:10}).rank,X=pickXI(),young=S.squad.filter(p=>p.age<=21&&p.pot-p.ovr>8&&!X.includes(p)),inj=S.squad.filter(p=>p.inj).length,st=S.streak||0;
+  if(S.round===0)return {k:'pre',t:'開幕前の面談',q:`「今季は${esc(S.target?S.target.txt:'上')}が目標ですね。キャンプでは何を重視しましょうか」`,o:[['守備の約束事を固める','まず失点を減らす。チームの雰囲気 +3',()=>{S.morale+=3}],['攻撃の形を作り込む','点を取る形を作る。主力の調子が少し上がる',()=>{X.forEach(p=>p.form=Math.max(p.form||0,1))}],['若手にもチャンスを','若手が伸びやすくなる',()=>{young.slice(0,3).forEach(p=>p.ovr=Math.min(p.pot,p.ovr+1))}]]};
+  if(rk-tg>=3||st<=-3)return {k:'bad',t:'不振の中での面談',q:`「${rk}位という順位は申し訳ない。ただ、やっていることは間違っていないと思っています」`,o:[['信じて任せる','監督とチームが落ち着く。雰囲気 +6、社長の信頼 −2',()=>{S.morale+=6;S.trust-=2}],['結果を強く求める','危機感で選手の調子が上がるが、雰囲気は少し悪くなる（−3）',()=>{S.morale-=3;X.forEach(p=>p.form=Math.max(p.form||0,1))}],['何が足りないか聞く','監督は次の移籍期間に欲しい選手を伝えてくる',()=>{S.morale+=2;S.mgrAsk=1}]]};
+  if(inj>=4)return {k:'inj',t:'けが人についての面談',q:`「けが人が${inj}人。練習の強度を落とすべきか迷っています」`,o:[['強度を落とす','けが人の回復が早まる。調子は少し落ちる',()=>{S.squad.forEach(p=>{if(p.inj)p.inj=Math.max(0,p.inj-1)});X.forEach(p=>p.form=Math.min(p.form||0,0))}],['今のまま続ける','雰囲気は保てる（+2）が、けがは減らない',()=>{S.morale+=2}]]};
+  if(rk<=tg&&st>=2)return {k:'good',t:'好調の中での面談',q:`「いい流れです。ただ、このまま最後まで走り切るには層の薄さが心配です」`,o:[['補強を約束する','監督は喜ぶ（雰囲気 +5）。次の移籍期間に欲しい選手を伝えてくる',()=>{S.morale+=5;S.mgrAsk=1}],['今のメンバーで行こう','選手たちが意気に感じる。雰囲気 +3、主力の調子が上がる',()=>{S.morale+=3;X.forEach(p=>p.form=Math.max(p.form||0,1))}]]};
+  if(young.length>=2&&has('育成'))return {k:'young',t:'若手起用についての面談',q:`「育成方針は分かっています。ただ、勝ちながら若手を使うのは簡単ではありません」`,o:[['若手を使ってほしい','若手が伸びる。方針の守り具合が上がるが、雰囲気は少し下がる',()=>{young.slice(0,3).forEach(p=>p.ovr=Math.min(p.pot,p.ovr+1.5));S.adhs['育成']=clamp((S.adhs['育成']||50)+8,0,100);S.morale-=2}],['勝つことを優先していい','雰囲気 +3、育成方針の守り具合は下がる',()=>{S.morale+=3;S.adhs['育成']=clamp((S.adhs['育成']||50)-6,0,100)}]]};
+  return {k:'mid',t:'定例の面談',q:`「${rk}位。悪くはないですが、もう一段上に行くために何かきっかけがほしいところです」`,o:[['練習試合を増やす','控え選手の調子が上がる',()=>{S.squad.filter(p=>!X.includes(p)).forEach(p=>p.form=Math.max(p.form||0,1))}],['選手と食事会を開く','雰囲気 +4（費用 100万円）',()=>{S.morale+=4;exp('その他',1)}],['監督に任せる','監督が自信を持つ。雰囲気 +2',()=>{S.morale+=2}]]}}
+function mgrTalk(){const m=S.mgr;if(!m||S.mtalk===S.season)return;const T=talkTopic();
+  modal(`${scene('office')}<div class="in"><div class="sub">監督との面談（今季1回）</div><h2>${T.t}</h2><p><b>${esc(m.name)}${m.interim?'暫定監督':'監督'}</b>${T.q}</p><p class="sub" style="font-size:12.5px;margin-bottom:0">どう答えますか？</p>${T.o.map(([t,d],j)=>`<button class="optb" data-mt="${j}" style="padding:11px 14px"><b>${t}</b><div class="sub" style="font-size:12.5px">${d}</div></button>`).join('')}</div>`,[{t:'今はやめておく'}]);
+  $('modal').querySelectorAll('[data-mt]').forEach(b=>b.onclick=()=>{const [t,d,f]=T.o[+b.dataset.mt];$('modal').style.display='none';S.mtalk=S.season;f();S.morale=clamp(S.morale,0,100);S.trust=clamp(S.trust,-10,100);news(`${m.name}監督と面談：「${t}」`);save();render();modal(`<div class="in"><div class="sub">面談のあと</div><h2>${t}</h2><p>${d}</p></div>`,[{t:'閉じる',c:'main'}])})}
 function renderStaff(){
   const slot=(k,label,help)=>{const p=S[k];if(p&&p.interim){const r=p.rec||{w:0,d:0,l:0};return `<div class="card"><h2>${label}<span class="tag a" style="margin-left:8px">暫定</span></h2>${personHTML(p,k)}<p class="sub" style="margin:8px 0">ヘッドコーチから昇格した暫定監督。ここまで ${r.w}勝${r.d}分${r.l}敗。良ければそのまま正式な監督にできます。</p><div class="btns"><button class="btn sm" id="promo">正式な監督にする（2年契約）</button>${S.msearch?`<span class="sub">候補を探しています…（第${S.msearch.done+1}節の前に結果）</span>`:`<button class="btn main sm" id="msearch">監督を探す（300万円・${S.round===0&&!S.flags.preSearch?'すぐ':'2節'}）</button>`}</div></div>`}
-    return `<div class="card"><h2>${label}</h2>${p?personHTML(p,k)+`<div class="btns" style="margin-top:10px"><button class="btn bad sm" data-fire="${k}">解任する</button></div>`:`<p class="sub">${help}</p><button class="btn main sm" data-goc="${k}">${k==='mgr'?'監督':'SD'}候補を見る ↓</button>`}</div>`};
+    return `<div class="card"><h2>${label}</h2>${p?personHTML(p,k)+`<div class="btns" style="margin-top:10px">${k==='mgr'?`<button class="btn sm ${S.mtalk!==S.season?'main':''}" data-talkm="1" ${S.mtalk===S.season?'disabled':''}>${S.mtalk===S.season?'今季の面談は済み':'監督と面談する（今季1回）'}</button>`:''}<button class="btn bad sm" data-fire="${k}">解任する</button></div>`:`<p class="sub">${help}</p><button class="btn main sm" data-goc="${k}">${k==='mgr'?'監督':'SD'}候補を見る ↓</button>`}</div>`};
   const list=S.cand[candTab];
   $('main').innerHTML=slot('mgr','監督','いません。下の候補から指名しよう。')
   +slot('sd','SD（スポーツダイレクター）','いません。SDは移籍期間に選手の獲得・放出を自動でやってくれます。大きな話だけあなたに相談が来ます。')
@@ -2641,13 +2673,15 @@ function renderStaff(){
     return `<div ${i===0?'id="cand0"':''} style="border-top:1px solid var(--line);padding:12px 0">${personHTML(p,candTab)}
     <div style="display:flex;align-items:center;gap:8px;margin-top:8px"><span class="sub" style="font-size:12.5px">来てくれる確率</span><div style="flex:1;height:6px;border-radius:3px;background:var(--line);overflow:hidden"><i style="display:block;height:100%;width:${pc(c)};background:${cl}"></i></div><b style="color:${cl}">${pc(c)}</b></div>
     <div class="btns" style="margin-top:8px">
-    ${p.asked?'<span class="sub">一度断られた</span>':`<button class="btn ${c>=0.8?'main':''} sm" data-hire="${i}" ${filled?'disabled':''}>${c>=0.98?'指名する':`交渉する（${pc(c)}）`}</button>`}${c<0.98?`<button class="btn sm" data-over="${i}" ${filled?'disabled':''}>年俸1.5倍で口説く（${pc(co)}・年 ${yen(p.sal*1.5)}）</button>`:''}
+    ${p.snub&&!p.asked?'<span class="sub" style="display:block;width:100%;color:var(--bad)">前回の交渉で見送ったので、気を悪くしている</span>':''}${p.asked?'<span class="sub">一度断られた</span>':`${p.talked?'':`<button class="btn sm" data-talk="${i}" ${filled?'disabled':''}>事前に話す</button>`}<button class="btn ${c>=0.8?'main':''} sm" data-hire="${i}" ${filled?'disabled':''}>${c>=0.98?'指名する':`交渉する（${pc(c)}）`}</button>`}${c<0.98?`<button class="btn sm" data-over="${i}" ${filled?'disabled':''}>年俸1.5倍で口説く（${pc(co)}・年 ${yen(p.sal*1.5)}）</button>`:''}
     ${filled?'<span class="sub">先に今の人を解任してね</span>':''}</div></div>`}).join('')||`<p class="sub">${candTab==='mgr'?(S.msearch?'候補を探しています…':'候補がいません。「監督を探す」で探しましょう（300万円。シーズン中は2節かかり、見つからないこともあります）'):'候補がいません'}</p>`}
   ${candTab==='mgr'?(S.msearch?'':`<button class="btn sm" id="rescout">${S.round===0&&!S.flags.preSearch?'監督を追加で探す（300万円・すぐ見つかる）':'監督を追加で探す（300万円・2節）'}</button>`):`<button class="btn sm" id="rescout">SDを追加で探す（調査費 300万円）</button>`}</div>
   <div class="card"><h2>能力の見かた</h2><p class="sub"><b>監督</b>　戦術＝試合の強さと相性を活かす力／統率＝雰囲気を立て直す力／育成＝若手の伸び／采配＝負けている試合の終盤に点を取る力／メンタル＝ダービーや終盤戦、批判の中での強さ<br><b>SD</b>　目利き＝補強の当たり率／交渉＝安く買って高く売る／ユース＝ユースから上がる選手の質／人脈＝目玉補強の話が来やすい</p>
   <h3>戦い方の相性</h3><div class="grid2" style="font-size:13px">${SNAMES.map(s=>`<div style="border:1px solid var(--line);border-radius:10px;padding:8px"><b>${s}</b><br>${STYLES[s].desc}<br><span class="sub">${BEATS[s]}に強い</span></div>`).join('')}</div></div>`;
   $('main').querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{candTab=b.dataset.c;renderStaff();});
   $('main').querySelectorAll('[data-goc]').forEach(b=>b.onclick=()=>{candTab=b.dataset.goc;renderStaff();const c=$('candCard');c&&c.scrollIntoView({block:'start',behavior:'smooth'})});
+  $('main').querySelectorAll('[data-talkm]').forEach(b=>b.onclick=()=>mgrTalk());
+  $('main').querySelectorAll('[data-talk]').forEach(b=>b.onclick=()=>{coachOff();preTalk(candTab,+b.dataset.talk)});
   $('main').querySelectorAll('[data-hire]').forEach(b=>b.onclick=()=>{const k=candTab;coachOff();if(!tryHire(k,+b.dataset.hire)){save();render();return}if(k==='mgr'&&!S.sd)candTab='sd';else if(k==='sd'&&(!S.mgr||S.mgr.interim))candTab='mgr';render();showSNS(()=>tutResume(k))});
   $('main').querySelectorAll('[data-over]').forEach(b=>b.onclick=()=>{const k=candTab;coachOff();if(!tryHire(k,+b.dataset.over,true)){save();render();return}if(k==='mgr'&&!S.sd)candTab='sd';else if(k==='sd'&&(!S.mgr||S.mgr.interim))candTab='mgr';render();showSNS(()=>tutResume(k))});
   $('main').querySelectorAll('[data-fire]').forEach(b=>b.onclick=()=>{const k=b.dataset.fire;
