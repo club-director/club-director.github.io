@@ -761,7 +761,7 @@ function logSD(t,j,who){
 function sdWindow(label){if(S.win)S.win.ran=1;
   const me=ME();
   if(!S.sd){news(`${label}：SDがいないので補強できず`);fillSquad();sync();return}
-  const sd=S.sd,nego=1.15-sd.nego/100*0.35,scout=sd.scout/100;
+  const sk=S.sdSulk&&S.sdSulk.until>S.round&&S.sdSulk.sd===S.sd.name,sd=S.sd,nego=1.15-sd.nego/100*0.35+(sk?0.08:0),scout=sd.scout/100-(sk?0.2:0);
   sdSpec(sd);
   let spent=0,used=0,bought=0,sold=0;
   // 放出・売却を先に済ませ、そのお金も補強に回す。ニュースでは放出が補強より上（先）に並ぶようにする
@@ -2562,10 +2562,10 @@ function personHTML(p,kind){
 }
 function willJoin(p){return joinChance(p)>=0.9?0:1}
 // シーズン中は、候補が少しずつほかのクラブに決まって消えていく（オフや開幕前は消えない）
-function candTick(){if(!S.cand||S.round<1||S.round>=ROUNDS)return;(S.cand.mgr||[]).forEach(p=>{if(p.resv&&S.round-(p.resvR??S.round)>=3){p.resv=0;p.snub=1;news(`水面下で話をつけていた${p.name}さんが「いつまで待たせるのか」と怒っている`)}});['mgr','sd'].forEach(k=>{S.cand[k]=(S.cand[k]||[]).filter(p=>Math.random()>(p.resv?0.03:k==='mgr'?0.06:0.04))})}
+function candTick(){if(!S.cand||S.round<1||S.round>=ROUNDS)return;[...(S.cand.mgr||[]),...(S.cand.sd||[])].forEach(p=>{if(p.resv&&S.round-(p.resvR??S.round)>=3){p.resv=0;p.snub=1;news(`水面下で話をつけていた${p.name}さんが「いつまで待たせるのか」と怒っている`)}});['mgr','sd'].forEach(k=>{S.cand[k]=(S.cand[k]||[]).filter(p=>Math.random()>(p.resv?0.03:k==='mgr'?0.06:0.04))})}
 // サインの前の事前交渉：本人の本音と条件が分かる。条件をのめば来てくれやすい。話を聞いて見送ると、気を悪くして来にくくなる
 const COND={sal:{t:'年俸をもう少し上げてほしい',d:'年俸が1.25倍になる'},yrs:{t:'腰を据えてやりたい。3年契約がほしい',d:'3年契約（途中で解任すると違約金が高い）'},bonus:{t:'家族の引っ越しもある。支度金を出してほしい',d:'支度金として年俸の半分を一度だけ払う'}};
-function preTalk(kind,i){const p=S.cand[kind][i];if(!p)return;const secret=kind==='mgr'&&S.mgr&&!S.mgr.interim;if(secret)return secretTalk(p);if(!p.cond)p.cond=pick(Object.keys(COND));const c=joinChance(p),C0=COND[p.cond],role=kind==='mgr'?'監督':'SD';
+function preTalk(kind,i){const p=S.cand[kind][i];if(!p)return;const secret=kind==='mgr'?(S.mgr&&!S.mgr.interim):!!S.sd;if(secret)return secretTalk(p,kind);if(!p.cond)p.cond=pick(Object.keys(COND));const c=joinChance(p),C0=COND[p.cond],role=kind==='mgr'?'監督':'SD';
   const mood=c>=0.8?['前向き','「ぜひ一緒にやりたい。条件の話だけさせてほしい」','var(--ok)']:c>=0.5?['迷っている','「興味はある。ただ、ほかの話も来ていて……」','var(--po)']:['消極的','「正直、今回は厳しいと思っている。条件しだいだ」','var(--bad)'];
   const cc=Math.min(0.98,c+0.25),pc=v=>Math.round(v*100)+'%';
   modal(`${scene('office')}<div class="in"><div class="sub">${role}候補との事前交渉</div><h2>${esc(p.name)}さんと話した</h2>
@@ -2578,17 +2578,17 @@ function preTalk(kind,i){const p=S.cand[kind][i];if(!p)return;const secret=kind=
   const A=[()=>{p.deal=1;const s0=p.sal,y0=p.years;if(p.cond==='sal')p.sal=+(p.sal*1.25).toFixed(1);if(p.cond==='yrs')p.years=3;const ok=tryHire(kind,i);if(ok&&p.cond==='bonus')exp('支度金',+(p.sal*0.5).toFixed(1));delete p.deal;if(!ok){p.sal=s0;p.years=y0}if(ok){if(kind==='mgr'&&!S.sd)candTab='sd';else if(kind==='sd'&&(!S.mgr||S.mgr.interim))candTab='mgr'}save();render();if(ok)showSNS()},()=>{const ok=tryHire(kind,i);save();render();if(ok)showSNS()}];
   $('modal').querySelectorAll('[data-pt]').forEach(b=>b.onclick=()=>{$('modal').style.display='none';A[+b.dataset.pt]()})}
 // 監督がいるまま、水面下で後任候補と話す。まれに今の監督にバレて、やる気をなくす
-function secretTalk(p){if(!p.cond)p.cond=pick(Object.keys(COND));const c=joinChance(p),C0=COND[p.cond],m=S.mgr,pc=v=>Math.round(v*100)+'%',cc=Math.min(0.98,c+0.25);
-  const mood=c>=0.8?['前向き','「今の監督さんがいる以上、表立っては言えないが……話があれば受けたい」','var(--ok)']:c>=0.5?['迷っている','「タイミングしだいだね。正式な話になったら考えるよ」','var(--po)']:['消極的','「今の段階では何とも言えない」','var(--bad)'];
+function secretTalk(p,kind='mgr'){if(!p.cond)p.cond=pick(Object.keys(COND));const c=joinChance(p),C0=COND[p.cond],m=S[kind],role=kind==='mgr'?'監督':'SD',pc=v=>Math.round(v*100)+'%',cc=Math.min(0.98,c+0.25);
+  const mood=c>=0.8?['前向き',`「今の${role}さんがいる以上、表立っては言えないが……話があれば受けたい」`,'var(--ok)']:c>=0.5?['迷っている','「タイミングしだいだね。正式な話になったら考えるよ」','var(--po)']:['消極的','「今の段階では何とも言えない」','var(--bad)'];
   p.talked=1;const leak=Math.random()<0.15;
-  modal(`${scene('office')}<div class="in"><div class="sub">監督候補と水面下で接触</div><h2>${esc(p.name)}さんと話した</h2>
+  modal(`${scene('office')}<div class="in"><div class="sub">${role}候補と水面下で接触</div><h2>${esc(p.name)}さんと話した</h2>
    <div class="kv"><span>本人の気持ち</span><b style="color:${mood[2]}">${mood[0]}</b></div><p>${mood[1]}</p>
    <div style="background:var(--card2);border-radius:12px;padding:10px 12px;margin:8px 0"><div class="sub" style="font-size:12px">本人からの条件</div><b>「${C0.t}」</b><div class="sub" style="font-size:12.5px;margin-top:2px">→ ${C0.d}</div></div>
-   <p class="sub" style="font-size:12.5px">今は${esc(m.name)}監督がいるので、契約はまだできません。「話をつけておく」と、${esc(m.name)}監督を解任したあとにこの人を指名するとき、条件つきで来てくれる確率が上がります（${pc(c)} → ${pc(cc)}）。ただし<b>3試合以内</b>に解任して呼ばないと、待たされた相手は怒って来てくれにくくなります。</p>
+   <p class="sub" style="font-size:12.5px">今は${esc(m.name)}${role}がいるので、契約はまだできません。「話をつけておく」と、${esc(m.name)}${role}を解任したあとにこの人を指名するとき、条件つきで来てくれる確率が上がります（${pc(c)} → ${pc(cc)}）。ただし<b>3試合以内</b>に解任して呼ばないと、待たされた相手は怒って来てくれにくくなります。</p>
    <button class="optb pri" data-st="1" style="padding:11px 14px"><b>話をつけておく</b><div class="sub" style="font-size:12.5px">解任後に指名すると ${pc(cc)}・${C0.d}</div></button></div>`,[{t:'今回は見送る',f:()=>{p.snub=1;afterLeak()}}]);
-  const afterLeak=()=>{save();render();if(!leak)return;S.sulk={mgr:m.name,until:S.round+6};S.morale=clamp(S.morale-8,0,100);news(`${m.name}監督の耳に、後任候補との接触が入った`);
-    modal(`${scene('office')}<div class="in"><div class="sub">うわさ</div><h2 style="color:var(--bad)">接触が監督にバレた</h2><p>${esc(p.name)}さんと会っていたことが、${esc(m.name)}監督の耳に入った。</p><p>${esc(m.name)}監督「……そうですか。分かりました」</p><p class="sub">監督のやる気が落ち、しばらく（6節ほど）チームが弱くなります。チームの雰囲気 −8。</p></div>`,[{t:'閉じる',c:'main'}])};
-  $('modal').querySelectorAll('[data-st]').forEach(b=>b.onclick=()=>{$('modal').style.display='none';p.resv=1;p.resvR=S.round;news(`${p.name}さんと水面下で話をつけた`);afterLeak()})}
+  const afterLeak=()=>{save();render();if(!leak)return;if(kind==='mgr'){S.sulk={mgr:m.name,until:S.round+6};S.morale=clamp(S.morale-8,0,100)}else{S.sdSulk={sd:m.name,until:S.round+8};S.morale=clamp(S.morale-3,0,100)}news(`${m.name}${role}の耳に、後任候補との接触が入った`);
+    modal(`${scene('office')}<div class="in"><div class="sub">うわさ</div><h2 style="color:var(--bad)">接触が${role}にバレた</h2><p>${esc(p.name)}さんと会っていたことが、${esc(m.name)}${role}の耳に入った。</p><p>${esc(m.name)}${role}「……そうですか。分かりました」</p><p class="sub">${kind==='mgr'?'監督のやる気が落ち、しばらく（6節ほど）チームが弱くなります。チームの雰囲気 −8。':'SDのやる気が落ち、しばらく（8節ほど）補強の目利きと交渉が下手になります。'}</p></div>`,[{t:'閉じる',c:'main'}])};
+  $('modal').querySelectorAll('[data-st]').forEach(b=>b.onclick=()=>{$('modal').style.display='none';p.resv=1;p.resvR=S.round;news(`${p.name}さんと水面下で話をつけた（${role}候補）`);afterLeak()})}
 function tryHire(kind,i,over){const p=S.cand[kind][i];if(!p)return false;const c=joinChance(p,over);
   if(p.asked&&!over)return false;
   if(Math.random()<c){p.gotCh=c;hire(kind,i,over);return true}
@@ -2703,8 +2703,8 @@ function renderStaff(){
     return `<div ${i===0?'id="cand0"':''} style="border-top:1px solid var(--line);padding:12px 0">${personHTML(p,candTab)}
     <div style="display:flex;align-items:center;gap:8px;margin-top:8px"><span class="sub" style="font-size:12.5px">来てくれる確率</span><div style="flex:1;height:6px;border-radius:3px;background:var(--line);overflow:hidden"><i style="display:block;height:100%;width:${pc(c)};background:${cl}"></i></div><b style="color:${cl}">${pc(c)}</b></div>
     <div class="btns" style="margin-top:8px">
-    ${p.snub&&!p.asked?'<span class="sub" style="display:block;width:100%;color:var(--bad)">前回の交渉で見送ったので、気を悪くしている</span>':''}${p.asked?'<span class="sub">一度断られた</span>':`${p.resv?`<span class="tag g">話をつけてある・あと${Math.max(1,3-(S.round-(p.resvR??S.round)))}試合以内に</span>`:''}${p.talked?'':`<button class="btn sm" data-talk="${i}" ${filled&&candTab!=='mgr'?'disabled':''}>${filled&&candTab==='mgr'?'水面下で話す':'事前に話す'}</button>`}<button class="btn ${c>=0.8?'main':''} sm" data-hire="${i}" ${filled?'disabled':''}>${c>=0.98?'指名する':`交渉する（${pc(c)}）`}</button>`}${c<0.98?`<button class="btn sm" data-over="${i}" ${filled?'disabled':''}>年俸1.5倍で口説く（${pc(co)}・年 ${yen(p.sal*1.5)}）</button>`:''}
-    ${filled?`<span class="sub">${candTab==='mgr'?'契約は今の監督を解任してから。水面下で話すことはできます（まれにバレます）':'先に今の人を解任してね'}</span>`:''}</div></div>`}).join('')||`<p class="sub">${candTab==='mgr'?(S.msearch?'候補を探しています…':'候補がいません。「監督を探す」で探しましょう（300万円。シーズン中は2節かかり、見つからないこともあります）'):'候補がいません'}</p>`}
+    ${p.snub&&!p.asked?'<span class="sub" style="display:block;width:100%;color:var(--bad)">前回の交渉で見送ったので、気を悪くしている</span>':''}${p.asked?'<span class="sub">一度断られた</span>':`${p.resv?`<span class="tag g">話をつけてある・あと${Math.max(1,3-(S.round-(p.resvR??S.round)))}試合以内に</span>`:''}${p.talked?'':`<button class="btn sm" data-talk="${i}">${filled?'水面下で話す':'事前に話す'}</button>`}<button class="btn ${c>=0.8?'main':''} sm" data-hire="${i}" ${filled?'disabled':''}>${c>=0.98?'指名する':`交渉する（${pc(c)}）`}</button>`}${c<0.98?`<button class="btn sm" data-over="${i}" ${filled?'disabled':''}>年俸1.5倍で口説く（${pc(co)}・年 ${yen(p.sal*1.5)}）</button>`:''}
+    ${filled?`<span class="sub">契約は今の${candTab==='mgr'?'監督':'SD'}を解任してから。水面下で話すことはできます（まれにバレます）</span>`:''}</div></div>`}).join('')||`<p class="sub">${candTab==='mgr'?(S.msearch?'候補を探しています…':'候補がいません。「監督を探す」で探しましょう（300万円。シーズン中は2節かかり、見つからないこともあります）'):'候補がいません'}</p>`}
   ${candTab==='mgr'?(S.msearch?'':`<button class="btn sm" id="rescout">${S.round===0&&!S.flags.preSearch?'監督を追加で探す（300万円・すぐ見つかる）':'監督を追加で探す（300万円・2節）'}</button>`):`<button class="btn sm" id="rescout">SDを追加で探す（調査費 300万円）</button>`}</div>
   <div class="card"><h2>能力の見かた</h2><p class="sub"><b>監督</b>　戦術＝試合の強さと相性を活かす力／統率＝雰囲気を立て直す力／育成＝若手の伸び／采配＝負けている試合の終盤に点を取る力／メンタル＝ダービーや終盤戦、批判の中での強さ<br><b>SD</b>　目利き＝補強の当たり率／交渉＝安く買って高く売る／ユース＝ユースから上がる選手の質／人脈＝目玉補強の話が来やすい</p>
   <h3>戦い方の相性</h3><div class="grid2" style="font-size:13px">${SNAMES.map(s=>`<div style="border:1px solid var(--line);border-radius:10px;padding:8px"><b>${s}</b><br>${STYLES[s].desc}<br><span class="sub">${BEATS[s]}に強い</span></div>`).join('')}</div></div>`;
