@@ -268,6 +268,10 @@ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function poisson(l){const L=Math.exp(-l);let k=0,p=1;do{k++;p*=Math.random()}while(p>L);return k-1}
 function yen(m){const s=m<0?'-':'';m=Math.abs(m);return s+(m>=100?(m/100).toFixed(m>=1000?0:1)+'億円':Math.round(m*100).toLocaleString()+'万円')}
+const CCOL={'鹿島アンドラーズ':['#b0102a','#1d2a5a'],'水戸ホーリーポック':['#0047ab','#ffffff'],'浦和レッヅ':['#e60012','#111111'],'ジェフユナイデッド千葉':['#ffd400','#00843d'],'柏レイゾル':['#f7d117','#111111'],'CF東京':['#00239c','#e40012'],'東京ヴェルティ':['#007a3d','#ffffff'],'CF町田ゼルビア':['#00387a','#ffffff'],'川崎フロンダーレ':['#00a0e9','#111111'],'横浜F・マリノズ':['#003a8c','#e4002b'],'清水エスバルス':['#f08300','#00397a'],'名古屋グランバス':['#d7000f','#fcd000'],'京都サンガC.F.':['#6b2c91','#e60012'],'ガンパ大阪':['#003aa8','#111111'],'セレッゾ大阪':['#e6007e','#002b5c'],'ヴィッゼル神戸':['#9c0e2f','#111111'],'ファシアーノ岡山':['#a0164d','#2b2b2b'],'サンブレッチェ広島':['#5a2d82','#ffffff'],'アビスバ福岡':['#001f5b','#c0c0c0'],'V・ヴァーレン長崎':['#f39800','#0058a8'],'北海道コンサトーレ札幌':['#e60012','#111111'],'ヴァンダーレ八戸':['#00843d','#ffffff'],'ベガルダ仙台':['#f5c400','#0054a6'],'ブラウプリッツ秋田':['#0073c6','#ffffff'],'モンテティオ山形':['#003f88','#ffffff'],'いわきCF':['#e60012','#1d2a5a'],'栃木シディ':['#1b2a5e','#c9a24a'],'BR大宮アルディージャ':['#f08300','#002d62'],'横浜CF':['#3a8fd8','#ffffff'],'湘南ペルマーレ':['#63b32e','#005baa'],'ヴァンフォーデ甲府':['#003c96','#e60012'],'アルピレックス新潟':['#f15a24','#0068b7'],'カダーレ富山':['#1e50a2','#ffffff'],'ジュピロ磐田':['#6cbbe6','#002f6c'],'藤枝MYCF':['#5b2c83','#ffffff'],'徳島ヴォルディス':['#142f6e','#00a040'],'CF今治':['#002366','#c8a24a'],'サカン鳥栖':['#2f6bc5','#e8448b'],'大分トリニーダ':['#003f98','#ffd400'],'テゲパジャーロ宮崎':['#f39800','#1d2a5a'],'福島ユナイテッドCF':['#e60012','#ffffff'],'栃木CS':['#f7d117','#00388c'],'ザスバ群馬':['#0055a5','#ffffff'],'CS相模原':['#00843d','#111111'],'松本山雅CF':['#006837','#ffffff'],'CA長野パルセイロ':['#f08300','#1d2a5a'],'ツエーケン金沢':['#e60012','#111111'],'CF岐阜':['#00843d','#ffffff'],'レイラック滋賀CF':['#00a0e9','#f39800'],'CF大阪':['#5bc2e7','#1d2a5a'],'奈良クラプ':['#1d2d5a','#c9a063'],'カイナーレ鳥取':['#00a650','#ffffff'],'レノファ山口CF':['#f39800','#ffffff'],'カマダマーレ讃岐':['#6cbbe6','#1d2a5a'],'愛媛CF':['#f39800','#1d2a5a'],'高知ユナイテッドCS':['#c8102e','#111111'],'キラヴァンツ北九州':['#ffd400','#e60012'],'ロアッゾ熊本':['#c8102e','#ffffff'],'鹿児島ユナイテッドCF':['#1d2a5a','#3a8fd8'],'CF琉球':['#a41f35','#c9a24a']};
+// クラブカラー（元ネタのクラブに似せた色）。ないときは名前から色を作る
+function clubCol(c){const n=typeof c==='string'?c:c&&c.name;return CCOL[n]||[`hsl(${hue(n||'')},45%,40%)`,`hsl(${(hue(n||'')+40)%360},50%,62%)`]}
+const lum=h=>{const m=/^#(..)(..)(..)$/.exec(h);if(!m)return 0.3;const [r,g,b]=[m[1],m[2],m[3]].map(x=>parseInt(x,16)/255);return 0.299*r+0.587*g+0.114*b};
 function hue(n){let h=0;for(const c of n)h=(h*31+c.charCodeAt(0))%360;return h}
 const col=n=>`hsl(${hue(n)},38%,40%)`;
 const stars=p=>'★'.repeat(Math.ceil(p/2))+'☆'.repeat(5-Math.ceil(p/2));
@@ -577,11 +581,11 @@ function fireMgr(reason){const p=S.mgr;if(!p)return;const hadQuit=S.pending.some
 const P=id=>S.squad.find(p=>p.id===id);
 const sp=i=>S.sponsors[i]||S.sponsors[0];
 // ---- クラブの顔（1人だけ指名できる。SDは売らない／更新では高めの年俸を求める／手放すとサポーターが怒る）----
-const isFace=p=>!!p&&S.face===p.id,faceP=()=>S.face!=null?S.squad.find(x=>x.id===S.face):null,canFace=()=>S.round===0&&S.faceS!==S.season;
+const isFace=p=>!!p&&S.face===p.id,faceP=()=>S.face!=null?S.squad.find(x=>x.id===S.face):null,faceKey=()=>S.season+(S.round>=ROUNDS?1:0),canFace=()=>(S.round===0||S.round>=ROUNDS)&&S.faceS!==faceKey();
 function faceLost(p,how){if(!isFace(p))return;S.face=null;const sold=how==='sold';supWhy(`クラブの顔・${p.name}を${sold?'売却':'手放した'}`,()=>{S.support=clamp(S.support-(sold?12:8),0,100)});
   if(S.round<ROUNDS){S.pb={r:S.round+1,ctx:'クラブの顔の放出',kind:'neg',face:1,text:pick(['象徴を売るのか','魂まで売るな','フロントは何を守るのか','背番号の重みを忘れるな','俺たちの誇りを返せ'])};(S.banLog=S.banLog||[]).unshift({s:S.season,r:S.round+1,ctx:S.pb.ctx,text:S.pb.text})}
   news(`クラブの顔だった${p.name}が${sold?'移籍':'退団'}。サポーターから怒りの声`)}
-function setFace(p){if(!canFace())return;S.faceS=S.season;if(isFace(p)){S.face=null;news(`${p.name}のクラブの顔の指名を外した`)}else{const o=faceP();S.face=p.id;news(`${p.name}をクラブの顔に指名${o?`（${o.name}から交代）`:''}`);supWhy(`${p.name}をクラブの顔に指名`,()=>{S.support=clamp(S.support+3,0,100)})}render()}
+function setFace(p){if(!canFace())return;S.faceS=faceKey();if(isFace(p)){S.face=null;news(`${p.name}のクラブの顔の指名を外した`)}else{const o=faceP();S.face=p.id;news(`${p.name}をクラブの顔に指名${o?`（${o.name}から交代）`:''}`);supWhy(`${p.name}をクラブの顔に指名`,()=>{S.support=clamp(S.support+3,0,100)})}render()}
 function sellPlayer(p,fee,to){faceLost(p,'sold');hofCheck(p,`${to}へ移籍`);S.squad=S.squad.filter(x=>x!==p);inc('移籍金',fee);S.tbExtra=(S.tbExtra||0)+fee;news(`${p.name}（${p.pos}・総合${Math.round(p.ovr)}）が${to}へ移籍。移籍金 ${yen(fee)}`);
   if(p.home){S.support-=has('地元')||has('生え抜き')?8:3;spBy('地元愛').forEach(s=>s.mood-=8)}fillSquad()}
 // ---- 移籍の能力値は「推定」しか分からない。入団後しばらくして本当の実力が見える ----
@@ -1660,7 +1664,7 @@ function trophy(kind){
 // ---- 優勝・昇格の歓喜：ゴール裏とトロフィーを掲げる選手たち ----
 let CELBAN='';
 function celebrate(kind,ban){
-  const uid='c'+Math.floor(Math.random()*1e7),ch=ME()?hue(ME().name):350,cc=`hsl(${ch},60%,45%)`,cc2=`hsl(${(ch+45)%360},80%,60%)`;
+  const uid='c'+Math.floor(Math.random()*1e7),ch=ME()?hue(ME().name):350,CC=ME()?clubCol(ME()):[`hsl(${ch},60%,45%)`,`hsl(${(ch+45)%360},80%,60%)`],cc=CC[0],cc2=CC[1];
   const gold=kind==='cup'||kind==='acl';
   const T=kind==='league'?['俺たちの誇り','王者','共に掴んだ星','最高の景色をありがとう']:kind==='promo'?['共に上へ','ありがとう 次の舞台へ','この景色を忘れない']:kind==='acl'?['アジアの頂点','俺たちの誇り']:['この街に歓喜を','俺たちの誇り','最高の一日をありがとう'];
   let s='';
@@ -1754,7 +1758,7 @@ let _hm=false;typeof addEventListener==='function'&&addEventListener('scroll',()
 function buzz(ms){try{navigator.vibrate&&navigator.vibrate(ms||8)}catch(e){}}
 function renderHeader(){
   if(S.my==null){document.documentElement.style.setProperty('--club','#5a1f2a');$('hdr').innerHTML='<div class="t">Nippon Pro Football League</div><h1>クラブディレクター物語</h1><div class="row">強化責任者として、クラブを勝たせる</div>';return}
-  const me=ME();document.documentElement.style.setProperty('--club',`hsl(${hue(me.name)},40%,32%)`);
+  const me=ME();document.documentElement.style.setProperty('--club',`color-mix(in srgb,${clubCol(me)[0]} ${lum(clubCol(me)[0])>0.6?50:72}%,#000)`);
   $('hdr').innerHTML=`<div class="hd">${crest(me,40)}<div style="flex:1"><div class="t">${S.season}年目　${DIVN[me.div]}　第${S.round}節 / ${ROUNDS}</div><h1>${esc(me.name)}</h1></div></div>
   <div class="row"><span><b>${myRank()}位</b></span><span>資金 <b>${yen(S.money)}</b></span><span>補強資金 <b>${yen(tBudget())}</b></span><span>信頼 <b>${Math.round(S.trust)}</b></span></div>`;
 }
@@ -1778,14 +1782,14 @@ function meter(k,v,max,txt,warn){return `<div class="stat"><div class="k">${k}</
 const nm=id=>esc(C(id).name);
 // クラブのエンブレム（地名の頭文字＋クラブごとの色）
 function crest(c,s=28){const hh=hue(c.name),k=(hh*7+c.name.length)%5,id='cr'+c.id+'_'+s;
-  const base=`hsl(${hh},38%,28%)`,line=`hsl(${hh},45%,58%)`,sec=`hsl(${(hh+40)%360},48%,60%)`;
+  const [base,sec]=clubCol(c),line=lum(base)>0.6?'#2a2a2a':lum(sec)>0.85?'#ffffff':sec,dot=lum(base)>0.6?'#1d1d1d':'#f2eee6';
   const shield='M20 2 L37 8 V24 C37 35 29 42 20 44 C11 42 3 35 3 24 V8 Z';
   const pat=[`<rect x="0" y="15" width="40" height="6" fill="${sec}" opacity=".8"/>`,
     `<path d="M0 34 L40 6 V16 L0 44Z" fill="${sec}" opacity=".75"/>`,
     `<rect x="20" y="0" width="20" height="46" fill="${sec}" opacity=".55"/>`,
     `<path d="M3 16 L20 28 L37 16 V24 L20 36 L3 24Z" fill="${sec}" opacity=".75"/>`,
     [8,17,26].map(x=>`<rect x="${x+3}" y="0" width="4" height="46" fill="${sec}" opacity=".6"/>`).join('')][k];
-  return `<svg class="crest" width="${s}" height="${Math.round(s*1.15)}" viewBox="0 0 40 46" aria-hidden="true"><defs><clipPath id="${id}"><path d="${shield}"/></clipPath></defs><path d="${shield}" fill="${base}"/><g clip-path="url(#${id})">${pat}</g><circle cx="20" cy="${k===3?13:30}" r="3.2" fill="#f2eee6" opacity=".9"/><path d="${shield}" fill="none" stroke="${line}" stroke-width="2"/></svg>`}
+  return `<svg class="crest" width="${s}" height="${Math.round(s*1.15)}" viewBox="0 0 40 46" aria-hidden="true"><defs><clipPath id="${id}"><path d="${shield}"/></clipPath></defs><path d="${shield}" fill="${base}"/><g clip-path="url(#${id})">${pat}</g><circle cx="20" cy="${k===3?13:30}" r="3.2" fill="${dot}" opacity=".9"/><path d="${shield}" fill="none" stroke="${line}" stroke-width="2"/></svg>`}
 function formGuide(n=5){const d=ME().div,out=[];for(let r=S.round-1;r>=0&&out.length<n;r--){const m=(S.results[d][r]||[]).find(x=>x.h===S.my||x.a===S.my);if(!m)continue;const hm=m.h===S.my,gf=hm?m.hg:m.ag,ga=hm?m.ag:m.hg;out.unshift(gf>ga?'W':gf<ga?'L':'D')}
   return `<span class="form">${out.map(x=>`<i style="background:${x==='W'?'var(--ok)':x==='L'?'var(--bad)':'#7a766e'}">${x==='W'?'勝':x==='L'?'負':'分'}</i>`).join('')||'<span class="sub">まだ試合なし</span>'}</span>`}
 
@@ -2166,7 +2170,7 @@ function wrapLines(ctx,t,maxW){const out=[];let line='';for(const ch of [...t]){
 function makeCard(title,sub,sc){if(sc)return makeSceneCard(title,sub,sc);return new Promise(res=>{const W=1200,H=675,cv=document.createElement('canvas');cv.width=W;cv.height=H;const x=cv.getContext('2d'),me=ME(),hh=hue(me.name);
   const g=x.createLinearGradient(0,0,W,H);g.addColorStop(0,`hsl(${hh},45%,22%)`);g.addColorStop(1,'#0d0e11');x.fillStyle=g;x.fillRect(0,0,W,H);
   x.globalAlpha=.08;x.fillStyle='#fff';for(let i=-H;i<W;i+=46){x.beginPath();x.moveTo(i,H);x.lineTo(i+H,0);x.lineTo(i+H+18,0);x.lineTo(i+18,H);x.fill()}x.globalAlpha=1;
-  x.fillStyle=`hsl(${hh},50%,55%)`;x.fillRect(0,0,W,10);
+  x.fillStyle=clubCol(me)[0];x.fillRect(0,0,W,10);
   const F='"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif',G='"Hiragino Sans","Noto Sans JP",system-ui,sans-serif';
   x.fillStyle='rgba(255,255,255,.75)';x.font=`600 34px ${G}`;x.fillText(me.name,200,118);x.font=`28px ${G}`;x.fillStyle='rgba(255,255,255,.5)';x.fillText(`${S.season}年目・${DIVN[me.div]}`,200,160);
   let fs=120;x.font=`900 ${fs}px ${F}`;let lines=wrapLines(x,title,W-140);while(lines.length>1&&fs>76){fs-=6;x.font=`900 ${fs}px ${F}`;lines=wrapLines(x,title,W-140)}while(lines.length>2&&fs>52){fs-=6;x.font=`900 ${fs}px ${F}`;lines=wrapLines(x,title,W-140)}
@@ -2186,7 +2190,7 @@ async function makeSceneCard(title,sub,sc){const cel=sc.cel,W=1200,H=cel?800:675
   x.font=`500 30px ${G}`;x.fillStyle='rgba(255,255,255,.85)';(sub||[]).slice(0,1).forEach(s=>x.fillText(s.length>38?s.slice(0,37)+'…':s,62,SH+72));
   const ci=await svgImg(crest(me,60),60,60);if(ci)x.drawImage(ci,60,H-84,46,46);
   x.font=`600 26px ${G}`;x.fillStyle='rgba(255,255,255,.75)';x.fillText(me.name,118,H-52);x.fillStyle='rgba(255,255,255,.5)';x.textAlign='right';x.font=`24px ${G}`;x.fillText('クラブディレクター物語　'+shareURL().replace(/^https?:\/\//,'').replace(/\/$/,''),W-56,H-52);x.textAlign='left';
-  x.fillStyle=`hsl(${hh},50%,55%)`;x.fillRect(0,0,W,8);
+  x.fillStyle=clubCol(me)[0];x.fillRect(0,0,W,8);
   return await new Promise(r=>cv.toBlob(b=>r(b),'image/png'))}
 async function doShare(o){const blob=await makeCard(o.t,o.s,o.sc),text=`${o.t}\n#クラブディレクター物語`,url=shareURL();
   try{const file=new File([blob],'club-director.png',{type:'image/png'});if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],text:text+'\n'+url});return}}catch(e){if(e&&e.name==='AbortError')return}
@@ -2493,8 +2497,8 @@ function playerModal(p){
    <div style="font-size:13px;line-height:1.6;margin-top:4px">チームを象徴する選手を<b>1人だけ</b>指名できます。${faceP()&&!isFace(p)?`いまは<b>${esc(faceP().name)}</b>が指名されています。`:''}</div>
    <div style="font-size:12.5px;line-height:1.6;margin-top:6px"><b style="color:var(--ok)">良いこと</b><br>・指名するとサポーター満足が上がる（+3）<br>・お金が苦しくなっても、SDはこの選手を売らない</div>
    <div style="font-size:12.5px;line-height:1.6;margin-top:6px"><b style="color:var(--bad)">気をつけること</b><br>・契約更新は必ずあなたに相談が来て、年俸を高めに求めてくる<br>・大きな移籍オファーを断ると、不満で調子を落とすことがある<br>・売るとサポーター満足が大きく下がり（−12）、抗議の横断幕が出る<br>・契約を延長せずに手放しても、サポーターは怒る（−8）</div>
-   <div class="sub" style="font-size:12px;margin-top:6px">指名・変更はシーズン開幕前（第1節の前）に1回だけ。${canFace()?'<b style="color:var(--acc2)">いまは指名できます。</b>':'いまは変更できません。'}</div></div>`,
-  canFace()?[{t:isFace(p)?'指名を外す':faceP()?'この選手に変更':'クラブの顔に指名',f:()=>setFace(p)},{t:'閉じる',c:'main'}]:[{t:'閉じる',c:'main'}]);
+   <div class="sub" style="font-size:12px;margin-top:6px">指名・変更はシーズンオフか開幕前（第1節の前）に1回だけ。${canFace()?'<b style="color:var(--acc2)">いまは指名できます。</b>':'いまは変更できません。'}</div></div>`,
+  [{t:isFace(p)?'指名を外す':faceP()?'この選手に変更':'クラブの顔に指名',f:()=>{if(canFace())setFace(p);else modal(`<div class="in"><h2>今は指名できません</h2><p>クラブの顔の指名・変更は、<b>シーズンオフか開幕前（第1節の前）</b>に1回だけできます。${S.faceS===faceKey()?'今回の分はもう使いました。':''}</p></div>`,[{t:'閉じる',c:'main'}])}},{t:'閉じる',c:'main'}]);
 }
 function renderSquad(){
   const X=pickXI(),cons=visionCons();
