@@ -375,7 +375,7 @@ function setupSeason(){
      ${up.map(x=>`<div class="kv"><span>${esc(x.n)} <span class="sub">${x.pos}・${x.age}歳・総合${x.ovr}${x.star?'・主力':''}</span></span><b style="font-size:13px">${x.yrs}年／${yen(x.old)}→${yen(x.sal)}</b></div>`).join('')}
      ${gone.length?`<p class="sub" style="margin-top:8px">契約を更新せず退団：${gone.map(x=>`${esc(x.n)}（${x.pos}・${x.age}歳）`).join('、')}</p>`:''}
      <p style="margin-top:8px">年俸の増減：<b style="color:${inc_>0?'var(--bad)':'var(--ok)'}">${inc_>=0?'+':''}${yen(inc_)}／年</b></p>
-     <p class="sub">放出NGにしている選手の更新だけは、あなたに相談が来ます。</p></div>`);S.sdRenew=null}
+     </div>`);S.sdRenew=null}
   if(S.moveInfo){const m=S.moveInfo,row=(l,a,b)=>`<div class="kv"><span>${l}</span><b>${yen(a)} → <span style="color:${b>=a?'var(--ok)':'var(--bad)'}">${yen(b)}</span></b></div>`;
     queuePop(`${m.up?celebrate('promo'):scene('office')}<div class="in"><div class="sub">${DIVN[m.div]}での新シーズン</div><h2 style="color:${m.up?'var(--ok)':'var(--bad)'}">${m.up?'昇格でお金が増えました':'降格でお金が減りました'}</h2>
      ${row('スポンサー収入（年）',m.sp0,m.sp1)}${row('リーグからの分配金（年）',m.d0,m.d1)}
@@ -1494,8 +1494,8 @@ function applySeason(){
   const ranked=S.squad.slice().sort((a,b)=>b.ovr-a.ovr),med=ranked[Math.floor(ranked.length/2)].ovr;
   S.squad=S.squad.filter(p=>{if(p.years>0)return true;if(isNew(p)){p.years=1;return true}
     const star=ranked.indexOf(p)<5&&p.age<=31,ask=+(Math.max(p.sal,salOf(p.ovr))*(star?1.4:1)).toFixed(1);
-    // 放出NGの選手（SDがいない時は主力も）は、あなたに相談が来る
-    if(p.ng||(star&&!S.sd)){p.years=0;S.pending.push({type:'star_renew',pid:p.id,ask:+(Math.max(p.sal,salOf(p.ovr))*1.4).toFixed(1)});return true}
+    // SDがいない時は、主力の更新はあなたに相談が来る
+    if(star&&!S.sd){p.years=0;S.pending.push({type:'star_renew',pid:p.id,ask:+(Math.max(p.sal,salOf(p.ovr))*1.4).toFixed(1)});return true}
     // それ以外はSDが交渉して決める
     if(S.sd&&(star||(p.ovr>=med-2&&p.age<=32))){const sd=S.sd,yrs=p.age<=26?3:p.age<=29?2:1,deal=+(ask*(1.08-sd.nego/100*0.2)*STAR_RATE[yrs]).toFixed(1),old=p.sal;
       p.sal=deal;p.years=yrs;(S.sdRenew=S.sdRenew||[]).push({n:p.name,pos:p.pos,age:p.age,ovr:Math.round(p.ovr),old,sal:deal,yrs,star});return true}
@@ -2140,7 +2140,7 @@ function nextTip(){
   if(S.pending.length&&!H.ev){k='ev';x='決断カードの選択肢の下にある数字は「選んだらこう変わる」という予想です。幅があるものは運しだい。'}
   else if(S.round>=1&&!H.res&&S.last){k='res';x='「試合」タブで全試合の結果と得点者、「順位」タブで他の部の順位も見られます。'}
   else if(S.round>=10&&!H.gr){k='gr';x='10試合ごとに成長レポートが出ます。選手画面で選手をタップすると、直近の伸びも見られます。'}
-  else if(S.round>=3&&!H.sq){k='sq';x='「選手」タブでは先発11人をフォーメーションで確認できます。選手をタップすると詳細と放出NGの設定。'}
+  else if(S.round>=3&&!H.sq){k='sq';x='「選手」タブでは先発11人をフォーメーションで確認できます。選手をタップすると詳細を見られます。'}
   else if(S.round>=23&&!H.tr){k='tr';x='移籍期間中のSDの補強が方針に沿っていたかは「クラブ」タブの記録で確認できます。'}
   return k?{k,x}:null;
 }
@@ -2479,13 +2479,13 @@ function playerModal(p){
   ${p.hid?`<p class="sub" style="margin:6px 0 0">「?」は獲得時の推定値（${estTxt(p)}）。本当の実力は第${Math.max(p.rev||0,S.round)+1}節ごろに分かります。</p>`:""}${p.awake===S.season?`<p class="sub" style="margin:6px 0 0;color:var(--acc2)">今季、覚醒した選手</p>`:""}<div class="sub" style="margin-top:8px">${S.season}年目の成績</div><div class="statbar"><div><b>${p.app}</b><span>APPS</span></div><div><b>${p.g}</b><span>GOALS</span></div><div><b>${p.as||0}</b><span>ASSISTS</span></div></div>${careerTable(careerOf(p))}
   <div class="kv"><span>年俸</span><b>${yen(p.sal)}</b></div><div class="kv"><span>契約</span><b>あと${p.years}年</b></div><div class="kv"><span>推定の移籍金</span><b>${yen(valOf(p))}</b></div><div class="kv"><span>第${S.ckFrom||1}節からの伸び</span><b style="color:${p.ovr-(p.ck??p.ovr)>=0?'var(--ok)':'var(--bad)'}">${p.ovr-(p.ck??p.ovr)>=0?'+':''}${(p.ovr-(p.ck??p.ovr)).toFixed(1)}</b></div>
   <div style="margin-top:6px">${isF(p)?'<span class="tag">外国籍</span>':''}${p.nat==='P'?`<span class="tag">${p.pfrom||'提携国'}（外国籍枠外）</span>`:''}${p.home?'<span class="tag a">ユース出身</span>':''}${p.local?'<span class="tag">地元出身</span>':''}${p.caps?Object.entries(p.caps).map(([n,c])=>`<span class="tag g">${n}代表 ${c}回</span>`).join(''):''}${callChance(p)>=0.08&&!p.caps?`<span class="tag">${natOf(p)}代表候補</span>`:''}${(p.awards||[]).slice(0,4).map(a=>`<span class="tag a">🏅 ${esc(a)}</span>`).join('')}${p.inj?`<span class="tag r">${p.loan?'レンタル中':p.sus?'出場停止 あと'+p.inj+'試合':'負傷 あと'+p.inj+'週'}</span>`:''}${p.form<0?`<span class="tag r">不調（総合${p.form}）</span>`:''}${p.ng?'<span class="tag g">放出NG</span>':''}</div></div>`,
-  [{t:p.ng?'放出NGを外す':'放出NGにする',f:()=>{p.ng=!p.ng;render()}},{t:'閉じる',c:'main'}]);
+  [{t:'閉じる',c:'main'}]);
 }
 function renderSquad(){
   const X=pickXI(),cons=visionCons();
   const fm=curFm(),F=FMS[fm],row=(n,y,w=80)=>Array.from({length:n},(_,i)=>[50-w/2+(i+0.5)*w/n,y+(n>=4&&(i===0||i===n-1)?-3:0)]);
   const XY={GK:[[50,90]],DF:row(F.DF,69,F.DF>=5?90:80),MF:fm==='4-2-3-1'?[...row(2,52,46),...row(3,32,80)]:row(F.MF,F.MF>=5?44:45,F.MF>=5?92:80),FW:row(F.FW,13,F.FW===3?76:44)},ix={GK:0,DF:0,MF:0,FW:0};
-  const pitch=X.map(p=>{const [x,y]=XY[p.pos][ix[p.pos]++]||[50,50];return `<button class="pl ${p.ng?'ng':''}" style="left:${x}%;top:${y}%" data-p="${p.id}"><b>${p.hid?ovS(p):Math.round(p.ovr+(p.form||0))}</b><span>${esc(shortN(p.name))}${marks(p)?` <i>${marks(p)}</i>`:''}</span></button>`}).join('');
+  const pitch=X.map(p=>{const [x,y]=XY[p.pos][ix[p.pos]++]||[50,50];return `<button class="pl" style="left:${x}%;top:${y}%" data-p="${p.id}"><b>${p.hid?ovS(p):Math.round(p.ovr+(p.form||0))}</b><span>${esc(shortN(p.name))}${marks(p)?` <i>${marks(p)}</i>`:''}</span></button>`}).join('');
   const bench=S.squad.filter(p=>!X.includes(p)).sort((a,b)=>(a.inj?1:0)-(b.inj?1:0)||POS.indexOf(a.pos)-POS.indexOf(b.pos)||b.ovr-a.ovr);
   const lines=`<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><g fill="none" stroke="rgba(235,231,223,.22)" stroke-width=".5"><rect x="3" y="2" width="94" height="96"/><line x1="3" x2="97" y1="2" y2="2"/><circle cx="50" cy="2" r="12"/><rect x="25" y="82" width="50" height="16"/><rect x="38" y="92" width="24" height="6"/><rect x="25" y="2" width="50" height="10"/></g></svg>`;
   const list=S.squad.slice().sort((a,b)=>POS.indexOf(a.pos)-POS.indexOf(b.pos)||b.ovr-a.ovr);
@@ -2495,7 +2495,7 @@ function renderSquad(){
   ${sqView==='form'?`<div class="pitch">${lines}${pitch}</div>
   <div class="sub" style="margin-bottom:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"><b style="color:var(--ink)">${fm}</b>${S.mgr?'':'（監督不在）'}　控え${bench.length}人　総合${ME().str.toFixed(1)}　年俸計${yen(wages())}${cons?`　方針：${cons.map(k=>({育成:'U23×3',地元:'地元×3',生え抜き:'ユース×2'})[k]).join('・')}`:''}</div>
   <div class="bench">${bench.map(p=>`<button data-p="${p.id}" class="${p.inj?'out':''}">${p.pos} <b>${p.hid?ovS(p):Math.round(p.ovr+(p.form||0))}</b><br>${esc(shortN(p.name))}${marks(p)?` ${marks(p)}`:''}</button>`).join('')}</div>
-  <p class="sub" style="margin-top:6px">✚負傷 ↓不調 停出場停止 貸レンタル 若伸びしろ ユユース出身 地地元。選手をタップで詳細・放出NG</p>`:
+  <p class="sub" style="margin-top:6px">✚負傷 ↓不調 停出場停止 貸レンタル 若伸びしろ ユユース出身 地地元。選手をタップで詳細</p>`:
   `<div class="card"><table><thead><tr><th>位置</th><th>名前</th><th>年齢</th><th>総合</th><th>年俸</th></tr></thead><tbody>
   ${list.map(p=>`<tr data-p="${p.id}" style="cursor:pointer"><td>${X.includes(p)?'● ':''}${p.pos}</td><td>${esc(p.name)} <span style="font-size:12px">${marks(p)}</span><div class="sub" style="display:flex;gap:10px;align-items:baseline;flex-wrap:wrap">${statLine(p)}<span>契約${p.years}年${p.ng?'・放出NG':''}</span></div></td><td>${p.age}</td><td><b>${ovS(p)}</b></td><td>${yen(p.sal)}</td></tr>`).join('')}</tbody></table></div>`}`;
   $('main').querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{sqView=b.dataset.v;renderSquad()});
@@ -2735,6 +2735,7 @@ else{if(S.squad)S.squad.forEach(p=>{if(p.home&&p.name.includes('・')){p.name=pi
  if(!S.opNetV){S.opNetV=1;if(S.lastFin&&S.debt>0){const n=opNet(S.lastFin);if(n>=0){S.debt=0;S.lastNet=n}else S.lastNet=n}}
  if(S.my!=null&&S.pending){S.pending=S.pending.filter(e=>!(MGR_EV.includes(e.type)&&e.type!=='interim_keep'&&(!S.mgr||S.mgr.interim||!e.mname||S.mgr.name!==e.mname)))}
  if(S.my!=null){(S.squad||[]).forEach(p=>{if(p.local&&p.nat!=='JP')p.local=false})}
+ if(S.my!=null)(S.squad||[]).forEach(p=>{p.ng=false});
  if(S.my!=null&&!S.fclV){S.fclV=1;const old=new Set(ABROAD.concat(ABROAD_EU));(S.squad||[]).forEach(p=>{if(!isF(p)||p.ovr>=66)return;if(p.from&&old.has(p.from))p.from=levelClub(p);if(p.car&&p.car.some(r=>old.has(String(r.club).replace('（期限付き）',''))))delete p.car})}
  if(S.my!=null&&!S.carV3){S.carV3=1;(S.squad||[]).forEach(p=>{delete p.car})}
  if(S.my!=null&&!S.carV2){S.carV2=1;[S.mgr,...(S.cand?S.cand.mgr:[])].forEach(m=>{if(m&&!m.interim)delete m.car})}
