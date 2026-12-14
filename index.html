@@ -211,13 +211,17 @@ const seasonFrac=()=>Math.max(0,ROUNDS-S.round)/ROUNDS;
 const PTYPE={
  エース:{lab:'エースを狙う',risk:'ハイリスク',cat:'お金を1人に集中。今のチームより明らかにうまい選手を1人',good:'当たれば一気に強くなる',bad:'人数は増えない。推定がブレやすく、外れることも多い',sc:-0.15},
  安定:{lab:'安定した戦力',risk:'ローリスク',cat:'実績のある選手を最大3人。今の先発と同じくらい〜少し上',good:'外れが少なく、選手層が厚くなる',bad:'劇的には強くならない',sc:0.15},
- 育成:{lab:'若手を育てる',risk:'将来への投資',cat:'安い18〜21歳を2人。残りのお金の半分はユースに投資',good:'安い。数年後に化けるかも',bad:'今季はほぼ戦力にならない',sc:0}};
+ 育成:{lab:'若手を育てる',risk:'将来への投資',cat:'安い18〜21歳を2人。残りのお金の半分はユースに投資',good:'安い。数年後に化けるかも',bad:'今季はほぼ戦力にならない',sc:0},
+ 売却:{lab:'売ってお金を稼ぐ',risk:'立て直し',cat:'高く売れる主力を売る（赤字なら2人）。売ったお金は補強に回さず、クラブの資金に。抜けた穴は安いベテランで埋める',good:'資金と人件費が一気に良くなる。赤字の立て直しに',bad:'戦力は落ちる。人気のある選手やユース出身を売るとサポーターが不満',sc:0.1}};
+// 「売って稼ぐ」で売る選手（クラブの顔と新加入は売らない）
+function sellPick(){const n=(S.money<0||S.debt>0||forecast().end<0)?2:1;return S.squad.filter(p=>!isFace(p)&&!isNew(p)&&!p.loan&&p.pos!=='GK').sort((a,b)=>valOf(b)-valOf(a)).slice(0,n)}
 function ptype(){const m={主力集中:'エース',複数補強:'安定',育成投資:'育成'};if(m[S.policy])S.policy=m[S.policy];if(!PTYPE[S.policy])S.policy='安定';return S.policy}
 // 補強資金とタイプから「誰を何人獲るか」をSDが決める
 function sdPlan(B,type){
   type=type||ptype();const me=ME(),X=pickXI(),nego=S.sd?1.15-S.sd.nego/100*0.35:1,out=[],sf=seasonFrac();let left=B;const cost=(fee,t)=>fee+salOf(t)*sf;
   const weak=POS.filter(ps=>ps!=='GK').map(ps=>({ps,o:Math.min(...X.filter(p=>p.pos===ps).map(p=>p.ovr),99)})).sort((a,b)=>a.o-b.o);
   if(type==='エース'){const w=weak[0];for(let t=Math.round(me.str+12);t>=Math.round(me.str+4);t--){const fee=valOf(newPlayer(w.ps,t,27))*nego*1.15;if(cost(fee,t)<=left){out.push({ps:w.ps,tgt:t,age:27,fee,wage:salOf(t)*sf});break}}return out}
+  if(type==='売却'){const pos=S._soldPos||sellPick().map(p=>p.pos);for(const ps of pos){const t=Math.round(me.str-5),fee=valOf(newPlayer(ps,t,31))*nego*0.6;if(cost(fee,t)>left)break;out.push({ps,tgt:t,age:31,fee,wage:salOf(t)*sf,vet:1});left-=cost(fee,t)}return out}
   if(type==='育成'){for(let k=0;k<2;k++){const w=weak[k%weak.length],t=Math.round(me.str-10),pl=newPlayer(w.ps,t,19);pl.pot=Math.min(95,t+22);const fee=valOf(pl)*nego*0.8;if(cost(fee,t)>left)break;out.push({ps:w.ps,tgt:t,age:19,fee,young:1,wage:salOf(t)*sf});left-=cost(fee,t)}return out}
   const age=has('即戦力')?28:26;
   for(let k=0;k<3;k++){const w=weak[k%weak.length],slots=3-k,floor=Math.round(Math.max(w.o-2,me.str-6));let q=null;
@@ -234,18 +238,20 @@ function planPreview(k){
   const can=Math.max(0,Math.min(n,Math.floor(B/Math.max(fee,0.1))));
   return {B,n,can,fee,lv:Math.round(tgt),sal:one.sal*can,youth:k==='育成投資'?Math.max(0,(B-fee*can)*0.5):0};
 }
-function confirmPlan(){{const B=planBudget();if(!sdPlan(B,ptype()).length&&ptype()!=='育成'){const alt=['安定','育成'].find(k=>sdPlan(B,k).length)||'育成';S.policy=alt}}S.planOK=planKey();news(`補強資金 ${yen(tBudget())}・「${PTYPE[ptype()].lab}」でSDに補強を任せた`);save();tab='home';render();scrollTo(0,0);
+function confirmPlan(){{const B=planBudget();if(!sdPlan(B,ptype()).length&&ptype()!=='育成'&&ptype()!=='売却'){const alt=['安定','育成'].find(k=>sdPlan(B,k).length)||'育成';S.policy=alt}}S.planOK=planKey();news(`補強資金 ${yen(tBudget())}・「${PTYPE[ptype()].lab}」でSDに補強を任せた`);save();tab='home';render();scrollTo(0,0);
   queuePop(`<div class="in"><div class="sub">補強の準備</div><h2>SDに任せました</h2><div class="kv"><span>補強資金</span><b>${yen(tBudget())}</b></div><div class="kv"><span>狙う選手</span><b>${PTYPE[ptype()].lab}</b></div><p class="sub">${S.round===0?'開幕前':'夏'}の移籍期間に、SDがこの内容で選手を探します。結果はニュースと「クラブ」タブで確認できます。</p></div>`);flushPop()}
 function planCards(){
-  if(!S.sd)return '';{const B0=planBudget();if(ptype()!=='育成'&&!sdPlan(B0,ptype()).length)S.policy=sdPlan(B0,'安定').length?'安定':'育成'}
+  if(!S.sd)return '';{const B0=planBudget();if(ptype()!=='育成'&&ptype()!=='売却'&&!sdPlan(B0,ptype()).length)S.policy=sdPlan(B0,'安定').length?'安定':'育成'}
   const me=ME(),B=planBudget(),cur=ptype(),X=pickXI(),wk=ps=>Math.min(...X.filter(p=>p.pos===ps).map(p=>p.ovr),99);
   const lv=(t,ps,y)=>y?'将来性◎':t>=me.str+5?'<span style="color:var(--ok)">エース級</span>':`今の${ps}の先発${t>wk(ps)?'より上':'くらい'}`;
-  return `<div class="sub" style="margin:10px 0 0">どんな選手を狙う？</div>`+Object.keys(PTYPE).map(k=>{const x=PTYPE[k],PL=sdPlan(B,k),sel=cur===k,fee=PL.reduce((a,q)=>a+q.fee,0),sal=PL.reduce((a,q)=>a+salOf(q.tgt),0),wg=PL.reduce((a,q)=>a+q.wage,0),F=forecast(fee,sal);
-    const no=!PL.length&&k!=='育成';
+  return `<div class="sub" style="margin:10px 0 0">どんな選手を狙う？</div>`+Object.keys(PTYPE).map(k=>{const x=PTYPE[k],PL=sdPlan(B,k),sel=cur===k,fee=PL.reduce((a,q)=>a+q.fee,0),sal=PL.reduce((a,q)=>a+salOf(q.tgt),0),wg=PL.reduce((a,q)=>a+q.wage,0);
+    const no=!PL.length&&k!=='育成'&&k!=='売却',SP=k==='売却'?sellPick():[],red=S.debt>0||S.money<0||forecast().end<0,inc_=SP.reduce((a,p)=>a+valOf(p)*1.1,0),salCut=SP.reduce((a,p)=>a+p.sal,0);
+    const F=forecast(fee,sal-salCut),yth=k==='育成'?Math.max(0,(B-fee-wg)*0.5):0,end=F.end+inc_-yth,spr=Math.max(20,(F.inc_.gate+F.inc_.sp)*0.12+inc_*0.15+fee*0.05),lo=end-spr,hi=end+spr;
     return `<button class="optb ${sel?'pri':''}" data-pol="${k}" ${no?'disabled':''} style="padding:12px 14px;${no?'opacity:.45':''}">
-     <div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:16px">${sel?'✓ ':''}${x.lab}${sel?' <span style="font-size:12px;color:var(--acc2)">選択中</span>':''}</b><span class="tag ${k==='エース'?'r':k==='安定'?'g':'a'}">${x.risk}</span></div>
+     <div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:16px">${sel?'✓ ':''}${x.lab}${sel?' <span style="font-size:12px;color:var(--acc2)">選択中</span>':''}</b><span class="tag ${k==='エース'?'r':k==='安定'?'g':'a'}">${x.risk}</span></div>${k==='売却'&&red?'<div style="font-size:12px;color:var(--bad);font-weight:700;margin-top:2px">赤字のいま、おすすめ</div>':''}
      <div class="sub" style="margin:2px 0 6px">${x.cat}</div>
-     <div style="background:var(--card);border-radius:8px;padding:6px 10px;font-size:13px">${PL.length?PL.map(q=>`<div style="display:flex;justify-content:space-between;gap:6px"><span>${q.ps}${q.young?'（19歳前後）':''}　総合${q.tgt}前後 <span class="sub">${lv(q.tgt,q.ps,q.young)}</span></span><span class="sub">${yen(q.fee+q.wage)}</span></div>`).join('')+`<div class="sub" style="margin-top:4px">補強費 合計 <span style="color:var(--ink);font-weight:700">${yen(fee+wg)}</span>（移籍金 ${yen(fee)}＋今季の年俸 ${yen(wg)}）</div><div class="sub">シーズン終了時の資金の見込み：<span style="font-weight:700;color:${F.end<0?'var(--bad)':'var(--ok)'}">${yen(F.end)}</span>${F.end<0?'（赤字になる）':''}</div>`:'<span style="color:var(--bad)">今の補強資金では獲れません</span>'}</div>
+     <div style="background:var(--card);border-radius:8px;padding:6px 10px;font-size:13px">${k==='売却'?`${SP.map(p=>`<div style="display:flex;justify-content:space-between;gap:6px"><span>売る：${esc(p.name)}（${p.pos}・総合${Math.round(p.ovr)}${p.home?'・ユース出身':''}）</span><span style="color:var(--ok)">+${yen(valOf(p)*1.1)}前後</span></div>`).join('')||'<span class="sub">売れる選手がいません</span>'}<div class="sub" style="margin-top:4px">入るお金 <b style="color:var(--ok)">+${yen(inc_)}前後</b>・人件費 年 −${yen(salCut)}${PL.length?`<br>穴埋め：${PL.map(q=>`${q.ps}のベテラン（総合${q.tgt}前後）`).join('、')}（${yen(PL.reduce((a,q)=>a+q.fee+q.wage,0))}）`:''}</div>`:PL.length?PL.map(q=>`<div style="display:flex;justify-content:space-between;gap:6px"><span>${q.ps}${q.young?'（19歳前後）':''}　総合${q.tgt}前後 <span class="sub">${lv(q.tgt,q.ps,q.young)}</span></span><span class="sub">${yen(q.fee+q.wage)}</span></div>`).join('')+`<div class="sub" style="margin-top:4px">補強費 合計 <span style="color:var(--ink);font-weight:700">${yen(fee+wg)}</span>（移籍金 ${yen(fee)}＋今季の年俸 ${yen(wg)}）</div>`:'<span style="color:var(--bad)">今の補強資金では獲れません</span>'}</div>
+     <div style="font-size:12.5px;margin-top:6px;display:flex;justify-content:space-between;gap:6px;align-items:baseline"><span class="sub">シーズン終了時の資金の見込み</span><b style="color:${hi<0?'var(--bad)':lo<0?'var(--po)':'var(--ok)'};white-space:nowrap">${yen(lo)} 〜 ${yen(hi)}</b></div>${lo<0?`<div style="font-size:12px;color:${hi<0?'var(--bad)':'var(--po)'}">${hi<0?'このままだと赤字になりそう':'結果しだいで赤字になるかも'}</div>`:''}
      <div style="font-size:12.5px;margin-top:6px"><span style="color:var(--ok)">◎ ${x.good}</span><br><span style="color:var(--bad)">△ ${x.bad}</span></div></button>`}).join('');
 }
 const PLAN={主力集中:'お金を一人の主力に集中させる。当たれば大きいが、層は薄くなる',複数補強:'同じお金で複数人を獲り、層を厚くする',育成投資:'有望な若手を安く集め、残りをユースに投資する'};
@@ -760,13 +766,15 @@ function sdWindow(label){if(S.win)S.win.ran=1;
   let spent=0,used=0,bought=0,sold=0;
   // 放出・売却を先に済ませ、そのお金も補強に回す。ニュースでは放出が補強より上（先）に並ぶようにする
   const later=[],logLater=(...a)=>later.push(a),w0=S.win&&S.win.log?S.win.log.length:0;
-  if(S.money<0){const cand=S.squad.filter(p=>!isFace(p)&&!isNew(p)).sort((a,b)=>valOf(b)-valOf(a))[1];if(cand){const j=judge('sell',cand),f=valOf(cand)*(2-nego);sellPlayer(cand,f,pick([pick(ABROAD_EU),pick(S.clubs.filter(c=>c.id!==S.my&&c.div<=3)).name]));logLater(`${label}：資金難のため${cand.name}を ${yen(f)} で売却`,j,'SD');sold++}}
+  const TY0=ptype();
+  if(TY0==='売却'){const SP=sellPick();S._soldPos=SP.map(p=>p.pos);SP.forEach(p=>{const j=judge('sell',p),f=+(valOf(p)*(2-nego)*rnd(0.95,1.2)).toFixed(1),to=p.ovr>=PL_STD[1]-2||isF(p)?levelClub(p,p.ovr+4):pick(S.clubs.filter(c=>c.id!==S.my&&c.div<=me.div)).name;sellPlayer(p,f,to);S.tbExtra=Math.max(0,(S.tbExtra||0)-f);logLater(`${label}：資金づくりのため${p.name}（${p.pos}・総合${Math.round(p.ovr)}）を${to}へ ${yen(f)} で売却`,j,'SD');sold++})}
+  if(S.money<0&&TY0!=='売却'){const cand=S.squad.filter(p=>!isFace(p)&&!isNew(p)).sort((a,b)=>valOf(b)-valOf(a))[1];if(cand){const j=judge('sell',cand),f=valOf(cand)*(2-nego);sellPlayer(cand,f,pick([pick(ABROAD_EU),pick(S.clubs.filter(c=>c.id!==S.my&&c.div<=3)).name]));logLater(`${label}：資金難のため${cand.name}を ${yen(f)} で売却`,j,'SD');sold++}}
   S.squad.filter(p=>!isFace(p)&&!isNew(p)&&(p.age>=33||p.ovr<me.str-18)).slice(0,2).forEach(p=>{if(S.squad.filter(x=>x.pos===p.pos).length>FORMX()[p.pos]+1){const f=valOf(p)*0.5;S.squad=S.squad.filter(x=>x!==p);inc('移籍金',f);S.tbExtra=(S.tbExtra||0)+f;sold++;logLater(`${label}：${p.name}（${p.age}歳・総合${Math.round(p.ovr)}）を放出${f>=1?`（移籍金 ${yen(f)}）`:''}`,judge('sell',p),'SD')}});
   let budget=tBudget();
-  const TY=ptype(),PL=sdPlan(budget,TY);
-  if(!PL.length)news(`${label}：補強資金が足りず、新しい選手は獲れず`);
+  const TY=ptype(),PL=sdPlan(budget,TY);delete S._soldPos;
+  if(!PL.length&&TY!=='売却')news(`${label}：補強資金が足りず、新しい選手は獲れず`);
   for(const q of PL){
-    let ps=q.ps,age=q.young?ri(18,21):TY==='エース'?ri(24,30):has('即戦力')?ri(26,31):ri(24,29),tgt=q.tgt+rnd(-1,1);
+    let ps=q.ps,age=q.young?ri(18,21):q.vet?ri(30,33):TY==='エース'?ri(24,30):has('即戦力')?ri(26,31):ri(24,29),tgt=q.tgt+rnd(-1,1);
     let local=has('地元')?Math.random()<0.6:undefined,cheap=1,quirk=false;
     if(ps!==sd.sp&&Math.random()<0.3){ps=sd.sp;quirk='pos'}
     if(!q.young&&!ageIn(age,sd.sa)&&Math.random()<0.3){age=ri(...SD_AGE[sd.sa]);quirk=quirk?'both':'age'}
