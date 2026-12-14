@@ -263,7 +263,8 @@ const IND=[['銀行',p=>pick([`${p}みらい銀行`,`${p}ひまわり信用金�
  ['自動車',p=>pick(['ヤマト自動車','ミナト自動車販売',`${p}モータース`])],['電機',()=>pick(['東邦電機','大和電産','ミカド電子'])],['不動産',p=>`${p}ハウジング`],['IT',()=>pick(['ネクスティア','ソラリンク','クラウディア','ブルーピーク'])],
  ['物流',p=>pick(['カモメ運輸',`${p}ロジスティクス`])],['飲料',()=>pick(['あおば飲料','サクラビール','つばめ茶舗'])],['ガス・電力',p=>`${p}グリーンエナジー`],['小売',()=>pick(['ツバメ薬局','ひかりドラッグ','マルフク百貨店'])]];
 const SN='佐藤 鈴木 高橋 田中 伊藤 渡辺 山本 中村 小林 加藤 吉田 山田 佐々木 山口 松本 井上 木村 清水 森 池田 橋本 阿部 石川 前田 藤田 岡田 長谷川 村上 近藤 坂本 遠藤 青木 西村 福田 太田 三浦 原田 小川 中島 岩崎 宮崎 酒井 工藤 横山 宮本 内田 高木 安藤 島田 谷口 大野 丸山 今井 河野 藤井 武田 上田 杉山 千葉 村田 増田 小島 小松 久保 松井 菊地 野口 新井 桜井 樋口 関 堀 菅原 平野 大塚 浅野 熊谷 荒木 片山 永井 早川 北村 植田 古川 吉川 柴田'.split(' ');
-const GN='健太 翔 大輔 誠 浩二 隆 拓也 直樹 亮 修 剛 学 達也 和也 淳 康弘 雅人 哲也 聡 透 啓介 光 慎吾 秀樹 蓮 陸 湊 悠真 颯 大翔 海斗 優斗'.split(' ');
+const GN='健太 翔 大輔 誠 拓也 直樹 亮 達也 和也 淳 雅人 聡 啓介 光 慎吾 蓮 陸 湊 悠真 颯 大翔 海斗 優斗 翔太 拓海 大和 颯太 陽向 悠斗 蒼 樹 大雅 航 翼 瑛太 直人 圭佑 佑都 匠 拓実 遼 優 和真 大地 隼 隼人 駿 俊 健斗 康介 亮太 雄大 一輝 将 晃 拓 翔平 涼 瑞樹 慶 慧 智也 知樹 京介 恭平 祐樹 勇気 勇人 大樹 太一 純也 竜也 雅也 稜 碧 陽斗 結翔 奏 大晴 晴人 輝 光希 渉 歩夢 碧斗 智哉 健 雄太 宏樹 浩平 慎太郎 健太郎 啓太 大貴 陽介 秀人 尚輝 尚吾 凌 怜 玲央 旭 凛 響 魁 晴翔 陽翔 湊斗 悠人 奏太 瑛斗 匠海 凌平 晃太 理人 拓真 圭 創 楓 力 新 柊 蒼空 空 海 岳 陽 龍之介 侑 侑真 篤 敦 学 修 剛 隆 達郎 亮介 優也 優太 優介 雄斗 遥斗 正義 賢人 賢太 晴也 一真 和輝 航平 航太 謙太 健介 誠也 聖也 聖真 将大 翔吾 翔馬 竜馬 拓夢 心 太陽 陸斗 海翔 啓悟 圭吾 俊輔 泰成 泰斗 智紀 裕太 佑太 佑樹'.split(' ');
+const GN_OLD='健一 浩 隆 誠 博之 正樹 和彦 信也 秀樹 哲也 雅之 浩二 剛 学 茂 裕之 康弘 達也 聡 健司 英樹 修 昌宏 洋平 直樹 克也 隆行 明 徹 宏 弘樹 俊之 史郎 健太郎 一郎 幸司 公彦 誠司 光一 賢治 伸二 武 実 稔 豊 卓 敦 淳 亮 拓也 大輔 雅史 正人 和也 吉弘 隆史 孝 靖 久 寛 篤史 智之 慎也 真一 洋介 恒 義弘 文雄'.split(' ');
 const FF='カルロス マルコ ミハエル ルイス ペドロ ステファン アンドレ トーマス ミゲル ヨハン レオ ダニエル'.split(' ');
 const FL='ロドリゲス シウバ シュミット ペトロヴィッチ フェルナンデス ガルシア ヤンセン コスタ ロペス ハンセン オリヴェイラ'.split(' ');
 const KEY='club-director-v3';
@@ -469,7 +470,7 @@ function gen(kind,n){const d=S&&S.my!=null?ME().div:1,out=[];let guard=0;
   while(out.length<n&&guard++<200){const p=genStaff(kind,d),easy=joinChance(p)>=0.8;if(easy||out.filter(x=>joinChance(x)<0.8).length<Math.floor(n/2))out.push(p)}
   return out}
 function genStaff(kind,d){d=clamp(d||(S&&S.my!=null?ME().div:2),1,3);
-  const q=STAFF_Q[d][0]+Math.pow(Math.random(),1.5)*STAFF_Q[d][1],A=kind==='mgr'?MGR_ATTR:SD_ATTR,p={name:pname(),age:ri(38,66),years:ri(1,3)};
+  const q=STAFF_Q[d][0]+Math.pow(Math.random(),1.5)*STAFF_Q[d][1],A=kind==='mgr'?MGR_ATTR:SD_ATTR,p={name:Math.random()<0.8?pick(SN)+' '+pick(GN_OLD):pick(FF)+'・'+pick(FL),age:ri(38,66),years:ri(1,3)};
   // 得意と苦手がはっきりある：得意1〜2つ、苦手1〜2つ、残りは平均くらい（全部高い人はまずいない）
   {const ks=A.map(([k])=>k).sort(()=>Math.random()-.5),off={};ks.forEach(k=>off[k]=rnd(-6,6));off[ks[0]]=rnd(8,17);if(Math.random()<0.5)off[ks[1]]=rnd(3,10);off[ks[ks.length-1]]=-rnd(10,22);if(Math.random()<0.5)off[ks[ks.length-2]]=-rnd(4,12);
    const mean=ks.reduce((a,k)=>a+off[k],0)/ks.length;const qa=42+(q-42)*0.78;ks.forEach(k=>p[k]=clamp(Math.round(qa+off[k]-mean),18,93))}
@@ -540,7 +541,7 @@ function push(e,multi){if(S.pending.length<4&&(multi||!S.pending.some(x=>x.type=
 function fireCost(p){return Math.max(0,p.sal*((p.years-1)+(ROUNDS-S.round)/ROUNDS)*0.5)}
 // ---- 暫定監督と監督探し ----
 function makeInterim(){
-  const q=rnd(34,60),me=ME(),p={name:pname(),age:ri(40,58),years:1,interim:true,type:'暫定監督',gm:0,mat:0.35,stale:0,hm:{},rec:{w:0,d:0,l:0}};
+  const q=rnd(34,60),me=ME(),p={name:pick(SN)+' '+pick(GN_OLD),age:ri(40,58),years:1,interim:true,type:'暫定監督',gm:0,mat:0.35,stale:0,hm:{},rec:{w:0,d:0,l:0}};
   MGR_ATTR.forEach(([k])=>p[k]=clamp(Math.round(q+rnd(-10,10)),15,90));p.style=me.phil;p.fm=pick(STYLE_FM[p.style]);p.sal=6;p.minDiv=3;
   const y0=NOW()-ri(1,4);p.car=[{y:`${y0}〜${NOW()-1}`,club:me.name,role:'ヘッドコーチ',res:'—'},{y:`〜${y0-1}`,club:pick(S.clubs.filter(c=>c.id!==S.my&&c.div<=3)).name,role:pick(['コーチ','ユース監督','GKコーチ']),res:'—'}];
   return p;
@@ -2939,7 +2940,7 @@ checkClinch=wrapWhy(checkClinch,'優勝・昇格などが決まった');applySea
 sellPlayer=wrapWhy(sellPlayer,(p)=>p&&p.home?`ユース出身の${p.name}を放出`:p&&p.local?`地元出身の${p.name}を放出`:'選手の放出');fireMgr=wrapWhy(fireMgr,'監督の解任');hire=wrapWhy(hire,(k)=>k==='mgr'?'新監督の人選へのSNSの反応':'SDの指名');
 makePledge=wrapWhy(makePledge,'開幕前の目標発表');chooseVision=wrapWhy(chooseVision,'クラブの方針を変更');logSD=wrapWhy(logSD,(t,j)=>j&&j.ok===false?'方針と違う補強・放出に不満':j&&j.ok===true?'方針どおりの補強・放出':'SDの補強・放出');
 // ---- 新しい版が出ていたら自動で読み込み直す（ホーム画面のアプリは古い版が残りやすいため）----
-const APP_VER='1797259012';
+const APP_VER='1797260064';
 function checkUpdate(auto){try{if(!/github\.io$/.test(location.hostname)||typeof fetch!=='function')return;fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=/APP_VER ?= ?'(\w+)'/.exec(t);if(!m||m[1]===APP_VER)return;try{save()}catch(e){}
   if(auto){let done=null;try{done=sessionStorage.getItem('upd')}catch(e){}if(done!==m[1]){try{sessionStorage.setItem('upd',m[1])}catch(e){}location.replace(location.pathname+'?v='+m[1]);return}}
   const d=document.createElement('div');d.style.cssText='position:fixed;left:12px;right:12px;top:calc(10px + env(safe-area-inset-top));z-index:60;background:var(--acc);color:#fff;border-radius:14px;padding:12px 14px;font-weight:700;display:flex;justify-content:space-between;align-items:center;gap:10px;box-shadow:0 8px 24px rgba(0,0,0,.4)';d.innerHTML='新しいバージョンがあります<button class="btn sm" style="background:#fff;color:#222;border:0">更新する</button>';d.querySelector('button').onclick=()=>location.replace(location.pathname+'?v='+m[1]);document.body.appendChild(d)}).catch(()=>{})}catch(e){}}
