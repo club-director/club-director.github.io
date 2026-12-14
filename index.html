@@ -1796,7 +1796,7 @@ function renderHeader(){
   if(S.my==null){document.documentElement.style.setProperty('--club','#5a1f2a');$('hdr').innerHTML='<div class="t">Nippon Pro Football League</div><h1>クラブディレクター物語</h1><div class="row">強化責任者として、クラブを勝たせる</div>';return}
   const me=ME();document.documentElement.style.setProperty('--club',`color-mix(in srgb,${clubCol(me)[0]} ${lum(clubCol(me)[0])>0.6?50:72}%,#000)`);
   $('hdr').innerHTML=`<div class="hd">${crest(me,40)}<div style="flex:1"><div class="t">${S.season}年目　${DIVN[me.div]}　第${S.round}節 / ${ROUNDS}</div><h1>${esc(me.name)}</h1></div></div>
-  <div class="row"><span><b>${myRank()}位</b></span><span>資金 <b>${yen(S.money)}</b></span>${S.round<ROUNDS?(()=>{const F=forecast(),spr=Math.max(20,(F.inc_.gate+F.inc_.sp)*0.12),lo=F.end-spr,hi=F.end+spr;return `<span>終了時の見込み <b style="color:${hi<0?'var(--bad)':lo<0?'var(--po)':'inherit'}">${yen(lo).replace(/円$/,'')}〜${yen(hi)}</b></span>`})():''}<span>補強資金 <b>${yen(tBudget())}</b></span><span>信頼 <b>${Math.round(S.trust)}</b></span></div>`;
+  <div class="row"><span><b>${myRank()}位</b></span><span>資金 <b>${yen(S.money)}</b></span>${S.round<ROUNDS?(()=>{const e=forecast().end;return `<span>見込み <b style="color:${e<0?'var(--bad)':'inherit'}">${yen(e)}</b></span>`})():''}<span>補強資金 <b>${yen(tBudget())}</b></span><span>信頼 <b>${Math.round(S.trust)}</b></span></div>`;
 }
 // もういない選手についての相談（移籍オファー・契約更新・移籍志願など）は取り下げる
 const PID_EV=['sd_offer','star_renew','wish','young'];
@@ -2828,7 +2828,7 @@ checkClinch=wrapWhy(checkClinch,'優勝・昇格などが決まった');applySea
 sellPlayer=wrapWhy(sellPlayer,(p)=>p&&p.home?`ユース出身の${p.name}を放出`:p&&p.local?`地元出身の${p.name}を放出`:'選手の放出');fireMgr=wrapWhy(fireMgr,'監督の解任');hire=wrapWhy(hire,(k)=>k==='mgr'?'新監督の人選へのSNSの反応':'SDの指名');
 makePledge=wrapWhy(makePledge,'開幕前の目標発表');chooseVision=wrapWhy(chooseVision,'クラブの方針を変更');logSD=wrapWhy(logSD,(t,j)=>j&&j.ok===false?'方針と違う補強・放出に不満':j&&j.ok===true?'方針どおりの補強・放出':'SDの補強・放出');
 // ---- 新しい版が出ていたら自動で読み込み直す（ホーム画面のアプリは古い版が残りやすいため）----
-const APP_VER='1797252991';
+const APP_VER='1797253092';
 function checkUpdate(auto){try{if(!/github\.io$/.test(location.hostname)||typeof fetch!=='function')return;fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=/APP_VER ?= ?'(\w+)'/.exec(t);if(!m||m[1]===APP_VER)return;try{save()}catch(e){}
   if(auto){let done=null;try{done=sessionStorage.getItem('upd')}catch(e){}if(done!==m[1]){try{sessionStorage.setItem('upd',m[1])}catch(e){}location.replace(location.pathname+'?v='+m[1]);return}}
   const d=document.createElement('div');d.style.cssText='position:fixed;left:12px;right:12px;top:calc(10px + env(safe-area-inset-top));z-index:60;background:var(--acc);color:#fff;border-radius:14px;padding:12px 14px;font-weight:700;display:flex;justify-content:space-between;align-items:center;gap:10px;box-shadow:0 8px 24px rgba(0,0,0,.4)';d.innerHTML='新しいバージョンがあります<button class="btn sm" style="background:#fff;color:#222;border:0">更新する</button>';d.querySelector('button').onclick=()=>location.replace(location.pathname+'?v='+m[1]);document.body.appendChild(d)}).catch(()=>{})}catch(e){}}
