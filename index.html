@@ -774,7 +774,7 @@ function sdWindow(label){if(S.win)S.win.ran=1;
   news(`${label}：SDの動き 獲得${bought}人・放出${sold}人（補強費 ${yen(spent)}）`);
   const c=ME();
   if(!on('堅実')&&Math.random()<0.35+sd.net/250){const age=has('育成')?ri(20,23):ri(24,31),p=mask(newPlayer(pick(['FW','MF','DF']),Math.round(c.str+rnd(7,12)),age),S.sd.scout/100);
-    const big=S.clubs.filter(x=>x.div<=c.div&&x.id!==S.my);push({type:'sd_star',p,fee:Math.round(valOf(p)*nego*1.2),from:p.name.includes('・')?pick(ABROAD):big.length?pick(big).name:pick(ABROAD)})}
+    const big=S.clubs.filter(x=>x.div<=c.div&&x.id!==S.my);push({type:'sd_star',p,fee:Math.round(valOf(p)*nego*1.2),from:isF(p)?levelClub(p):big.length?pick(big).name:levelClub(p)})}
   if(Math.random()<(has('育成')?0.6:0.4)){const top=S.squad.filter(p=>!isNew(p)).sort((a,b)=>valOf(b)-valOf(a)).slice(0,4);const p=pick(top);if(p){
     const bigger=S.clubs.filter(x=>x.div<=c.div&&x.pres>c.pres&&x.id!==S.my);push({type:'sd_offer',pid:p.id,fee:Math.round(valOf(p)*rnd(1.1,1.8)*(2-nego)),from:Math.random()<0.3||!bigger.length?pick([pick(ABROAD_EU),pick(ABROAD_EU),pick(ABROAD_EU),pick(ASIA_W)[0]]):pick(bigger).name})}}
 }
@@ -2372,11 +2372,52 @@ const ABROAD_EU=['ヴェルデー・ブレーメン（ドイツ）','CFザンク
 const ABROAD=['ディナコ・ザグレブ（クロアチア）','フラメンコ（ブラジル）','パルメイロス（ブラジル）','サントスCF（ブラジル）','リーベロ・プレート（アルゼンチン）','ボカ・ジュニアーヌ（アルゼンチン）','オリンビア（パラグアイ）','パルチザノ・ベオグラード（セルビア）','スパルダ・プラハ（チェコ）','マッカピ・ハイファ（イスラエル）'];
 const UNIV=['関東学園大学','東海体育大学','関西学院大','明央大学','筑紫大学','北洋大学'];
 const TH_CL=['ブリーラム・ユナイデッド（タイ）','バンコク・ユナイデッド（タイ）','ムアントン・ユナイデッド（タイ）','ポートFC（タイ）'],VN_CL=['ハノイCF（ベトナム）','ホアンアイン・ザーライ（ベトナム）','ヴィエッテルFC（ベトナム）','ナムディンFC（ベトナム）'];
+// ---- 海外クラブ（国ごとに 上位・中堅・下位 の3段階。選手の実力に合った格のクラブから来る）----
+const FCL={
+ ブラジル:[['フラメンコ','パルメイロス','コリンチャンヌ','サンパウロFG','アトレチコ・ミネイラ'],['バイーア','フォルタレザEC','ゴイアニア','スポルト・レシフェ','クリシウマ','アメリカ・ミネイラ','セアラSC','シャペコエンス','アヴァイFC'],['ヴィラ・ノーヴァ','ポンテ・プレッタ','グアラニーFC','パイサンドゥ','ボタフォーゴSP','イトゥアーナ','CRBアラゴーアス','ノヴォリゾンチーナ','オペラリオPR','ロンドリーナEC','ABCナタール','サンパイオ・コヘーア']],
+ アルゼンチン:[['ボカ・ジュニアーヌ','リーベロ・プレート','ラシング・クルブ','インデペンディエンタ'],['エストゥディアンテ・ラプラタ','ラヌースAC','バンフィエルダ','タジェーレス','ゴドイ・クルーズ','コロン・サンタフェ'],['ラファエーラAC','アルマグラ','キルメン','チャカリータJ','ヌエボ・チカゴ','フェロ・カリル','ブラウン・アドロゲ','アトランタ・ブエノス']],
+ スペイン:[['ビジャレアーレ','レアル・ベティズ','レアル・ソシエダー'],['レガネスCD','ウエスカSD','ラシン・サンタンデル','スポルティング・ヒホーン','テネリーフェCD','サラゴサRC'],['ポンフェラディーノ','クルトゥラル・レオネサ','アルコルコーンAD','ログローニョUD','ルーゴCD','アモレビエタSD']],
+ ポルトガル:[['スポルテングCP','ベンフィガ','FCポルタ'],['ブラガSC','ギマランエンス','リオ・アヴィ','モレイレンス','ファマリカン','カーザ・ピアAC'],['ペナフィエラ','オリヴェイレンス','レイショインス','フェイレンス','トロフェンス','マフラーCD','ヴィゼラFC']],
+ ドイツ:[['ヴェルデー・ブレーメン','ヘルダ・ベルリン','VfLヴォルフスブルグ'],['カールスルーアSC','1.FCニュルンベルグ','ハノーヴァー96','パーダボルン07','ダルムシュタッド98','CFザンクトパウリ'],['ザントハウゼンSV','エルツ・アウエ','ヴィクトリア・ケルナー','フェアルSC','ミュンヘン1861','ハレシャーFC']],
+ オランダ:[['フェイエノールド','VSPアイントホーフェン','AZアルクマーレ'],['トゥウェンテFC','ユトレフトFC','ヘーレンフェイン','NECネイメーヘン','フォルトゥナ・シタルト'],['FCデン・ボッス','テルスタ','ヘルモンド・スポルト','MVVマーストリフト','ドルドレフトFC','FCエイントホーフェン']],
+ ウルグアイ:[['ペニャローレ','ナシオナル・モンテビデオ'],['デフェンソーレSC','ダヌビオFC','モンテビデオ・ワンダラース','リヴァプール・モンテビデオ'],['セロ・モンテビデオ','ラシン・モンテビデオ','フェニクスCA','ラ・ルス','ミラマール・ミシオネス']],
+ コロンビア:[['アトレティコ・ナシオナーレ','ミジョナリオス'],['デポルティボ・カリFC','アメリカ・デ・カリ','ジュニオール・バランキージャ','トリマFC'],['パトリオタス・ボヤカ','レアル・カルタヘナ','ジャグアレス・コルドバ','オルサFC']],
+ ペルー:[['ウニベルシタリオ・リマ','アリアンサ・リマ'],['スポルティング・クリスタール','メルガールFBC','シエンシアーノ'],['アトレティコ・グラウ','ウニオン・コメルシオ','カルロス・マンヌッチ']],
+ パラグアイ:[['オリンビア','セロ・ポルテーニョ','リベルタード'],['グアラニ・アスンシオン','ナシオナル・アスンシオン','ソル・デ・アメリカ'],['スポルティボ・ルケーニョ','トリニデンセ','ヘネラル・カバジェーロ']],
+ エクアドル:[['インデペンディエンテ・バジェ','LDUキト'],['バルセロナSC（グアヤキル）','エメレクSC','アウカスSD'],['デルフィンSC','オレンセSC','マクララSD']],
+ チリ:[['コロコロ','ウニベルシダ・カトリカ'],['ウニベルシダ・デ・チレ','パレスティーノ','エベルトン・ビーニャ'],['コブレサールFC','ニュブレンセ','クリコ・ウニード','サン・ルイス・キジョタ']],
+ ベネズエラ:[['カラカスFC'],['デポルティーボ・タチラ','モナガスSC'],['メトロポリタノス','ポルトゥゲサFC','ミネロス・グアヤナ']],
+ ボリビア:[['ボリーバルCL'],['ザ・ストロンゲスト','ブルーミン'],['ウィルステルマン','レアル・ポトシ','オールウェイズ・レディ']],
+ セルビア:[['ツルヴェナ・ズヴェズダ','パルチザノ・ベオグラード'],['ヴォイヴォディナ','チュカリチュキ','ラドニチュキ・ニシュ'],['ナプレダク','スパルタク・スボティツァ','ムラドスト・ルチャニ','ジェレズニチャル・パンチェヴォ']],
+ モンテネグロ:[['ブドゥチノスト・ポドゴリツァ'],['スチェスカ・ニクシッチ','デチッチ・トゥジ'],['イスクラ・ダニロヴグラード','ロヴチェン・ツェティニェ','モルナル・バール']],
+ ボスニア:[['ジェレズニチャル・サラエヴォ'],['FKサラエヴォ','ズリニスキ・モスタル','ボラツ・バニャルカ'],['シロキ・ブリイェグ','スロボダ・トゥズラ','ヴェレジュ・モスタル']],
+ デンマーク:[['CFコペンハーゲン','ブレンビーIF','FCミッティラン'],['オールボーBK','オーフスGF','ランダースFC','シルケボーIF'],['ホブロIK','ヴェイレBK','フレデリシアFC','ヘルシンゲル','ホーセンスAC']],
+ ノルウェー:[['ボーデ・グリムト','モルデFK','ローゼンボリBK'],['ヴァイキングFK','ブランFK','リレストレムSK','ストレームスゴセット'],['サンネフィヨルド','オッドBK','ラノSK','コングスヴィンゲル','ミエンダーレン']],
+ スイス:[['ヤングボーイズ・ベルン','バーゼルFC'],['セルヴェットFC','FCルガーノ','FCザンクトガレン','グラスホッパーCZ'],['FCアーラウ','FCヴィル1900','FCティウン','シオンFC','ヌーシャテル・ザマックス']],
+ オーストリア:[['BRザルツブルク','SKシュトルム・グラーツ'],['ラピード・ウィーン','LASKリンツ','ヴォルフスベルガーAC'],['SKNザンクトペルテン','カプフェンベルクSV','SVリート','FCドルンビルン','アドミラ・ヴァッカー']],
+ フィンランド:[['HJKヘルシンキ'],['KuPSクオピオ','SJKセイナヨキ','FCインテル・トゥルク'],['VPSヴァーサ','イルヴェス・タンペレ','FCラハティ','AC オウル']],
+ アイスランド:[['ヴィーキングル・レイキャビク'],['ブレイザブリク','FHハフナルフィヨルズゥル','KRレイキャビク'],['ヴァルル','フラム・レイキャビク','ÍAアクラネス','KAアークレイリ']],
+ 韓国:[['ウルサン・ホランイ','チョンブク・モータース','ポハン・スティーラーズ'],['ソウル・シティFC','テグ・スカイブルー','インチョン・ユナイテッド','カンウォンFC','チェジュ・ユナイテッド'],['プサン・アイパーカ','ソウル・イーランドFC','チョナン・シティ','キムポFC','アンサン・グリナース','チョンナムFC']],
+ オーストラリア:[['メルボルン・シティFC'],['シドニー・ハーバーFC','メルボルン・ヴィクトリアFC','ブリスベン・ロアーズ','セントラルコースト・マリナー','ウェリントン・フェニクス'],['ブラックタウン・シティ','ウーロンゴン・ウルブス','サウスメルボルンFC','APIAライカート','ハイデルベルク・ユナイテッド']],
+ ナイジェリア:[[],['エニンバFC','リバーズ・ユナイテッド'],['カノ・ピラーズ','シューティング・スターズ','エヌグ・レンジャーズ','ロビ・スターズ']],
+ ガーナ:[[],['アサンテ・コトコ','ハーツ・オブ・オーク'],['メデアマSC','アデュアナ・スターズ','ドリームズFC','ベチェム・ユナイテッド']],
+ セネガル:[[],['ジャラーフ・ダカール','ジェネラシオン・フット'],['ASCジャンヌ・ダルク','テンゲス・ラ','カザマンスSC','ASドゥアンヌ']],
+ カメルーン:[[],['コトン・スポルト','カノン・ヤウンデ'],['ユニオン・ドゥアラ','フォヴ・バハム','コロンブ・サンメリマ']],
+ カーボベルデ:[[],[],['スポルティング・プライア','CSミンデレンセ','アカデミカ・ミンデロ']]};
+// 自国以外で経験を積む先（地域ごと）
+const FREG={南米:['ブラジル','アルゼンチン','ポルトガル','チリ'],欧州:['ドイツ','オランダ','デンマーク','スイス','オーストリア','ポルトガル'],バルカン:['セルビア','オーストリア','スイス'],北欧:['デンマーク','ノルウェー','ドイツ','オランダ'],アフリカ:['ポルトガル','デンマーク','ノルウェー','スイス','オーストリア','セルビア'],アジア:['韓国','オーストラリア']};
+const REG_OF={ブラジル:'南米',アルゼンチン:'南米',ウルグアイ:'南米',コロンビア:'南米',ペルー:'南米',パラグアイ:'南米',エクアドル:'南米',チリ:'南米',ベネズエラ:'南米',ボリビア:'南米',スペイン:'欧州',ポルトガル:'欧州',ドイツ:'欧州',オランダ:'欧州',スイス:'欧州',オーストリア:'欧州',セルビア:'バルカン',モンテネグロ:'バルカン',ボスニア:'バルカン',デンマーク:'北欧',ノルウェー:'北欧',フィンランド:'北欧',アイスランド:'北欧',ナイジェリア:'アフリカ',ガーナ:'アフリカ',セネガル:'アフリカ',カメルーン:'アフリカ',カーボベルデ:'アフリカ',韓国:'アジア',オーストラリア:'アジア'};
+const FTIER={};Object.entries(FCL).forEach(([n,ts])=>ts.forEach((L,t)=>L.forEach(c=>FTIER[`${c}（${n}）`]=t)));
+const fTier=o=>o>=69?0:o>=57?1:2;
+function fClub(country,ovr,ex){let t=fTier(ovr);const reg=REG_OF[country]||'南米',home=FCL[country];
+  const ctry=home&&Math.random()<(t===2?0.75:0.6)?country:pick(FREG[reg]);const ts=FCL[ctry]||FCL['ブラジル'];
+  let L=null;for(const d of [0,1,-1,2,-2]){const tt=t+d;if(tt>=0&&tt<3&&ts[tt].length){const c=ts[tt].map(x=>`${x}（${ctry}）`).filter(x=>!(ex&&ex.has(x)));if(c.length){L=c;break}}}
+  return L?pick(L):`${pick(ts[2].length?ts[2]:ts[1])}（${ctry}）`}
 const PL_STD={1:66,2:57,3:49};
 // 選手の実力に合ったクラブ（その時点の総合値から、どのカテゴリーにいそうかを決める）
 function levelClub(p,ovr,ex){ovr=ovr??p.ovr;
   if(p.nat==='P')return pick(p.pfrom==='タイ'?TH_CL:VN_CL);
-  if(isF(p)){const n=p.country;if(n==='韓国')return pick(['チョンブク・モータース（韓国）','ウルサン・ホランイ（韓国）','ポハン・スティーラーズ（韓国）','ソウル・シティFC（韓国）','テグ・スカイブルー（韓国）']);if(n==='オーストラリア')return pick(['シドニー・ハーバーFC（オーストラリア）','メルボルン・ヴィクトリアFC（オーストラリア）','ブリスベン・ロアーズ（オーストラリア）']);return ovr>=64&&Math.random()<0.7?pick(ABROAD_EU):pick(ABROAD)}
+  if(isF(p))return fClub(p.country||natOf(p),ovr,ex);
   let d=ovr>=PL_STD[1]-2?1:ovr>=PL_STD[2]-2?2:3;if(Math.random()<0.25)d=clamp(d+(Math.random()<0.5?-1:1),1,3);
   const pool=S.clubs.filter(c=>c.div===d&&c.id!==S.my&&!(ex&&ex.has(c.name)));return (pick(pool)||pick(S.clubs.filter(c=>c.id!==S.my))).name}
 function clubDiv(name){const c=S.clubs.find(c=>c.name===name);return c?c.div:null}
@@ -2398,7 +2439,7 @@ function careerOf(p){
       else if(bought&&y>first-lastLen)cl=p.from;
       else{if(left<=0||!club){club=levelClub(p,po,used);used.add(club);left=ri(1,4)}
         if(a<=21&&!foreign&&left>1&&Math.random()<0.25){cl=levelClub(p,po-7,used);isLoan=true}else cl=club;left--}
-      const dv=clubDiv(cl),std=dv?(PL_STD[dv]||44):ABROAD_EU.includes(cl)?62:(TH_CL.includes(cl)||VN_CL.includes(cl))?45:52,share=clamp(0.55+(po-std)*0.05+(isLoan?0.25:0),0.04,0.95)*(a<20?0.6:1);
+      const dv=clubDiv(cl),std=dv?(PL_STD[dv]||44):FTIER[cl]!=null?[71,61,51][FTIER[cl]]:ABROAD_EU.includes(cl)?62:(TH_CL.includes(cl)||VN_CL.includes(cl))?45:52,share=clamp(0.55+(po-std)*0.05+(isLoan?0.25:0),0.04,0.95)*(a<20?0.6:1);
       const app=Math.round(clamp(38*share*rnd(0.75,1.1),0,38)),gr={FW:0.33,MF:0.1,DF:0.03,GK:0}[p.pos]*clamp((po-35)/40,0.2,1.2),ar={FW:0.12,MF:0.15,DF:0.05,GK:0}[p.pos];
       rows.push({y:String(y),club:cl+(isLoan?'（期限付き）':''),app,g:Math.round(app*gr*rnd(0.5,1.4)),as:Math.round(app*ar*rnd(0.4,1.3))})}
     p.car=rows.reverse()}
@@ -2690,6 +2731,7 @@ else{if(S.squad)S.squad.forEach(p=>{if(p.home&&p.name.includes('・')){p.name=pi
  if(!S.opNetV){S.opNetV=1;if(S.lastFin&&S.debt>0){const n=opNet(S.lastFin);if(n>=0){S.debt=0;S.lastNet=n}else S.lastNet=n}}
  if(S.my!=null&&S.pending){S.pending=S.pending.filter(e=>!(MGR_EV.includes(e.type)&&e.type!=='interim_keep'&&(!S.mgr||S.mgr.interim||!e.mname||S.mgr.name!==e.mname)))}
  if(S.my!=null){(S.squad||[]).forEach(p=>{if(p.local&&p.nat!=='JP')p.local=false})}
+ if(S.my!=null&&!S.fclV){S.fclV=1;const old=new Set(ABROAD.concat(ABROAD_EU));(S.squad||[]).forEach(p=>{if(!isF(p)||p.ovr>=66)return;if(p.from&&old.has(p.from))p.from=levelClub(p);if(p.car&&p.car.some(r=>old.has(String(r.club).replace('（期限付き）',''))))delete p.car})}
  if(S.my!=null&&!S.carV3){S.carV3=1;(S.squad||[]).forEach(p=>{delete p.car})}
  if(S.my!=null&&!S.carV2){S.carV2=1;[S.mgr,...(S.cand?S.cand.mgr:[])].forEach(m=>{if(m&&!m.interim)delete m.car})}
  if(S.my!=null&&!S.mgr&&(S.round>0||S.history.length))S.mgr=makeInterim();
