@@ -388,7 +388,7 @@ function setupSeason(){
      <p class="sub" style="margin-top:8px">${m.up?`${DIVN[m.div]}はレベルが上がります。増えた補強資金で、開幕前の移籍期間にしっかり補強しよう。`:'収入が減るので、年俸の高い選手を抱えすぎないよう注意。'}</p></div>`);S.moveInfo=null}
   S.round=0;S.pledge=null;S.boos=0;S.win=null;S.fin={inc:{},exp:{}};S.flags={};S.endData=null;S.streak=0;S.bent={};S.last=null;
   S.squad.forEach(p=>{p.g=0;p.as=0;p.app=0;p.ck=p.ovr});S.ckFrom=1;starSeason();
-  cupSetup();S.acl=null;if(S.aclQ){aclSetup();S.aclQ=false}lcSetup();
+  cupSetup();S.acl=null;if(S.aclQ){aclSetup(S.aclQ===2?2:1);S.aclQ=false}lcSetup();
   S.target=targetFor(ME());S.targetBase=S.target;S.tbExtra=S.tbExtraNext||0;S.tbExtraNext=0;S.targetSet=false;S.pending.unshift({type:'target_set'});S.cand={mgr:gen('mgr',6),sd:gen('sd',5)};S.msearch=null;if(S.season>1&&S.mgr)S.pending.splice(1,0,{type:'mgr_next',mname:S.mgr.name,interim:!!S.mgr.interim});
   winOpen('開幕前',0,0);queuePop(`${scene('phone')}<div class="in"><div class="sub">移籍期間</div><h2>開幕前の移籍期間が始まりました</h2><p>開幕戦の直前まで、選手の獲得と放出ができます。SDは開幕前に補強に動きます。補強の方針は「クラブ」タブで決めておきましょう。</p></div>`);
 }
@@ -920,7 +920,7 @@ function checkClinch(){
   if(canPass===0)pop('cl_title','league',`${DIVN[d]}優勝が確定！`,`残り${left}試合を残して、${club}の${DIVN[d]}優勝が決まった！ スタジアムは歓喜に包まれた。${d>1?`${DIVN[d-1]}昇格も同時に決定。`:''}`,'var(--ok)');
   else if(d>1&&canPass<=1)pop('cl_promo','promo',`${DIVN[d-1]}昇格が確定！`,`2位以内が確定し、来季の${DIVN[d-1]}昇格が決まった！ 残りの試合は優勝を目指して戦う。`,'var(--ok)');
   else if(d>1&&canPass<=5)pop('cl_po','po','昇格プレーオフ進出が確定',`6位以内が確定し、昇格プレーオフへの出場が決まった。${canPass<=2?'まだ自動昇格の可能性もある。':''}`,'var(--acc2)');
-  if(d===1&&canPass<=2&&canPass>0)pop('cl_acl','po','来季のアジア出場が確定',`3位以内が確定し、来季のアジアチャンピオンズカップ出場が決まった。`,'var(--acc2)');
+  if(d===1&&canPass<=2&&canPass>0)pop('cl_acl','po','来季のアジア出場が確定',`3位以内が確定し、来季のアジアチャンピオンズカップ・エリート出場が決まった。`,'var(--acc2)');
   if(surelyBelow>=Z&&canPass>(d===1?2:5))pop('cl_safe','safe',`${DIVN[d]}残留が確定`,`下位${Z}クラブより上で終わることが決まり、来季も${DIVN[d]}で戦えることが確定した。${S.round<30?'ここからは上を目指そう。':'ゴール裏からは安堵の拍手。'}`,'var(--ok)');
   if(surelyAbove>=20-Z)pop('cl_down','down',`${d===3?'JFL':DIVN[d+1]}降格が決まった`,`残り試合で逆転できる可能性がなくなり、降格が確定した。選手もサポーターも、言葉を失った。`,'var(--bad)');
 }
@@ -1040,7 +1040,7 @@ function cupPlay(){
     else S.squad.filter(p=>p.age<=23).forEach(p=>p.ovr=Math.min(p.pot,p.ovr+0.3));
     const champ=won&&rd===5;if(champ){S.support=clamp(S.support+10,0,100);S.trust=clamp(S.trust+8,-10,100)}
     news(`ニッポン杯${CUPN[rd]}：${opp.name}に${gf}-${ga}${myRes.pk?`（PK ${home?myRes.pk[0]:myRes.pk[1]}-${home?myRes.pk[1]:myRes.pk[0]}）`:''}で${won?(champ?'勝利し優勝！':'勝利'):'敗退'}`);
-    if(champ)addTitle('cup','ニッポン杯');
+    if(champ){addTitle('cup','ニッポン杯');if(S.aclQ!==1){S.aclQ=2;news('ニッポン杯優勝で、来季のアジアチャンピオンズカップ2出場権を獲得！')}}
     queueFront(`${champ?celebrate('cup'):''}<div class="in"><div class="sub">ニッポン杯　${CUPN[rd]}${S.cup.line==='rotate'?'　控え中心':''}</div><h2 style="color:${won?'var(--ok)':'var(--bad)'}">${champ?'ニッポン杯 優勝！':won?(giant?'ジャイアントキリング！':'勝ち上がり'):(upset?'格下に敗れる波乱':'敗退')}</h2>
       <div class="board"><div class="nm">${crest(C(myRes.h),30)}<br>${nm(myRes.h)}</div><div class="sc">${myRes.hg} - ${myRes.ag}</div><div class="nm">${crest(C(myRes.a),30)}<br>${nm(myRes.a)}</div></div>
       ${myRes.pk?`<p class="sub" style="text-align:center">延長でも決着つかず、PK戦 ${myRes.pk[0]}-${myRes.pk[1]}</p>`:''}
@@ -1123,7 +1123,7 @@ function pendingComp(){
   if(S.po&&S.po.pending&&S.po.myPair)return {key:'po',name:'昇格プレーオフ',stage:S.po.stage?'決勝':'準決勝',pair:S.po.myPair,note:S.po.myPair[0]===S.my?'引き分けでも勝ち上がり（上位）':'勝つしかない（引き分けは敗退）',line:'best'};
   if(S.cup&&S.cup.pending&&S.cup.myPair)return {key:'cup',name:'ニッポン杯',stage:CUPN[S.cup.rd],pair:S.cup.myPair,note:'一発勝負',line:S.cup.line};
   if(S.lc&&S.lc.pending&&S.lc.myPair)return {key:'lc',name:'Nリーグカップ',stage:S.lc.label,pair:S.lc.myPair,note:S.lc.note,line:S.lc.line};
-  if(S.acl&&S.acl.pending&&S.acl.myPair)return {key:'acl',name:'アジアチャンピオンズカップ',stage:S.acl.label,pair:S.acl.myPair,note:S.acl.note,line:'best'};
+  if(S.acl&&S.acl.pending&&S.acl.myPair)return {key:'acl',name:ACLNM(S.acl),stage:S.acl.label,pair:S.acl.myPair,note:S.acl.note,line:'best'};
   return null;
 }
 function tieW(h,a,line,pk){
@@ -1223,43 +1223,47 @@ function lcPlay(){
 const ACL_LEAGUE=[2,8,13,18,20,25],ACL_KO={26:0,29:1,32:2,36:3},ACLN=['ラウンド16','準々決勝','準決勝','決勝'],ACL_PRIZE=[50,80,150,300,1000];
 const ASIA_E=[['蔚山DH（韓国）',74,'ハイプレス'],['全北現代モーターヌ（韓国）',73,'ロングボール'],['浦項スティーラーヌ（韓国）',69,'カウンター'],['上海申化（中国）',73,'ポゼッション'],['山東泰川（中国）',71,'堅守'],['成都容城（中国）',69,'サイド攻撃'],['メルボルン・シテイ（豪州）',69,'ハイプレス'],['シドニーCF（豪州）',67,'ポゼッション'],['ブリーラム・ユナイデッド（タイ）',68,'サイド攻撃'],['ジョホール・ダルル・タクジン（マレーシア）',67,'カウンター'],['ハノイCF（ベトナム）',63,'堅守'],['傑忠（香港）',62,'カウンター']];
 const ASIA_W=[['アル・ヒラム（サウジアラビア）',82,'ポゼッション'],['アル・イテハト（サウジアラビア）',80,'サイド攻撃'],['アル・アハル（サウジアラビア）',79,'カウンター'],['アル・サット（カタール）',77,'ポゼッション'],['ペルセボリス（イラン）',74,'堅守'],['アル・アイム（UAE）',76,'ハイプレス']];
-function aclSetup(){
+// 2部にあたる大会（ACL2）：東南アジアなどのクラブ中心。4チームのグループでホーム＆アウェイ、上位2チームがノックアウトへ
+const ASIA2_E=[['ブリーラム・ユナイデッド（タイ）',66,'ポゼッション'],['バンコク・ユナイデッド（タイ）',62,'サイド攻撃'],['ハノイCF（ベトナム）',60,'カウンター'],['ナムディンFC（ベトナム）',59,'ハイプレス'],['リオン・シティ・セイラーズ（シンガポール）',61,'ポゼッション'],['ジョホール・ダルル・タクジン（マレーシア）',67,'サイド攻撃'],['ペルシブ・バンドゥン（インドネシア）',60,'堅守'],['イースタン・スポーツ（香港）',57,'カウンター'],['カヤ・イロイロ（フィリピン）',54,'ロングボール'],['セントラルコースト・マリナー（オーストラリア）',63,'ハイプレス'],['チョンナムFC（韓国）',62,'堅守'],['北京国旺（中国）',65,'ポゼッション']];
+const ASIA2_W=[['アル・ワスラ（UAE）',68,'サイド攻撃'],['セパハーンFC（イラン）',66,'堅守'],['アル・フセイン・イルビド（ヨルダン）',62,'カウンター'],['アル・ザウラ（イラク）',61,'ロングボール'],['ナサフ・カルシ（ウズベキスタン）',63,'ハイプレス'],['アル・タアウン（サウジアラビア）',67,'ポゼッション']];
+const aclT=A=>(A&&A.t)||1,ACLNM=A=>aclT(A)===2?'アジアチャンピオンズカップ2':'アジアチャンピオンズカップ・エリート',ACLSH=A=>aclT(A)===2?'アジアC2':'アジアCエリート',aclPrize=(A,i)=>Math.round(ACL_PRIZE[i]*(aclT(A)===2?0.3:1));
+function aclSetup(t){t=t===2?2:1;
   const mk=(l,base)=>l.map(([n,s,st],i)=>({id:base+i,name:n,str:s+rnd(-3,3),style:st,pres:7,div:0,fans:25000,mq:1,asia:1}));
-  const east=mk(ASIA_E,1000),west=mk(ASIA_W,1100);
-  const opps=east.slice().sort(()=>Math.random()-.5).slice(0,6).map(t=>t.id);
-  S.acl={teams:east.concat(west),opps,gi:0,pts:0,w:0,d:0,l:0,gf:0,ga:0,ko:null,out:null,champ:false,pending:false,log:[]};
-  news('今季はアジアチャンピオンズカップに出場！');
+  const east=mk(t===2?ASIA2_E:ASIA_E,1000),west=mk(t===2?ASIA2_W:ASIA_W,1100);
+  let opps;if(t===2){const g=east.slice().sort(()=>Math.random()-.5).slice(0,3).map(x=>x.id);opps=g.concat(g)}else opps=east.slice().sort(()=>Math.random()-.5).slice(0,6).map(t=>t.id);
+  S.acl={t,teams:east.concat(west),opps,gi:0,pts:0,w:0,d:0,l:0,gf:0,ga:0,ko:null,out:null,champ:false,pending:false,log:[]};
+  news(`今季は${ACLNM(S.acl)}に出場！`);
 }
 function aclDraw(round){
   const A=S.acl;if(!A||A.out!=null||A.champ)return;
   const li=ACL_LEAGUE.indexOf(round);
-  if(li>=0&&li===A.gi){const o=A.opps[li],home=li%2===0;A.myPair=home?[S.my,o]:[o,S.my];A.label=`リーグステージ 第${li+1}戦`;A.note='リーグステージ（6試合・上位8チームが突破）';A.pending=true;A.mode='L';return}
+  if(li>=0&&li===A.gi){const o=A.opps[li],home=li%2===0;A.myPair=home?[S.my,o]:[o,S.my];A.label=aclT(A)===2?`グループステージ 第${li+1}戦`:`リーグステージ 第${li+1}戦`;A.note=aclT(A)===2?'グループステージ（4チームでホーム＆アウェイ・上位2チームが突破）':'リーグステージ（6試合・上位8チームが突破）';A.pending=true;A.mode='L';return}
   const k=ACL_KO[round];
-  if(k!==undefined&&A.ko===k){const pool=k===3?A.teams.filter(t=>t.id>=1100):A.teams.filter(t=>t.id<1100&&!A.opps.slice(0,2).includes(t.id));const o=pick(pool).id;
+  if(k!==undefined&&A.ko===k){const pool=k===3?A.teams.filter(t=>t.id>=1100):A.teams.filter(t=>t.id<1100&&!A.opps.slice(0,aclT(A)===2?3:2).includes(t.id));const o=pick(pool).id;
     A.myPair=k===3?[S.my,o]:Math.random()<0.5?[S.my,o]:[o,S.my];A.label=ACLN[k];A.note=k===3?'決勝・西地区王者との一発勝負':'ノックアウト・一発勝負';A.pending=true;A.mode='K'}
 }
 function aclPlay(){
   const A=S.acl;A.pending=false;const [h,a]=A.myPair;A.myPair=null;
   if(A.mode==='L'){
     const m=play(C(h),C(a),true);if(S.mgr)detail(m,pickXI());const home=h===S.my,gf=home?m.hg:m.ag,ga=home?m.ag:m.hg,won=gf>ga,dr=gf===ga;
-    A.gi++;A.pts+=won?3:dr?1:0;won?A.w++:dr?A.d++:A.l++;A.gf+=gf;A.ga+=ga;inc('アジア大会の賞金',won?25:dr?8:0);compEffects(won,dr,C(home?a:h).str,true);
+    A.gi++;A.pts+=won?3:dr?1:0;won?A.w++:dr?A.d++:A.l++;A.gf+=gf;A.ga+=ga;inc('アジア大会の賞金',(won?25:dr?8:0)*(aclT(A)===2?0.4:1));compEffects(won,dr,C(home?a:h).str,true);
     if(!home)S.morale=clamp(S.morale-2,0,100);
     A.log.push({h,a,hg:m.hg,ag:m.ag});
     let note=`ここまで ${A.w}勝${A.d}分${A.l}敗・勝点${A.pts}。${home?'':'長距離移動の疲れで雰囲気が少し下がった。'}`;
-    if(A.gi===6){const others=A.teams.filter(t=>t.id<1100).slice(0,11).map(t=>({n:t.name,p:Array.from({length:6},()=>{const r=Math.random()+(t.str-70)*0.02;return r>0.55?3:r>0.3?1:0}).reduce((x,y)=>x+y,0)}));
-      const all=others.concat([{n:ME().name,p:A.pts,me:1}]).sort((x,y)=>y.p-x.p),rk=all.findIndex(x=>x.me)+1;
-      if(rk<=8){A.ko=0;note+=` リーグステージは${rk}位で突破！ ラウンド16へ。`;inc('アジア大会の賞金',ACL_PRIZE[0]);S.support=clamp(S.support+3,0,100)}else{A.out='L';note+=` リーグステージ${rk}位で敗退。`}
-      note+=`<br><span class="sub">${all.slice(0,8).map((x,i)=>`${i+1}. ${x.me?'<b>':''}${esc(x.n)} ${x.p}${x.me?'</b>':''}`).join('　')}</span>`}
-    news(`アジアCリーグステージ第${A.gi}戦：${C(home?a:h).name}に${gf}-${ga}`);
-    compPop({m,sub:`アジアチャンピオンズカップ　リーグステージ 第${A.gi}戦`,title:won?'勝利':dr?'引き分け':'敗戦',color:won?'var(--ok)':dr?'var(--ink)':'var(--bad)',note});
+    if(A.gi===6){const g2=aclT(A)===2,pool=g2?A.opps.slice(0,3).map(id=>C(id)):A.teams.filter(t=>t.id<1100).slice(0,11),others=pool.map(t=>({n:t.name,p:Array.from({length:6},()=>{const r=Math.random()+(t.str-(g2?ME().str:70))*0.02;return r>0.55?3:r>0.3?1:0}).reduce((x,y)=>x+y,0)}));
+      const all=others.concat([{n:ME().name,p:A.pts,me:1}]).sort((x,y)=>y.p-x.p||(y.me?1:0)-(x.me?1:0)),rk=all.findIndex(x=>x.me)+1,cut=g2?2:8,stg=g2?'グループステージ':'リーグステージ';
+      if(rk<=cut){A.ko=0;note+=` ${stg}は${rk}位で突破！ ラウンド16へ。`;inc('アジア大会の賞金',aclPrize(A,0));S.support=clamp(S.support+3,0,100)}else{A.out='L';note+=` ${stg}${rk}位で敗退。`}
+      note+=`<br><span class="sub">${all.slice(0,g2?4:8).map((x,i)=>`${i+1}. ${x.me?'<b>':''}${esc(x.n)} ${x.p}${x.me?'</b>':''}`).join('　')}</span>`}
+    news(`${ACLSH(A)}${aclT(A)===2?'グループ':'リーグステージ'}第${A.gi}戦：${C(home?a:h).name}に${gf}-${ga}`);
+    compPop({m,sub:`${ACLNM(A)}　${aclT(A)===2?'グループステージ':'リーグステージ'} 第${A.gi}戦`,title:won?'勝利':dr?'引き分け':'敗戦',color:won?'var(--ok)':dr?'var(--ink)':'var(--bad)',note});
     return;
   }
   const k=A.ko,t=tieW(h,a,'best',true);if(S.mgr)detail(t,pickXI());const home=h===S.my,gf=home?t.hg:t.ag,ga=home?t.ag:t.hg,won=t.w===S.my,opp=C(home?a:h);
   compEffects(won,false,opp.str,true);A.log.push({h,a,hg:t.hg,ag:t.ag,pk:t.pk,w:t.w,k});
-  if(won){inc('アジア大会の賞金',ACL_PRIZE[k+1]);A.ko=k+1;S.support=clamp(S.support+4,0,100);S.trust=clamp(S.trust+3,-10,100)}else A.out=k;
-  const champ=won&&k===3;if(champ){A.champ=true;addTitle('acl','アジアチャンピオンズカップ');S.support=clamp(S.support+15,0,100);S.trust=clamp(S.trust+15,-10,100);ME().fans=Math.round(ME().fans*1.08)}
-  news(`アジアC${ACLN[k]}：${opp.name}に${gf}-${ga}${t.pk?'（PK）':''}で${champ?'勝利しアジア王者に！':won?'勝利':'敗退'}`);
-  compPop({m:t,sub:`アジアチャンピオンズカップ　${ACLN[k]}`,title:champ?'アジア王者！':won?'勝ち上がり':'敗退',color:won?'var(--ok)':'var(--bad)',trophy:champ?'acl':null,note:champ?`優勝賞金 ${yen(ACL_PRIZE[4])}。クラブの名がアジアに響いた。`:won?`次は${ACLN[k+1]}。賞金 +${yen(ACL_PRIZE[k+1])}`:'アジアの戦いはここまで。'});
+  if(won){inc('アジア大会の賞金',aclPrize(A,k+1));A.ko=k+1;S.support=clamp(S.support+4,0,100);S.trust=clamp(S.trust+3,-10,100)}else A.out=k;
+  const champ=won&&k===3,t2=aclT(A)===2;if(champ){A.champ=true;addTitle(t2?'acl2':'acl',ACLNM(A));S.support=clamp(S.support+(t2?8:15),0,100);S.trust=clamp(S.trust+(t2?8:15),-10,100);ME().fans=Math.round(ME().fans*(t2?1.03:1.08));if(t2){S.aclQ=1;news('アジアチャンピオンズカップ2優勝で、来季のアジアチャンピオンズカップ・エリート出場権を獲得！')}}
+  news(`${ACLSH(A)}${ACLN[k]}：${opp.name}に${gf}-${ga}${t.pk?'（PK）':''}で${champ?(t2?'勝利しアジア2王者に！':'勝利しアジア王者に！'):won?'勝利':'敗退'}`);
+  compPop({m:t,sub:`${ACLNM(A)}　${ACLN[k]}`,title:champ?(t2?'アジア2王者！':'アジア王者！'):won?'勝ち上がり':'敗退',color:won?'var(--ok)':'var(--bad)',trophy:champ?(t2?'acl2':'acl'):null,note:champ?`優勝賞金 ${yen(aclPrize(A,4))}。${t2?'来季はアジアの最高峰、エリートに挑む。':'クラブの名がアジアに響いた。'}`:won?`次は${ACLN[k+1]}。賞金 +${yen(aclPrize(A,k+1))}`:'アジアの戦いはここまで。'});
 }
 const planKey=()=>S.season+'-'+S.round;
 function needPlan(){return !!S.sd&&!!S.pledge&&!S.over&&(S.round===0||S.round===17)&&S.planOK!==planKey()}
@@ -1483,7 +1487,7 @@ function applySeason(){
   inc('賞金・順位分配',E.prize);
   if(E.rank===1)addTitle('league'+E.div,`${DIVN[E.div]}優勝`);
   if(E.move<0&&E.rank!==1)addTitle('promo',`${DIVN[E.div-1]}昇格`);
-  if(E.div===1&&E.rank<=3){S.aclQ=true}
+  if(E.div===1&&E.rank<=3){S.aclQ=1}else if(E.div===1&&E.rank===4&&!S.aclQ&&S.cup&&S.cup.champ!=null&&S.cup.champ!==S.my){const cc=C(S.cup.champ);const t3=table(1).slice(0,3).map(r=>r.id);if(cc&&t3.includes(cc.id)){S.aclQ=2;news('ニッポン杯の優勝クラブがエリートに出るため、4位の繰り上げで来季のアジアチャンピオンズカップ2出場が決まった')}}
   S.history.unshift({y:NOW(),mgr:S.mgr?S.mgr.name:'',top:E.top?`${E.top.name}（${E.top.g}点）`:'',titles:(S.titles||[]).filter(t=>t.s===S.season).map(t=>t.name).join('・'),season:S.season,div:E.div,rank:E.rank,move:E.move,vision:vnames(),adh:Math.round(S.adh),pledge:S.pledge?S.pledge.txt:''});
   S.lastFin={inc:{...S.fin.inc},exp:{...S.fin.exp}};
   const net=opNet(S.fin);S.lastNet=net;
@@ -1656,7 +1660,7 @@ function trophy(kind){
   if(kind==='league')body=`<path d="M146 30 h68 l-4 34 q-6 26 -30 30 q-24 -4 -30 -30 z" fill="${F}"/><path d="M146 36 q-26 2 -22 22 q4 16 26 18" fill="none" stroke="${F}" stroke-width="6"/><path d="M214 36 q26 2 22 22 q-4 16 -26 18" fill="none" stroke="${F}" stroke-width="6"/><ellipse cx="180" cy="30" rx="34" ry="5" fill="${G[2]}"/><rect x="172" y="94" width="16" height="16" fill="${F}"/><path d="M160 110 h40 l6 18 h-52z" fill="${F}"/>${rib}<text x="180" y="62" text-anchor="middle" font-size="9" font-weight="700" fill="${G[2]}" opacity=".8" font-family="serif">NIPPON</text>`;
   else if(kind==='cup')body=`<path d="M170 8 q10 -6 20 0 l2 8 h-24z" fill="${F}"/><circle cx="180" cy="6" r="4" fill="${F}"/><path d="M156 16 h48 q2 44 -24 58 q-26 -14 -24 -58z" fill="${F}"/><path d="M156 24 q-18 4 -14 20 q4 12 18 12" fill="none" stroke="${F}" stroke-width="5"/><path d="M204 24 q18 4 14 20 q-4 12 -18 12" fill="none" stroke="${F}" stroke-width="5"/><rect x="174" y="74" width="12" height="24" fill="${F}"/><path d="M162 98 h36 l8 30 h-52z" fill="${F}"/>`;
   else if(kind==='lc')body=`<path d="M164 14 h32 l-2 6 h-28z" fill="${F}"/><path d="M160 20 h40 q4 30 -6 52 q-8 12 -14 14 q-6 -2 -14 -14 q-10 -22 -6 -52z" fill="${F}"/><path d="M160 26 q-20 0 -18 16 q2 12 20 14" fill="none" stroke="${F}" stroke-width="5"/><path d="M200 26 q20 0 18 16 q-2 12 -20 14" fill="none" stroke="${F}" stroke-width="5"/><rect x="175" y="86" width="10" height="16" fill="${F}"/><path d="M158 102 h44 l4 26 h-52z" fill="${F}"/>${rib}`;
-  else if(kind==='acl')body=`<path d="M172 4 h16 l3 10 h-22z" fill="${F}"/><path d="M166 14 h28 q10 40 -2 66 q-6 10 -12 12 q-6 -2 -12 -12 q-12 -26 -2 -66z" fill="${F}"/><path d="M166 30 q-30 -6 -30 22 q0 20 30 26" fill="none" stroke="${F}" stroke-width="5"/><path d="M194 30 q30 -6 30 22 q0 20 -30 26" fill="none" stroke="${F}" stroke-width="5"/><path d="M168 40 h24" stroke="${G[2]}" stroke-width="1.5" opacity=".6"/><path d="M168 56 h24" stroke="${G[2]}" stroke-width="1.5" opacity=".6"/><rect x="175" y="92" width="10" height="12" fill="${F}"/><path d="M156 104 h48 l6 24 h-60z" fill="${F}"/>`;
+  else if(kind==='acl'||kind==='acl2')body=`<path d="M172 4 h16 l3 10 h-22z" fill="${F}"/><path d="M166 14 h28 q10 40 -2 66 q-6 10 -12 12 q-6 -2 -12 -12 q-12 -26 -2 -66z" fill="${F}"/><path d="M166 30 q-30 -6 -30 22 q0 20 30 26" fill="none" stroke="${F}" stroke-width="5"/><path d="M194 30 q30 -6 30 22 q0 20 -30 26" fill="none" stroke="${F}" stroke-width="5"/><path d="M168 40 h24" stroke="${G[2]}" stroke-width="1.5" opacity=".6"/><path d="M168 56 h24" stroke="${G[2]}" stroke-width="1.5" opacity=".6"/><rect x="175" y="92" width="10" height="12" fill="${F}"/><path d="M156 104 h48 l6 24 h-60z" fill="${F}"/>`;
   else body=`<path d="M180 14 l40 14 v34 q0 36 -40 52 q-40 -16 -40 -52 v-34z" fill="${F}"/><path d="M180 26 l28 10 v24 q0 26 -28 38 q-28 -12 -28 -38 v-24z" fill="hsl(${ch},45%,35%)"/><path d="M168 66 l10 10 l18 -22" fill="none" stroke="${G[0]}" stroke-width="5" stroke-linecap="round"/>${rib}`;
   const conf=Array.from({length:28},()=>`<rect x="${ri(6,354)}" y="${ri(4,146)}" width="${ri(4,7)}" height="3" transform="rotate(${ri(0,180)} ${ri(0,360)} ${ri(0,150)})" fill="${pick(['#c95a6e','#ece8e0','#cfae55','#62b38a',`hsl(${ch},60%,55%)`])}" opacity=".85"/>`).join('');
   return `<svg class="scene" viewBox="0 0 360 150" preserveAspectRatio="xMidYMid meet" style="max-height:170px;height:160px;background:radial-gradient(circle at 50% 40%,color-mix(in srgb,var(--club) 45%,var(--sc1)),var(--sc1))" aria-hidden="true">${defs}<ellipse cx="180" cy="70" rx="110" ry="70" fill="url(#${id}g)"/>${conf}${body}${base}</svg>`;
@@ -1665,7 +1669,7 @@ function trophy(kind){
 let CELBAN='';
 function celebrate(kind,ban){
   const uid='c'+Math.floor(Math.random()*1e7),ch=ME()?hue(ME().name):350,CC=ME()?clubCol(ME()):[`hsl(${ch},60%,45%)`,`hsl(${(ch+45)%360},80%,60%)`],cc=CC[0],cc2=CC[1];
-  const gold=kind==='cup'||kind==='acl';
+  const gold=kind==='cup'||kind==='acl'||kind==='acl2';
   const T=kind==='league'?['俺たちの誇り','王者','共に掴んだ星','最高の景色をありがとう']:kind==='promo'?['共に上へ','ありがとう 次の舞台へ','この景色を忘れない']:kind==='acl'?['アジアの頂点','俺たちの誇り']:['この街に歓喜を','俺たちの誇り','最高の一日をありがとう'];
   let s='';
   // スタンドの人の波（腕を上げる）
@@ -1694,7 +1698,7 @@ function celebrate(kind,ban){
 function addTitle(kind,name){(S.titles=S.titles||[]).push({s:S.season,kind,name,y:NOW()});(S.myTitles=S.myTitles||[]).push({s:S.season,kind,name,club:ME().name,y:NOW()})}
 // 棚に飾る細かいトロフィー（種類ごとに形と金属の色が違う）
 const TMETAL={gold:['#fff6cf','#e2b23a','#8a6212','#f7dc85'],silver:['#ffffff','#cfd4da','#6f767e','#eef1f4'],bronze:['#ffe0c2','#c27a3e','#6b3a17','#e3a873'],plat:['#ffffff','#dfe9f3','#7f93a8','#f3f8fd']};
-function tkindInfo(k){return {league1:['silver','N1優勝'],league2:['gold','N2優勝'],league3:['bronze','N3優勝'],league:['silver','リーグ優勝'],cup:['gold','ニッポン杯'],lc:['plat','Nリーグカップ'],acl:['gold','アジア王者'],promo:['silver','昇格']}[k]||['silver',k]}
+function tkindInfo(k){return {league1:['silver','N1優勝'],league2:['gold','N2優勝'],league3:['bronze','N3優勝'],league:['silver','リーグ優勝'],cup:['gold','ニッポン杯'],lc:['plat','Nリーグカップ'],acl:['gold','アジア王者'],acl2:['silver','アジア2王者'],promo:['silver','昇格']}[k]||['silver',k]}
 function trophyMini(kind,h_=96){
   const [mt]=tkindInfo(kind),G=TMETAL[mt],id='tm'+Math.floor(Math.random()*1e7),F=`url(#${id})`,ch=ME()?hue(ME().name):0;
   const defs=`<defs><linearGradient id="${id}" x1="0" x2="1"><stop offset="0" stop-color="${G[2]}"/><stop offset=".22" stop-color="${G[0]}"/><stop offset=".45" stop-color="${G[1]}"/><stop offset=".7" stop-color="${G[3]}"/><stop offset="1" stop-color="${G[2]}"/></linearGradient><linearGradient id="${id}b" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#4a2f1a"/><stop offset="1" stop-color="#1f140b"/></linearGradient><linearGradient id="${id}s" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".55"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient></defs>`;
@@ -1702,7 +1706,7 @@ function trophyMini(kind,h_=96){
   const rib=`<path d="M30 30 q-6 10 -4 26 l4 -3 l3 4 q-1 -14 3 -24z" fill="hsl(${ch},60%,42%)" opacity=".95"/><path d="M70 30 q6 10 4 26 l-4 -3 l-3 4 q1 -14 -3 -24z" fill="hsl(${(ch+45)%360},65%,52%)" opacity=".95"/>`;
   let b='';
   if(kind==='promo')b=`<path d="M50 14 l26 9 v24 q0 26 -26 40 q-26 -14 -26 -40 v-24z" fill="${F}"/><path d="M50 22 l18 6 v18 q0 19 -18 29 q-18 -10 -18 -29 v-18z" fill="hsl(${ch},45%,32%)"/><path d="M41 50 l7 7 l12 -15" fill="none" stroke="${G[0]}" stroke-width="3.5" stroke-linecap="round"/><rect x="45" y="88" width="10" height="20" fill="${F}"/>`;
-  else if(kind==='acl')b=`<ellipse cx="50" cy="12" rx="9" ry="3" fill="${G[2]}"/><path d="M41 12 h18 q8 30 -2 52 q-4 8 -7 9 q-3 -1 -7 -9 q-10 -22 -2 -52z" fill="${F}"/><path d="M41 22 q-22 -4 -21 18 q1 16 21 20" fill="none" stroke="${F}" stroke-width="4"/><path d="M59 22 q22 -4 21 18 q-1 16 -21 20" fill="none" stroke="${F}" stroke-width="4"/><circle cx="50" cy="40" r="6" fill="none" stroke="${G[2]}" stroke-width="1"/><path d="M44 40 h12 M50 34 v12" stroke="${G[2]}" stroke-width=".8"/><rect x="46" y="73" width="8" height="18" fill="${F}"/><path d="M36 91 h28 l4 17 h-36z" fill="${F}"/>`;
+  else if(kind==='acl'||kind==='acl2')b=`<ellipse cx="50" cy="12" rx="9" ry="3" fill="${G[2]}"/><path d="M41 12 h18 q8 30 -2 52 q-4 8 -7 9 q-3 -1 -7 -9 q-10 -22 -2 -52z" fill="${F}"/><path d="M41 22 q-22 -4 -21 18 q1 16 21 20" fill="none" stroke="${F}" stroke-width="4"/><path d="M59 22 q22 -4 21 18 q-1 16 -21 20" fill="none" stroke="${F}" stroke-width="4"/><circle cx="50" cy="40" r="6" fill="none" stroke="${G[2]}" stroke-width="1"/><path d="M44 40 h12 M50 34 v12" stroke="${G[2]}" stroke-width=".8"/><rect x="46" y="73" width="8" height="18" fill="${F}"/><path d="M36 91 h28 l4 17 h-36z" fill="${F}"/>`;
   else if(kind==='cup')b=`<circle cx="50" cy="7" r="4" fill="${F}"/><path d="M43 10 h14 l2 6 h-18z" fill="${F}"/><path d="M33 16 h34 q1 30 -17 42 q-18 -12 -17 -42z" fill="${F}"/><path d="M33 22 q-14 3 -11 15 q3 9 14 9" fill="none" stroke="${F}" stroke-width="3.5"/><path d="M67 22 q14 3 11 15 q-3 9 -14 9" fill="none" stroke="${F}" stroke-width="3.5"/><path d="M38 28 h24" stroke="${G[2]}" stroke-width=".8" opacity=".7"/><rect x="46" y="58" width="8" height="24" fill="${F}"/><path d="M38 82 h24 l6 26 h-36z" fill="${F}"/>${rib}`;
   else if(kind==='lc')b=`<path d="M40 8 h20 l-2 5 h-16z" fill="${F}"/><path d="M36 13 h28 q4 26 -5 44 q-5 9 -9 10 q-4 -1 -9 -10 q-9 -18 -5 -44z" fill="${F}"/><path d="M36 20 q-15 0 -14 13 q1 9 15 10" fill="none" stroke="${F}" stroke-width="3.5"/><path d="M64 20 q15 0 14 13 q-1 9 -15 10" fill="none" stroke="${F}" stroke-width="3.5"/><path d="M42 30 q8 6 16 0" fill="none" stroke="${G[2]}" stroke-width=".9"/><rect x="46" y="67" width="8" height="16" fill="${F}"/><path d="M34 83 h32 l3 25 h-38z" fill="${F}"/>${rib}`;
   else b=`<path d="M28 14 h44 l-3 26 q-5 20 -19 24 q-14 -4 -19 -24z" fill="${F}"/><ellipse cx="50" cy="14" rx="22" ry="4" fill="${G[2]}"/><ellipse cx="50" cy="14" rx="19" ry="2.6" fill="${G[1]}"/><path d="M28 19 q-17 1 -14 16 q3 11 17 12" fill="none" stroke="${F}" stroke-width="4.5"/><path d="M72 19 q17 1 14 16 q-3 11 -17 12" fill="none" stroke="${F}" stroke-width="4.5"/><text x="50" y="38" text-anchor="middle" font-size="7" font-weight="700" fill="${G[2]}" opacity=".8" font-family="serif">${kind==='league3'?'N3':kind==='league2'?'N2':'N1'}</text><path d="M34 44 q16 8 32 0" fill="none" stroke="${G[2]}" stroke-width=".8" opacity=".6"/><rect x="44" y="64" width="12" height="14" fill="${F}"/><path d="M36 78 h28 l5 30 h-38z" fill="${F}"/>${rib}`;
@@ -1712,7 +1716,7 @@ function trophyMini(kind,h_=96){
 function trophyShelf(list,emptyTxt){
   if(!list.length)return `<p class="sub">${emptyTxt}</p>`;
   const g={};list.forEach(t=>{const k=t.kind+'|'+t.name;(g[k]=g[k]||{kind:t.kind,name:t.name,ys:[]}).ys.push(t.y||t.s)});
-  const ORD=['acl','league1','league','cup','lc','league2','league3','promo'];
+  const ORD=['acl','acl2','league1','league','cup','lc','league2','league3','promo'];
   const items=Object.values(g).sort((a,b)=>ORD.indexOf(a.kind)-ORD.indexOf(b.kind));
   const rows=[];for(let i=0;i<items.length;i+=3)rows.push(items.slice(i,i+3));
   // 木目の外枠・奥の板・上からのスポットライト・ガラスの映り込みで、本物の飾り棚っぽく
@@ -2357,9 +2361,9 @@ function renderRes(){
   const lc=S.lc,lcHTML=lc?`<div class="card"><h2>Nリーグカップ</h2><p class="sub">N1〜N3の全60クラブ。1〜3回戦は一発勝負（下のカテゴリーのクラブのホーム）、プレーオフ・準々決勝・準決勝はホーム＆アウェイの2試合合計、決勝は国立で一発勝負。アジアの大会に出る3クラブは準々決勝から登場。優勝賞金 ${yen(LC_PRIZE[7])}。${lc.seeds&&lc.seeds.includes(S.my)&&lc.rd<4?'<br><b>あなたのクラブはシードで準々決勝から登場します。</b>':''}</p>
     ${lc.log.map(x=>{const hm=x.h===S.my,o=hm?x.a:x.h;return `<div class="kv"><span>${LCN[x.rd]}${x.t==='l1'?' 第1戦':x.t==='l2'?' 第2戦':''}　${crest(C(o),16)} ${nm(o)}</span><b>${hm?x.hg:x.ag}-${hm?x.ag:x.hg}${x.pk?' PK':''}</b></div>`}).join('')||'<p class="sub">まだ試合はありません</p>'}
     <p style="margin:8px 0 0">${lc.champ!=null?`優勝：<b>${nm(lc.champ)}</b>`:lc.out!=null?`${LCN[lc.out]}で敗退`:`<b>${lc.seeds&&lc.seeds.includes(S.my)&&lc.rd<4?'シード（準々決勝から）':'勝ち残り中'}</b>（${LCN[lc.rd]}）`}</p></div>`:'';
-  const A=S.acl,aclHTML=A?`<div class="card"><h2>アジアチャンピオンズカップ</h2><p class="sub">リーグステージ6試合で上位8チームに入るとノックアウトへ。決勝は西地区の王者と。優勝賞金 ${yen(ACL_PRIZE[4])}。</p>
-    ${A.log.map(x=>{const hm=x.h===S.my,o=hm?x.a:x.h;return `<div class="kv"><span>${x.k!=null?ACLN[x.k]:'リーグ'}　${crest(C(o),16)} ${esc(C(o).name)}</span><b>${hm?x.hg:x.ag}-${hm?x.ag:x.hg}${x.pk?' PK':''}</b></div>`}).join('')||'<p class="sub">まだ試合はありません</p>'}
-    <p style="margin:8px 0 0">${A.champ?'<b>アジア王者！</b>':A.out!=null?(A.out==='L'?'リーグステージで敗退':`${ACLN[A.out]}で敗退`):A.ko!=null?`<b>勝ち残り中</b>（${ACLN[A.ko]}）`:`リーグステージ ${A.w}勝${A.d}分${A.l}敗・勝点${A.pts}`}</p></div>`:'';
+  const A=S.acl,aclHTML=A?`<div class="card"><h2>${ACLNM(A)}</h2><p class="sub">${aclT(A)===2?'アジアの2番目の大会。4チームのグループでホーム＆アウェイの6試合、上位2チームがノックアウトへ。優勝すると来季はエリートに出場できます。':'アジアの最高峰。リーグステージ6試合で上位8チームに入るとノックアウトへ。'}決勝は西地区の王者と。優勝賞金 ${yen(aclPrize(A,4))}。</p>
+    ${A.log.map(x=>{const hm=x.h===S.my,o=hm?x.a:x.h;return `<div class="kv"><span>${x.k!=null?ACLN[x.k]:aclT(A)===2?'グループ':'リーグ'}　${crest(C(o),16)} ${esc(C(o).name)}</span><b>${hm?x.hg:x.ag}-${hm?x.ag:x.hg}${x.pk?' PK':''}</b></div>`}).join('')||'<p class="sub">まだ試合はありません</p>'}
+    <p style="margin:8px 0 0">${A.champ?`<b>${aclT(A)===2?'アジア2王者！':'アジア王者！'}</b>`:A.out!=null?(A.out==='L'?(aclT(A)===2?'グループステージで敗退':'リーグステージで敗退'):`${ACLN[A.out]}で敗退`):A.ko!=null?`<b>勝ち残り中</b>（${ACLN[A.ko]}）`:`${aclT(A)===2?'グループステージ':'リーグステージ'} ${A.w}勝${A.d}分${A.l}敗・勝点${A.pts}`}</p></div>`:'';
   $('main').innerHTML=`${aclHTML}${cupHTML}${lcHTML}<div class="card"><h2>${S.season}年目の日程と結果</h2><table><thead><tr><th>節</th><th>相手・得点者</th><th></th><th>結果</th></tr></thead><tbody>${rows.join('')}</tbody></table></div>`;
 }
 // --- 順位 ---
