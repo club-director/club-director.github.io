@@ -2225,7 +2225,7 @@ function shareBtn(text,sc,lab){const L=String(text).split('\n').map(s=>s.trim())
 function svgImg(svg,w,h){return new Promise(res=>{const cs=getComputedStyle(document.documentElement);let s=svg.replace(/var\((--[\w-]+)\)/g,(m,v)=>cs.getPropertyValue(v).trim()||'#333');s=s.replace(/<svg /,`<svg xmlns="http://www.w3.org/2000/svg" ${/<svg[^>]*\swidth=/.test(s)?'':`width="${w}" height="${h}" `}`);const im=new Image();im.onload=()=>res(im);im.onerror=()=>res(null);im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(s)})}
 function shareURL(){return typeof GAME_URL!=='undefined'?GAME_URL:'https://club-director.github.io/'}
 function wrapLines(ctx,t,maxW){const out=[];let line='';for(const ch of [...t]){if(ctx.measureText(line+ch).width>maxW&&line){out.push(line);line=ch}else line+=ch}if(line)out.push(line);return out}
-function makeCard(title,sub,sc){if(sc&&sc.rec)return makeRecordCard(sc.rec);if(sc)return makeSceneCard(title,sub,sc);return new Promise(res=>{const W=1200,H=675,cv=document.createElement('canvas');cv.width=W;cv.height=H;const x=cv.getContext('2d'),me=ME(),hh=hue(me.name);
+function makeCard(title,sub,sc){if(sc&&sc.car)return makeCareerCard(sc.car);if(sc&&sc.rec)return makeRecordCard(sc.rec);if(sc)return makeSceneCard(title,sub,sc);return new Promise(res=>{const W=1200,H=675,cv=document.createElement('canvas');cv.width=W;cv.height=H;const x=cv.getContext('2d'),me=ME(),hh=hue(me.name);
   const g=x.createLinearGradient(0,0,W,H);g.addColorStop(0,`hsl(${hh},45%,22%)`);g.addColorStop(1,'#0d0e11');x.fillStyle=g;x.fillRect(0,0,W,H);
   x.globalAlpha=.08;x.fillStyle='#fff';for(let i=-H;i<W;i+=46){x.beginPath();x.moveTo(i,H);x.lineTo(i+H,0);x.lineTo(i+H+18,0);x.lineTo(i+18,H);x.fill()}x.globalAlpha=1;
   x.fillStyle=clubCol(me)[0];x.fillRect(0,0,W,10);
@@ -2266,6 +2266,30 @@ async function makeRecordCard(r){const W=1200,H=675,cv=document.createElement('c
   const ci=await svgImg(crest(me,60),60,60);if(ci)x.drawImage(ci,60,H-84,46,46);
   x.font=`600 26px ${G}`;x.fillStyle='rgba(255,255,255,.8)';x.fillText(me.name,118,H-52);x.fillStyle='rgba(255,255,255,.5)';x.textAlign='right';x.font=`24px ${G}`;x.fillText('クラブディレクター物語　'+shareURL().replace(/^https?:\/\//,'').replace(/\/$/,''),W-56,H-52);x.textAlign='left';
   x.fillStyle='#d9b45a';x.fillRect(0,0,W,6);
+  return await new Promise(res=>cv.toBlob(b=>res(b),'image/png'))}
+// 退任・歩みのシェア画像：在任中の順位の推移グラフ、昇格・降格、タイトル
+async function makeCareerCard(c){const W=1200,H=675,cv=document.createElement('canvas');cv.width=W;cv.height=H;const x=cv.getContext('2d'),me=C(c.cid)||ME(),[c1,c2]=clubCol(me);
+  const F='"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif',G='"Hiragino Sans","Noto Sans JP",system-ui,sans-serif';
+  const bg=x.createLinearGradient(0,0,W,H);bg.addColorStop(0,'#0b0c10');bg.addColorStop(1,dk(c1)||'#151a22');x.fillStyle=bg;x.fillRect(0,0,W,H);
+  x.fillStyle=c1;x.fillRect(0,0,W,6);
+  const ci=await svgImg(crest(me,60),60,60);if(ci)x.drawImage(ci,56,44,64,74);
+  x.fillStyle='#d9b45a';x.font=`700 20px ${G}`;x.fillText(c.t.includes('退任')?'F A R E W E L L':'M Y   C A R E E R',138,66);
+  x.fillStyle='#fff';x.font=`800 46px ${F}`;x.fillText(c.t,136,114);
+  const ys=c.rows.map(r=>r.y);x.fillStyle='rgba(255,255,255,.75)';x.font=`500 24px ${G}`;x.fillText(`${c.club}　在任${c.seasons}シーズン${ys.length?`（${ys[0]}〜${ys[ys.length-1]}）`:''}`,138,152);
+  // 数字のタイル
+  const tiles=[['最高成績',c.best],['昇格／降格',`${c.ups}回／${c.downs}回`],['タイトル',`${c.titles.length}個`]];
+  tiles.forEach(([k,v],i)=>{const tx=56,ty=196+i*104;x.fillStyle='rgba(255,255,255,.07)';x.beginPath();x.roundRect?x.roundRect(tx,ty,300,88,14):x.rect(tx,ty,300,88);x.fill();x.fillStyle='rgba(255,255,255,.6)';x.font=`500 20px ${G}`;x.fillText(k,tx+20,ty+32);x.fillStyle=i===2&&c.titles.length?'#e8c56a':'#fff';x.font=`800 32px ${G}`;x.fillText(v,tx+20,ty+72)});
+  // 順位の推移（上ほど良い。N1・N2・N3の帯）
+  const gx=400,gy=196,gw=744,gh=296,R=c.rows.filter(r=>r.d>=1&&r.d<=3);const dmin=Math.min(...R.map(r=>r.d),3),dmax=Math.max(...R.map(r=>r.d),1),D0=Math.min(dmin,dmax),D1=Math.max(dmin,dmax),nd=D1-D0+1,bh=gh/nd;
+  for(let d=D0;d<=D1;d++){const by=gy+(d-D0)*bh;x.fillStyle=(d-D0)%2?'rgba(255,255,255,.04)':'rgba(255,255,255,.08)';x.fillRect(gx,by,gw,bh);x.fillStyle='rgba(255,255,255,.45)';x.font=`700 18px ${G}`;x.fillText(DIVN[d],gx+10,by+24)}
+  const px=i=>gx+90+(R.length>1?i*(gw-130)/(R.length-1):(gw-130)/2),py=r=>gy+(r.d-D0)*bh+6+(r.r-1)/19*(bh-12);
+  if(R.length){x.strokeStyle=c2&&c2!=='#ffffff'&&c2!=='#111111'?c2:'#e8c56a';x.lineWidth=4;x.beginPath();R.forEach((r,i)=>i?x.lineTo(px(i),py(r)):x.moveTo(px(i),py(r)));x.stroke();
+    R.forEach((r,i)=>{const X=px(i),Y=py(r);x.fillStyle=r.r===1?'#e8c56a':r.m<0?'#5cc48a':r.m>0?'#e06464':'#fff';x.beginPath();x.arc(X,Y,r.r===1?11:8,0,Math.PI*2);x.fill();
+      x.fillStyle='rgba(255,255,255,.85)';x.font=`700 16px ${G}`;x.textAlign='center';x.fillText(`${r.r}位`,X,Y-16);x.fillStyle='rgba(255,255,255,.5)';x.font=`500 15px ${G}`;if(R.length<=12||i%2===0)x.fillText(String(r.y).slice(2)+'年',X,gy+gh+22);
+      if(r.m<0){x.fillStyle='#5cc48a';x.font=`800 18px ${G}`;x.fillText('▲昇格',X,Y+28)}if(r.m>0){x.fillStyle='#e06464';x.font=`800 18px ${G}`;x.fillText('▼降格',X,Y+28)}x.textAlign='left'})}
+  // タイトル
+  if(c.titles.length){x.font=`700 20px ${G}`;let tx=56,ty=548;c.titles.slice(0,5).forEach(t=>{const s='🏆 '+t,w=x.measureText(s).width+28;if(tx+w>W-56)return;x.fillStyle='rgba(232,197,106,.15)';x.beginPath();x.roundRect?x.roundRect(tx,ty,w,38,19):x.rect(tx,ty,w,38);x.fill();x.fillStyle='#e8c56a';x.fillText(s,tx+14,ty+26);tx+=w+10})}
+  x.fillStyle='rgba(255,255,255,.5)';x.textAlign='right';x.font=`22px ${G}`;x.fillText('クラブディレクター物語　'+shareURL().replace(/^https?:\/\//,'').replace(/\/$/,''),W-56,H-34);x.textAlign='left';
   return await new Promise(res=>cv.toBlob(b=>res(b),'image/png'))}
 async function makeSceneCard(title,sub,sc){const cel=sc.cel,W=1200,H=cel?800:675,cv=document.createElement('canvas');cv.width=W;cv.height=H;const x=cv.getContext('2d'),me=ME(),hh=hue(me.name);
   x.fillStyle='#0d0e11';x.fillRect(0,0,W,H);
@@ -2426,7 +2450,7 @@ function careerReport(){const me=ME(),H=(S.history||[]).slice().reverse(),mid=S.
    ${mgrs.length?`<div class="sub" style="margin:10px 0 2px">一緒に戦った監督</div><div>${mgrs.map(m=>`<span class="tag">${esc(m)}</span>`).join(' ')}</div>`:''}
    ${lg.length?`<div class="sub" style="margin:10px 0 2px">リーグ表彰を受けた選手</div>${lg.map(t=>`<div style="font-size:13px">🏅 ${esc(t)}</div>`).join('')}`:''}
    ${hof.length?`<div class="sub" style="margin:10px 0 2px">クラブの殿堂入り</div>${hof.map(x=>`<div style="font-size:13px"><b>${esc(x.name)}</b> <span class="sub">${esc(x.why)}</span></div>`).join('')}`:''}
-   ${shareBtn(share)}</div>`}
+   ${shareBtn(share,{car:{t:S.over?'強化ディレクター退任':'強化ディレクターの歩み',club:me.name,cid:me.id,seasons,best:best?`${DIVN[best.div]} ${best.rank}位`:'—',ups,downs,titles:titles.map(t=>`${t.name}${t.y?' '+t.y:''}`),rows:rows.map(r=>({y:r.y,d:r.div,r:r.rank,m:r.move||0,t:r.titles?1:0,p:r.partial?1:0}))}},'写真でシェア')}</div>`}
 function reset(){try{localStorage.removeItem(KEY)}catch(e){}makeWorld();tab='home';render()}
 
 // --- 試合 ---
@@ -2914,7 +2938,7 @@ checkClinch=wrapWhy(checkClinch,'優勝・昇格などが決まった');applySea
 sellPlayer=wrapWhy(sellPlayer,(p)=>p&&p.home?`ユース出身の${p.name}を放出`:p&&p.local?`地元出身の${p.name}を放出`:'選手の放出');fireMgr=wrapWhy(fireMgr,'監督の解任');hire=wrapWhy(hire,(k)=>k==='mgr'?'新監督の人選へのSNSの反応':'SDの指名');
 makePledge=wrapWhy(makePledge,'開幕前の目標発表');chooseVision=wrapWhy(chooseVision,'クラブの方針を変更');logSD=wrapWhy(logSD,(t,j)=>j&&j.ok===false?'方針と違う補強・放出に不満':j&&j.ok===true?'方針どおりの補強・放出':'SDの補強・放出');
 // ---- 新しい版が出ていたら自動で読み込み直す（ホーム画面のアプリは古い版が残りやすいため）----
-const APP_VER='1797256739';
+const APP_VER='1797257905';
 function checkUpdate(auto){try{if(!/github\.io$/.test(location.hostname)||typeof fetch!=='function')return;fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=/APP_VER ?= ?'(\w+)'/.exec(t);if(!m||m[1]===APP_VER)return;try{save()}catch(e){}
   if(auto){let done=null;try{done=sessionStorage.getItem('upd')}catch(e){}if(done!==m[1]){try{sessionStorage.setItem('upd',m[1])}catch(e){}location.replace(location.pathname+'?v='+m[1]);return}}
   const d=document.createElement('div');d.style.cssText='position:fixed;left:12px;right:12px;top:calc(10px + env(safe-area-inset-top));z-index:60;background:var(--acc);color:#fff;border-radius:14px;padding:12px 14px;font-weight:700;display:flex;justify-content:space-between;align-items:center;gap:10px;box-shadow:0 8px 24px rgba(0,0,0,.4)';d.innerHTML='新しいバージョンがあります<button class="btn sm" style="background:#fff;color:#222;border:0">更新する</button>';d.querySelector('button').onclick=()=>location.replace(location.pathname+'?v='+m[1]);document.body.appendChild(d)}).catch(()=>{})}catch(e){}}
