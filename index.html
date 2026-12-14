@@ -265,7 +265,7 @@ const IND=[['銀行',p=>pick([`${p}みらい銀行`,`${p}ひまわり信用金�
 const SN='佐藤 鈴木 高橋 田中 伊藤 渡辺 山本 中村 小林 加藤 吉田 山田 佐々木 山口 松本 井上 木村 清水 森 池田 橋本 阿部 石川 前田 藤田 岡田 長谷川 村上 近藤 坂本 遠藤 青木 西村 福田 太田 三浦 原田 小川 中島 岩崎 宮崎 酒井 工藤 横山 宮本 内田 高木 安藤 島田 谷口 大野 丸山 今井 河野 藤井 武田 上田 杉山 千葉 村田 増田 小島 小松 久保 松井 菊地 野口 新井 桜井 樋口 関 堀 菅原 平野 大塚 浅野 熊谷 荒木 片山 永井 早川 北村 植田 古川 吉川 柴田'.split(' ');
 const GN='健太 翔 大輔 誠 浩二 隆 拓也 直樹 亮 修 剛 学 達也 和也 淳 康弘 雅人 哲也 聡 透 啓介 光 慎吾 秀樹 蓮 陸 湊 悠真 颯 大翔 海斗 優斗'.split(' ');
 const FF='カルロス マルコ ミハエル ルイス ペドロ ステファン アンドレ トーマス ミゲル ヨハン レオ ダニエル'.split(' ');
-const FL='ロドリゲス シウバ ミュラー ペトロヴィッチ フェルナンデス ガルシア ヤンセン コスタ ロペス ハンセン オリヴェイラ'.split(' ');
+const FL='ロドリゲス シウバ シュミット ペトロヴィッチ フェルナンデス ガルシア ヤンセン コスタ ロペス ハンセン オリヴェイラ'.split(' ');
 const KEY='club-director-v3';
 
 // ============ 便利関数 ============
@@ -610,7 +610,7 @@ const ovS=p=>p.hid?`${p.est}?`:Math.round(p.ovr);
 const estTxt=p=>p.hid?`推定${p.est-p.rng}〜${p.est+p.rng}`:`総合${Math.round(p.ovr)}`;
 // ---- 代表招集：国ごとのレベルに合わせて呼ばれる（日本は総合90以上で約3割）----
 const NATS={ブラジル:88,アルゼンチン:87,スペイン:86,ポルトガル:85,ドイツ:85,オランダ:84,ウルグアイ:82,コロンビア:80,セルビア:78,デンマーク:80,ノルウェー:77,スイス:79,タイ:62,ベトナム:60,ペルー:71,パラグアイ:72,エクアドル:73,ベネズエラ:68,ボリビア:63,チリ:74,モンテネグロ:70,ボスニア:72,オーストリア:76,フィンランド:70,アイスランド:69,カーボベルデ:66,韓国:80,オーストラリア:76,ナイジェリア:78,ガーナ:77,セネガル:79,カメルーン:76};
-const SURN={ロドリゲス:['アルゼンチン','スペイン','ウルグアイ','ペルー','ベネズエラ','ボリビア'],シウバ:['ブラジル','ポルトガル','カーボベルデ'],ミュラー:['ドイツ','スイス','オーストリア'],ペトロヴィッチ:['セルビア','モンテネグロ','ボスニア'],フェルナンデス:['スペイン','ポルトガル','アルゼンチン','チリ','パラグアイ'],ガルシア:['スペイン','コロンビア','エクアドル','ペルー'],ヤンセン:['オランダ','デンマーク'],コスタ:['ブラジル','ポルトガル','カーボベルデ'],ロペス:['スペイン','コロンビア','ウルグアイ','パラグアイ','ベネズエラ'],ハンセン:['デンマーク','ノルウェー','アイスランド','フィンランド'],オリヴェイラ:['ブラジル','ポルトガル','カーボベルデ']};
+const SURN={ロドリゲス:['アルゼンチン','スペイン','ウルグアイ','ペルー','ベネズエラ','ボリビア'],シウバ:['ブラジル','ポルトガル','カーボベルデ'],ミュラー:['ドイツ','スイス','オーストリア'],シュミット:['ドイツ','スイス','オーストリア'],ペトロヴィッチ:['セルビア','モンテネグロ','ボスニア'],フェルナンデス:['スペイン','ポルトガル','アルゼンチン','チリ','パラグアイ'],ガルシア:['スペイン','コロンビア','エクアドル','ペルー'],ヤンセン:['オランダ','デンマーク'],コスタ:['ブラジル','ポルトガル','カーボベルデ'],ロペス:['スペイン','コロンビア','ウルグアイ','パラグアイ','ベネズエラ'],ハンセン:['デンマーク','ノルウェー','アイスランド','フィンランド'],オリヴェイラ:['ブラジル','ポルトガル','カーボベルデ']};
 function natOf(p){if(p.nat==='JP')return '日本';if(p.nat==='P')return p.pfrom||'タイ';if(!p.country){const sn=(p.name.split('・')[1]||'').trim(),L=SURN[sn]||['ブラジル','アルゼンチン','スペイン','ペルー','パラグアイ'],t=p.ovr+rnd(-3,9);p.country=L.slice().sort((a,b)=>Math.abs(NATS[a]-t)-Math.abs(NATS[b]-t))[Math.random()<0.7?0:Math.min(1,L.length-1)]}return p.country}
 function callChance(p){if(p.inj||p.loan)return 0;const n=natOf(p),o=p.ovr;if(n==='日本')return o>=90?0.3:o>=86?0.08:0;const L=NATS[n]||80;return o>=L?0.3:o>=L-6?0.08:0}
 const INTL_AT=[10,21,31];
@@ -2549,7 +2549,27 @@ function careerOf(p){
     p.car=rows.reverse()}
   return (p.hist||[]).concat(p.car);
 }
+// 外国人監督：母国（など）のクラブで、能力に合った格のクラブを率いてきた経歴にする
+function mgrCareerF(p){const q=clamp((avgOf(p,MGR_ATTR)-30)/50,0,1),lvl=q>0.72?1:q>0.45?2:3;
+  if(!p.country){const t={name:p.name,ovr:50+q*30};p.country=natOf(t)}
+  const home=p.country,ctryOf=()=>FCL[home]&&Math.random()<0.75?home:pick((FREG[REG_OF[home]||'南米'])||['ブラジル']);
+  const yrs=clamp(p.age-ri(36,42),q>0.55?4:1,16),start=NOW()-yrs,rows=[],used=new Set();let d=clamp(lvl+(yrs>=6?1:0),1,3),club=null,ctry=null,stay=0;
+  const pickClub=dv=>{for(let k=0;k<6;k++){const c=ctryOf(),ts=FCL[c]||FCL['ブラジル'];for(const t of [dv-1,dv-2,dv,2,1,0])if(t>=0&&t<3&&ts[t]&&ts[t].length){const L=ts[t].filter(x=>!used.has(x));if(L.length){const n=pick(L);used.add(n);return [n,c,t]}}}return ['—',home,2]};
+  const lg=(c,t)=>`${c}${t===2?'2部':'1部'}`;let tier=2;
+  if(yrs<p.age-38){const [n,c]=pickClub(3);rows.push({y:`〜${start-1}`,club:`${n}（${c}）`,role:pick(['ヘッドコーチ','ユース監督','コーチ']),res:'—'})}
+  for(let y=start;y<NOW();y++){
+    if(!club){if(rows.length&&Math.random()<0.15){rows.push({y:String(y),club:'—',role:'浪人',res:'—'});continue}[club,ctry,tier]=pickClub(d);stay=0}
+    const mu=9.5-(d-lvl)*5-(q-0.5)*8,rk=clamp(Math.round(mu+rnd(-4,4)),1,18);stay++;
+    const name=`${club}（${ctry}）`;
+    if(rk>=14&&Math.random()<0.45){rows.push({y:String(y),club:name,role:'監督',res:`${lg(ctry,tier)}・途中解任`});club=null;d=clamp(d+(Math.random()<0.5?1:0),lvl,3);continue}
+    const up=tier===2&&rk<=2;
+    rows.push({y:String(y),club:name,role:'監督',res:`${lg(ctry,tier)} ${rk}位${rk===1?'・優勝':''}${up?'・昇格':''}`});
+    if(up){d=2;tier=1}
+    if(stay>=ri(2,5)||(rk<=4&&d>lvl&&Math.random()<0.5)){club=null;if(rk<=4)d=clamp(d-1,lvl,3)}
+  }
+  p.car=rows.reverse().filter((r,i)=>i<12)}
 function mgrCareer(p){
+  if(!p.car&&isF(p)&&!p.interim)mgrCareerF(p);
   if(!p.car){
     // 能力からキャリアを逆算：能力が高いほど上のカテゴリーで良い成績。昇格すれば同じクラブで上へ、成績不振なら解任
     const q=clamp((avgOf(p,MGR_ATTR)-30)/50,0,1),lvl=q>0.72?1:q>0.45?2:3,yrs=clamp(p.age-ri(38,44),0,16),start=NOW()-yrs,rows=[],used=new Set([S.my]);
@@ -2608,6 +2628,7 @@ function renderSquad(){
   $('main').querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>playerModal(P(+b.dataset.p)));
 }
 // --- スタッフ ---
+function attrM(n,v){return `<div class="attr"><span>${n}</span><div class="bar"><i style="width:${v}%;background:var(--sub);opacity:.6"></i></div><b style="color:var(--sub)">${v}?</b></div>`}
 function attr(n,v){return `<div class="attr"><span>${n}</span><div class="bar"><i style="width:${v}%;background:${v>=75?'var(--ok)':v>=50?'var(--ink)':'var(--sub)'}"></i></div><b>${v}</b></div>`}
 // SDとクラブの方針の相性
 // 監督と方針の相性を、何がどれだけ変わるかの数字で
@@ -2632,7 +2653,7 @@ function sdFitHTML(p){sdSpec(p);const vf=sdVisionFit(p);
 function personHTML(p,kind){
   const A=kind==='mgr'?MGR_ATTR:SD_ATTR,fit=kind==='mgr'&&p.style===ME().phil,att=kind==='mgr'&&((has('攻撃')&&ATTACK.includes(p.style))||(has('堅守')&&DEFS.includes(p.style))),anti=kind==='mgr'&&((has('攻撃')&&DEFS.includes(p.style))||(has('堅守')&&ATTACK.includes(p.style))||(has('色')&&!fit));
   return `<div class="person"><div class="face" style="background:${col(p.name)}">${esc(p.name[0])}</div><div style="flex:1">
-  <b>${esc(p.name)}</b> <span class="sub">${p.age}歳</span>${p.fresh&&p!==S[kind]?' <span class="tag a">NEW</span>':''}<div><span class="tag">${p.type}</span>${p.style?`<span class="tag ${fit?'g':''}">${p.style}${fit?'・クラブの色に合う':''}</span>`:''}${p.fm?`<span class="tag">${p.fm}</span>`:''}${att?'<span class="tag a">方針に合う</span>':''}${anti?'<span class="tag r">方針と合わない</span>':''}</div>${kind==='sd'?sdFitHTML(p):''}${kind==='mgr'?mgrFitHTML(p):''}${kind==='mgr'&&S.prevTac&&!p.interim&&p!==S.mgr?carryHTML(p):''}${A.map(([k,n])=>attr(n,p[k])).join('')}
+  <b>${esc(p.name)}</b> <span class="sub">${p.age}歳</span>${p.fresh&&p!==S[kind]?' <span class="tag a">NEW</span>':''}<div><span class="tag">${p.type}</span>${p.style?`<span class="tag ${fit?'g':''}">${p.style}${fit?'・クラブの色に合う':''}</span>`:''}${p.fm?`<span class="tag">${p.fm}</span>`:''}${att?'<span class="tag a">方針に合う</span>':''}${anti?'<span class="tag r">方針と合わない</span>':''}</div>${kind==='sd'?sdFitHTML(p):''}${kind==='mgr'?mgrFitHTML(p):''}${kind==='mgr'&&S.prevTac&&!p.interim&&p!==S.mgr?carryHTML(p):''}${(()=>{const cand=p!==S[kind]&&!p.interim&&!p.talked&&!p.hist;if(cand&&!p.mk){const sc=S.sd?S.sd.scout/100:0.4,w=(isF(p)?9:6)*(1.25-sc*0.6);p.mk={};A.forEach(([k])=>p.mk[k]=clamp(Math.round(p[k]+rnd(-w,w)),10,99))}return A.map(([k,n])=>cand?attrM(n,p.mk[k]):attr(n,p[k])).join('')+(cand?'<div class="sub" style="font-size:11.5px">能力は評判からの推定（「事前に話す」と本当の数字が分かる）</div>':'')})()}
   <div class="sub">年俸 ${yen(p.sal)}　契約あと${p.years}年</div></div></div>${kind==='mgr'?careerTable(mgrCareer(p),1):''}`;
 }
 function willJoin(p){return joinChance(p)>=0.9?0:1}
@@ -2884,7 +2905,7 @@ checkClinch=wrapWhy(checkClinch,'優勝・昇格などが決まった');applySea
 sellPlayer=wrapWhy(sellPlayer,(p)=>p&&p.home?`ユース出身の${p.name}を放出`:p&&p.local?`地元出身の${p.name}を放出`:'選手の放出');fireMgr=wrapWhy(fireMgr,'監督の解任');hire=wrapWhy(hire,(k)=>k==='mgr'?'新監督の人選へのSNSの反応':'SDの指名');
 makePledge=wrapWhy(makePledge,'開幕前の目標発表');chooseVision=wrapWhy(chooseVision,'クラブの方針を変更');logSD=wrapWhy(logSD,(t,j)=>j&&j.ok===false?'方針と違う補強・放出に不満':j&&j.ok===true?'方針どおりの補強・放出':'SDの補強・放出');
 // ---- 新しい版が出ていたら自動で読み込み直す（ホーム画面のアプリは古い版が残りやすいため）----
-const APP_VER='1797255717';
+const APP_VER='1797256066';
 function checkUpdate(auto){try{if(!/github\.io$/.test(location.hostname)||typeof fetch!=='function')return;fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=/APP_VER ?= ?'(\w+)'/.exec(t);if(!m||m[1]===APP_VER)return;try{save()}catch(e){}
   if(auto){let done=null;try{done=sessionStorage.getItem('upd')}catch(e){}if(done!==m[1]){try{sessionStorage.setItem('upd',m[1])}catch(e){}location.replace(location.pathname+'?v='+m[1]);return}}
   const d=document.createElement('div');d.style.cssText='position:fixed;left:12px;right:12px;top:calc(10px + env(safe-area-inset-top));z-index:60;background:var(--acc);color:#fff;border-radius:14px;padding:12px 14px;font-weight:700;display:flex;justify-content:space-between;align-items:center;gap:10px;box-shadow:0 8px 24px rgba(0,0,0,.4)';d.innerHTML='新しいバージョンがあります<button class="btn sm" style="background:#fff;color:#222;border:0">更新する</button>';d.querySelector('button').onclick=()=>location.replace(location.pathname+'?v='+m[1]);document.body.appendChild(d)}).catch(()=>{})}catch(e){}}
@@ -2897,6 +2918,7 @@ else{if(S.squad)S.squad.forEach(p=>{if(p.home&&p.name.includes('・')){p.name=pi
  if(!S.opNetV){S.opNetV=1;if(S.lastFin&&S.debt>0){const n=opNet(S.lastFin);if(n>=0){S.debt=0;S.lastNet=n}else S.lastNet=n}}
  if(S.my!=null&&S.pending){S.pending=S.pending.filter(e=>!(MGR_EV.includes(e.type)&&e.type!=='interim_keep'&&(!S.mgr||S.mgr.interim||!e.mname||S.mgr.name!==e.mname)))}
  if(S.my!=null){(S.squad||[]).forEach(p=>{if(p.local&&p.nat!=='JP')p.local=false})}
+ if(S.my!=null&&!S.mgrFV){S.mgrFV=1;((S.cand&&S.cand.mgr)||[]).forEach(m=>{if(isF(m))delete m.car})}
  if(S.my!=null&&!S.ngV){S.ngV=1;(S.squad||[]).forEach(p=>{p.ng=false})}
  if(S.my!=null&&!S.fclV){S.fclV=1;const old=new Set(ABROAD.concat(ABROAD_EU));(S.squad||[]).forEach(p=>{if(!isF(p)||p.ovr>=66)return;if(p.from&&old.has(p.from))p.from=levelClub(p);if(p.car&&p.car.some(r=>old.has(String(r.club).replace('（期限付き）',''))))delete p.car})}
  if(S.my!=null&&!S.carV3){S.carV3=1;(S.squad||[]).forEach(p=>{delete p.car})}
