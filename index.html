@@ -983,7 +983,7 @@ function makePreBan(){
   if(lastSame&&lastSame.r===S.round+1)return;
   const P=PREBAN[ctx];S.pb={r:S.round+1,ctx,kind:P.kind,text:pick(P.l().concat(XB[ctx]||[])),real:!!P.real};
   if(ctx==='目標未達'){S.flags.gb=S.round;S.support=clamp(S.support-2,0,100);news(`ゴール裏に「${S.pb.text}」の横断幕。公約「${(S.pledge||S.target).txt}」に対して今${rk}位`);
-    queuePop(`${scene('stand',{ban:S.pb.text})}<div class="in"><div class="sub">第${S.round+1}節・試合前のゴール裏</div><h2 style="color:var(--bad)">公約との差に、ゴール裏が声を上げた</h2><p>開幕前の記者会見でサポーターに約束した公約は「<b>${esc((S.pledge||S.target).txt)}</b>」。今は<b>${rk}位</b>${gap>0?`で、公約より${gap}つ下`:''}。残り${ROUNDS-S.round}試合。</p><p class="sub">ここから巻き返せば声はおさまる。夏の移籍期間での補強や、監督の見直しも考えどき。</p></div>`)}
+    queuePop(`${scene('stand',{ban:S.pb.text})}<div class="in"><div class="sub">第${S.round+1}節・試合前のゴール裏</div><h2 style="color:var(--bad)">公約との差に、ゴール裏が声を上げた</h2><p>開幕前の記者会見でサポーターに約束した公約は「<b>${esc((S.pledge||S.target).txt)}</b>」。今は<b>${rk}位</b>${gap>0?`で、公約より${gap}つ下`:''}。残り${ROUNDS-S.round}試合。</p><p class="sub">ここから巻き返せば声はおさまる。夏の移籍期間での補強や、監督の見直しも考えどき。</p>${shareBtn(`ゴール裏に抗議の横断幕「${S.pb.text}」📢\n公約「${(S.pledge||S.target).txt}」なのに今${rk}位…\n${ME().name}`)}</div>`)}
   (S.banLog=S.banLog||[]).unshift({s:S.season,r:S.round+1,ctx,text:S.pb.text,real:S.pb.real});S.banLog.length=Math.min(S.banLog.length,30);
 }
 // ---- カップ戦（ニッポン杯・一発勝負のトーナメント）----
@@ -1274,7 +1274,7 @@ function advance(){
   S.morale=clamp(S.morale+(w?5:dr?0:-5)+(55-S.morale)*0.06*(S.mgr?S.mgr.lead/45:0.6),0,100);
   {const behind=S.target&&S.round>=5&&myRank()>S.target.rank,dt=w?(0.7+(mine.der||mine.six?0.6:0)+(gf-ga>=3?0.3:0)+(behind?0.5:0)+(S.streak>=3?0.4:0)):dr?(behind?0:0.1):-0.25;S.trust=clamp(S.trust+dt,-10,100)}
   if(S.boldApo===S.round){S.boldApo=null;supWhy('「必ず巻き返す」宣言の直後の試合',()=>{S.support=clamp(S.support+(w?5:dr?0:-6),0,100)})}
-  if(S.promise){S.promise.w=(S.promise.w||0)+(w?1:0);if(S.round>=S.promise.until||S.promise.w>=S.promise.need){const ok=S.promise.w>=S.promise.need;supWhy(ok?'「5試合で3勝」の約束を守った':'「5試合で3勝」の約束を守れなかった',()=>{S.support=clamp(S.support+(ok?6:-9),0,100)});if(!ok)S.voice++;news(ok?'「5試合で3勝」の約束を果たした！ SNSでは称賛の声':'「5試合で3勝」の約束を守れず。SNSは炎上');S.promise=null}}
+  if(S.promise){S.promise.w=(S.promise.w||0)+(w?1:0);if(S.round>=S.promise.until||S.promise.w>=S.promise.need){const ok=S.promise.w>=S.promise.need;supWhy(ok?'「5試合で3勝」の約束を守った':'「5試合で3勝」の約束を守れなかった',()=>{S.support=clamp(S.support+(ok?6:-9),0,100)});if(!ok)S.voice++;news(ok?'「5試合で3勝」の約束を果たした！ SNSでは称賛の声':'「5試合で3勝」の約束を守れず。SNSは炎上');queuePop(`${scene(ok?'stand':'press')}<div class="in"><div class="sub">SNSでの約束</div><h2 style="color:${ok?'var(--ok)':'var(--bad)'}">${ok?'「5試合で3勝」達成！':'「5試合で3勝」ならず'}</h2><p>${ok?'約束どおりの結果に、SNSは「よく言った」「見直した」の声であふれている。':'守れなかった約束に、SNSは大炎上。「口だけだった」「もう信じない」の声が並んでいる。'}</p>${shareBtn(ok?`「5試合で3勝」の約束、守りました💪\n${ME().name}`:`「5試合で3勝」の約束、守れませんでした…🔥\n${ME().name}`)}</div>`);S.promise=null}}
   supWhy(`第${S.round}節 ${opp.name}戦 ${gf}-${ga}${w?' 勝利':dr?' 引き分け':' 敗戦'}${mine.der?'（ダービー）':mine.six?'（6ポイントゲーム）':''}${S.voice>0&&!w&&!dr?'・声が大きくなっている':''}${S.apo>0?'・謝罪の余波':''}`,()=>{S.support=clamp(S.support+(w?2:dr?0:-2-S.voice*0.7)*k+(on('攻撃')?gf*0.4-0.4:0)+(on('堅守')&&ga===0?1:0)-(S.apo>0?1:0),0,100)});if(S.apo>0)S.apo--;
   me.fans=Math.round(me.fans*(w?1.006:dr?1.001:0.994)*(1+(S.support-50)/20000)*(has('地元')?1.001:1));
   // 大敗・不満が高い時の試合後ブーイング
@@ -2006,6 +2006,15 @@ const BIGBAN={title:['頂点へ','この一戦に全てを','歴史を変えろ'
 function bigIntro(kind,sub,oppName,txt){const ban=pick(BIGBAN[kind]||BIGBAN.final);
   return `${scene('stand',{ban,tone:'pos'})}<div class="in"><div class="sub">${esc(sub)}</div><h2 style="letter-spacing:.04em">${kind==='title'?'優勝をかけた大一番':kind==='promo'?'昇格をかけた大一番':kind==='stay'?'残留をかけた最終決戦':'決勝'}</h2>
    <p>相手は<b>${esc(oppName)}</b>。${txt||'スタジアムは満員。キックオフの何時間も前から、ゴール裏は歌い続けている。'}</p><p>ゴール裏には「<b>${esc(ban)}</b>」の大きな横断幕。選手たちが入場すると、スタジアムが揺れた。</p></div>`}
+// 試合結果のシェア：大一番・連勝・連敗・ブーイング・大敗
+function resShare(L,bo){const me=ME(),o=C(L.opp).name,sc=`第${L.r}節　${me.name} ${L.gf}-${L.ga} ${o}`,st=S.streak;
+  if(L.big&&L.gf>L.ga)return shareBtn(`${L.big==='title'?'優勝をかけた大一番':L.big==='promo'?'昇格をかけた大一番':'残留をかけた最終決戦'}を制した！\n${sc}`);
+  if([3,5,7,10,12,15,20].includes(st))return shareBtn(`${st}連勝！🔥\n${sc}\nいま${DIVN[me.div]}${myRank()}位`);
+  if([-4,-6,-8,-10,-12].includes(st))return shareBtn(`泥沼の${-st}連敗…😇\n${sc}\nいま${DIVN[me.div]}${myRank()}位`);
+  if(bo&&L.ga>L.gf)return shareBtn(`試合後、ゴール裏からブーイング…📢${bo.ban?`\n横断幕「${bo.ban}」`:''}\n${sc}`);
+  if(L.ga-L.gf>=4)return shareBtn(`${L.gf}-${L.ga}の大敗…😱\n${sc}`);
+  if(L.gf-L.ga>=4)return shareBtn(`${L.gf}-${L.ga}の大勝！⚽\n${sc}`);
+  return ''}
 function showResult(){
   const L=S.last;if(!L)return;
   if(L.big&&!L.bigShown){L.bigShown=1;save();const o=C(L.opp);modal(bigIntro(L.big,`第${L.r}節${L.r===ROUNDS?'（最終節）':''}`,o.name,L.big==='title'?`勝点を争うライバルとの直接対決${L.r===ROUNDS?'、そして今季最後の90分':''}。スタジアムは満員、チケットは発売日に完売した。`:L.big==='promo'?'昇格を争う相手との直接対決。アウェイ席まで、こちらのサポーターで埋まっている。':'負ければ降格の可能性も。それでもゴール裏は、いつもより大きな声で歌っている。'),[{t:'試合結果を見る',c:'main',f:()=>showResult()}]);return}
@@ -2013,7 +2022,7 @@ function showResult(){
   const bo=L.m.d&&L.m.d.boo,sns=snsMatch(L),bigL=!(L.m.d&&L.m.d.cheer)&&(L.ga-L.gf>=3||(bo&&L.ga>L.gf)),talkNow=bigL&&S.round-(S.lastTalk??-99)>=4&&!S.over;
   const afterRes=()=>{if(talkNow)showTalk(L.ga-L.gf>=3?`${L.gf}-${L.ga}の大敗。試合後、ゴール裏のサポーターが居残ってディレクターを呼んでいます`:'ブーイングが鳴りやまず、ゴール裏がディレクターを呼んでいます')};
   const ch=L.m.d&&L.m.d.cheer;
-  modal(`${bo?scene('stand',{ban:bo.ban||'',boo:1}):ch?scene('stand',{cheer:1}):''}${ch?`<div class="in" style="padding-bottom:0"><div class="banner w" style="margin:8px 0 0">${ch.big?'大敗':'完敗'}にもかかわらず、ゴール裏からは「下を向くな」と選手を後押しするチャントが響いた。サポーターの支えで、チームの雰囲気は落ち込まずに済んだ。</div></div>`:''}<div class="in"><h2 style="color:${w?'var(--ok)':dr?'var(--ink)':'var(--bad)'}">${w?'勝利':dr?'引き分け':'敗戦'}</h2>${bo?`<div class="banner b" style="margin:4px 0 10px">試合後、選手がゴール裏へ挨拶に向かうと${bo.big?'激しい':''}ブーイングが浴びせられた。${bo.tough?'監督のメンタルの強さで、チームの動揺は小さく済んだ。':'チームの雰囲気が沈んでいる。'}</div>`:''}${scoreBoard(L,true)}${(()=>{const s=null;return s?`<h3 style="margin-top:14px">SNSの反応 <span class="sub">#${esc(shortClub())}　${s.why.join('・')}</span></h3>`+s.posts.map(x=>`<div class="tw"><div class="av" style="background:${col(x.h)}">${esc(x.n[0])}</div><div><div><b>${esc(x.n)}</b> <span class="sub">${esc(x.h)}</span></div><div>${esc(x.t)}</div><div class="sub">♡ ${x.l}　↻ ${x.r}</div></div></div>`).join(''):''})()}${S.lastDelta&&S.lastDelta.length?`<h3>この試合での変化</h3><div>${chips(S.lastDelta)}</div>`:''}${supWhyHTML(S.season,S.round)}${L.big&&L.gf>L.ga?shareBtn(`${L.big==='title'?'優勝をかけた大一番':L.big==='promo'?'昇格をかけた大一番':'残留をかけた最終決戦'}を制した！\n第${L.r}節　${ME().name} ${L.gf}-${L.ga} ${C(L.opp).name}`):''}${otherResults(L.r)}</div>`,[{t:'閉じる',c:'main',f:sns?()=>showMatchSNS(sns,L,afterRes):(talkNow?afterRes:null)}]);
+  modal(`${bo?scene('stand',{ban:bo.ban||'',boo:1}):ch?scene('stand',{cheer:1}):''}${ch?`<div class="in" style="padding-bottom:0"><div class="banner w" style="margin:8px 0 0">${ch.big?'大敗':'完敗'}にもかかわらず、ゴール裏からは「下を向くな」と選手を後押しするチャントが響いた。サポーターの支えで、チームの雰囲気は落ち込まずに済んだ。</div></div>`:''}<div class="in"><h2 style="color:${w?'var(--ok)':dr?'var(--ink)':'var(--bad)'}">${w?'勝利':dr?'引き分け':'敗戦'}</h2>${bo?`<div class="banner b" style="margin:4px 0 10px">試合後、選手がゴール裏へ挨拶に向かうと${bo.big?'激しい':''}ブーイングが浴びせられた。${bo.tough?'監督のメンタルの強さで、チームの動揺は小さく済んだ。':'チームの雰囲気が沈んでいる。'}</div>`:''}${scoreBoard(L,true)}${(()=>{const s=null;return s?`<h3 style="margin-top:14px">SNSの反応 <span class="sub">#${esc(shortClub())}　${s.why.join('・')}</span></h3>`+s.posts.map(x=>`<div class="tw"><div class="av" style="background:${col(x.h)}">${esc(x.n[0])}</div><div><div><b>${esc(x.n)}</b> <span class="sub">${esc(x.h)}</span></div><div>${esc(x.t)}</div><div class="sub">♡ ${x.l}　↻ ${x.r}</div></div></div>`).join(''):''})()}${S.lastDelta&&S.lastDelta.length?`<h3>この試合での変化</h3><div>${chips(S.lastDelta)}</div>`:''}${supWhyHTML(S.season,S.round)}${resShare(L,bo)}${otherResults(L.r)}</div>`,[{t:'閉じる',c:'main',f:sns?()=>showMatchSNS(sns,L,afterRes):(talkNow?afterRes:null)}]);
 }
 // サポーター満足が変わった理由
 function supFmt(d){const a=Math.abs(d);return (d>0?'+':'−')+(a<1?a.toFixed(1):Math.round(a))}
@@ -2259,7 +2268,7 @@ function doApology(k){const c=ME().name,x=APO[k],fade=Math.max(0.3,1-(S.snsApoN|
   modal(`<div class="in"><div class="sub">クラブ公式SNS</div><div class="tw" style="border:1px solid var(--line);border-radius:12px;padding:10px"><div class="av" style="background:var(--club)">${esc(club[0])}</div><div><div><b>${esc(c)} 公式</b> <span class="sub">@official</span></div><div style="font-size:14px">${esc(x.txt(c))}</div></div></div>
    <h3 style="margin:12px 0 4px">リプライ ${res==='bad'?'<span class="tag r">炎上</span>':res==='good'?'<span class="tag g">おおむね好意的</span>':'<span class="tag">賛否</span>'}</h3>
    ${L.map(p=>`<div class="tw"><div class="av" style="background:${col(p.h)}">${esc(p.n[0])}</div><div><div><b>${esc(p.n)}</b> <span class="sub">${esc(p.h)}</span></div><div>${esc(p.t)}</div><div class="sub">♡ ${p.l}</div></div></div>`).join('')}
-   <p class="sub">サポーター満足 ${d>=0?'+':''}${d.toFixed(1)}${k==='plan'?'。次の5試合で3勝できなければ、反動で大きく下がります。':k==='bold'?'。次の試合で勝てば大きく上がり、負ければ大きく下がります。':''}</p></div>`,[{t:'閉じる',c:'main',f:()=>render()}])}
+   ${res==='bad'?shareBtn(`${c}公式の謝罪文が炎上中🔥\n「${L[0]?L[0].t:''}」`):''}<p class="sub">サポーター満足 ${d>=0?'+':''}${d.toFixed(1)}${k==='plan'?'。次の5試合で3勝できなければ、反動で大きく下がります。':k==='bold'?'。次の試合で勝てば大きく上がり、負ければ大きく下がります。':''}</p></div>`,[{t:'閉じる',c:'main',f:()=>render()}])}
 function careerReport(){const me=ME(),H=(S.history||[]).slice().reverse(),mid=S.round>0&&S.round<ROUNDS,rk=S.round?myRank():null;
   const rows=H.map(x=>({y:x.y||(2025+x.season),div:x.div,rank:x.rank,move:x.move,titles:x.titles,mgr:x.mgr,top:x.top}));
   if(mid)rows.push({y:NOW(),div:me.div,rank:rk,partial:S.round,mgr:S.mgr?S.mgr.name:'',top:''});
