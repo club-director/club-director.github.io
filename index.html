@@ -2549,6 +2549,9 @@ function careerOf(p){
     p.car=rows.reverse()}
   return (p.hist||[]).concat(p.car);
 }
+// 世界的な名門（の下部組織）。能力の高い外国人監督は、ここのU-19やコーチから出てきていることがある
+const BIGY={スペイン:['レアル・マドリーズ','FCバルセロネ','アトレティコ・マドリッダ'],ドイツ:['バイエルン・ミュンヘナー','ボルシア・ドルトムンダ'],イタリア:['ACミラーノ','ユヴェントゥス','インテル・ミラーノ'],イングランド:['マンチェスター・ユナイデッド','リヴァプール・レッズ','チェルシーFG'],オランダ:['アヤックス・アムステルダ','VSPアイントホーフェン'],ポルトガル:['ベンフィガ','FCポルタ','スポルテングCP'],ブラジル:['フラメンコ','パルメイロス','サンパウロFG'],アルゼンチン:['ボカ・ジュニアーヌ','リーベロ・プレート']};
+const BIGC={スペイン:'スペイン',ドイツ:'ドイツ',オランダ:'オランダ',ポルトガル:'ポルトガル',ブラジル:'ブラジル',アルゼンチン:'アルゼンチン',ウルグアイ:'スペイン',コロンビア:'スペイン',ペルー:'アルゼンチン',パラグアイ:'アルゼンチン',セルビア:'イタリア',ボスニア:'ドイツ',スイス:'ドイツ',オーストリア:'ドイツ',デンマーク:'オランダ',ノルウェー:'イングランド'};
 // 外国人監督：母国（など）のクラブで、能力に合った格のクラブを率いてきた経歴にする
 function mgrCareerF(p){const q=clamp((avgOf(p,MGR_ATTR)-30)/50,0,1),lvl=q>0.72?1:q>0.45?2:3;
   if(!p.country){const t={name:p.name,ovr:50+q*30};p.country=natOf(t)}
@@ -2556,7 +2559,7 @@ function mgrCareerF(p){const q=clamp((avgOf(p,MGR_ATTR)-30)/50,0,1),lvl=q>0.72?1
   const yrs=clamp(p.age-ri(36,42),q>0.55?4:1,16),start=NOW()-yrs,rows=[],used=new Set();let d=clamp(lvl+(yrs>=6?1:0),1,3),club=null,ctry=null,stay=0;
   const pickClub=dv=>{for(let k=0;k<6;k++){const c=ctryOf(),ts=FCL[c]||FCL['ブラジル'];for(const t of [dv-1,dv-2,dv,2,1,0])if(t>=0&&t<3&&ts[t]&&ts[t].length){const L=ts[t].filter(x=>!used.has(x));if(L.length){const n=pick(L);used.add(n);return [n,c,t]}}}return ['—',home,2]};
   const lg=(c,t)=>`${c}${t===2?'2部':'1部'}`;let tier=2;
-  if(yrs<p.age-38){const [n,c]=pickClub(3);rows.push({y:`〜${start-1}`,club:`${n}（${c}）`,role:pick(['ヘッドコーチ','ユース監督','コーチ']),res:'—'})}
+  if(yrs<p.age-38){const bc=BIGC[home]||pick(Object.keys(BIGY));if(Math.random()<0.15+q*0.55){rows.push({y:`〜${start-1}`,club:`${pick(BIGY[bc])}（${bc}）`,role:pick(['U-19監督','U-23監督','アシスタントコーチ','トップチームのコーチ']),res:'—'})}else{const [n,c]=pickClub(3);rows.push({y:`〜${start-1}`,club:`${n}（${c}）`,role:pick(['ヘッドコーチ','ユース監督','コーチ']),res:'—'})}}
   for(let y=start;y<NOW();y++){
     if(!club){if(rows.length&&Math.random()<0.15){rows.push({y:String(y),club:'—',role:'浪人',res:'—'});continue}[club,ctry,tier]=pickClub(d);stay=0}
     const mu=9.5-(d-lvl)*5-(q-0.5)*8,rk=clamp(Math.round(mu+rnd(-4,4)),1,18);stay++;
@@ -2905,7 +2908,7 @@ checkClinch=wrapWhy(checkClinch,'優勝・昇格などが決まった');applySea
 sellPlayer=wrapWhy(sellPlayer,(p)=>p&&p.home?`ユース出身の${p.name}を放出`:p&&p.local?`地元出身の${p.name}を放出`:'選手の放出');fireMgr=wrapWhy(fireMgr,'監督の解任');hire=wrapWhy(hire,(k)=>k==='mgr'?'新監督の人選へのSNSの反応':'SDの指名');
 makePledge=wrapWhy(makePledge,'開幕前の目標発表');chooseVision=wrapWhy(chooseVision,'クラブの方針を変更');logSD=wrapWhy(logSD,(t,j)=>j&&j.ok===false?'方針と違う補強・放出に不満':j&&j.ok===true?'方針どおりの補強・放出':'SDの補強・放出');
 // ---- 新しい版が出ていたら自動で読み込み直す（ホーム画面のアプリは古い版が残りやすいため）----
-const APP_VER='1797256066';
+const APP_VER='1797256125';
 function checkUpdate(auto){try{if(!/github\.io$/.test(location.hostname)||typeof fetch!=='function')return;fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=/APP_VER ?= ?'(\w+)'/.exec(t);if(!m||m[1]===APP_VER)return;try{save()}catch(e){}
   if(auto){let done=null;try{done=sessionStorage.getItem('upd')}catch(e){}if(done!==m[1]){try{sessionStorage.setItem('upd',m[1])}catch(e){}location.replace(location.pathname+'?v='+m[1]);return}}
   const d=document.createElement('div');d.style.cssText='position:fixed;left:12px;right:12px;top:calc(10px + env(safe-area-inset-top));z-index:60;background:var(--acc);color:#fff;border-radius:14px;padding:12px 14px;font-weight:700;display:flex;justify-content:space-between;align-items:center;gap:10px;box-shadow:0 8px 24px rgba(0,0,0,.4)';d.innerHTML='新しいバージョンがあります<button class="btn sm" style="background:#fff;color:#222;border:0">更新する</button>';d.querySelector('button').onclick=()=>location.replace(location.pathname+'?v='+m[1]);document.body.appendChild(d)}).catch(()=>{})}catch(e){}}
@@ -2918,7 +2921,7 @@ else{if(S.squad)S.squad.forEach(p=>{if(p.home&&p.name.includes('・')){p.name=pi
  if(!S.opNetV){S.opNetV=1;if(S.lastFin&&S.debt>0){const n=opNet(S.lastFin);if(n>=0){S.debt=0;S.lastNet=n}else S.lastNet=n}}
  if(S.my!=null&&S.pending){S.pending=S.pending.filter(e=>!(MGR_EV.includes(e.type)&&e.type!=='interim_keep'&&(!S.mgr||S.mgr.interim||!e.mname||S.mgr.name!==e.mname)))}
  if(S.my!=null){(S.squad||[]).forEach(p=>{if(p.local&&p.nat!=='JP')p.local=false})}
- if(S.my!=null&&!S.mgrFV){S.mgrFV=1;((S.cand&&S.cand.mgr)||[]).forEach(m=>{if(isF(m))delete m.car})}
+ if(S.my!=null&&S.mgrFV!==2){S.mgrFV=2;((S.cand&&S.cand.mgr)||[]).forEach(m=>{if(isF(m))delete m.car})}
  if(S.my!=null&&!S.ngV){S.ngV=1;(S.squad||[]).forEach(p=>{p.ng=false})}
  if(S.my!=null&&!S.fclV){S.fclV=1;const old=new Set(ABROAD.concat(ABROAD_EU));(S.squad||[]).forEach(p=>{if(!isF(p)||p.ovr>=66)return;if(p.from&&old.has(p.from))p.from=levelClub(p);if(p.car&&p.car.some(r=>old.has(String(r.club).replace('（期限付き）',''))))delete p.car})}
  if(S.my!=null&&!S.carV3){S.carV3=1;(S.squad||[]).forEach(p=>{delete p.car})}
