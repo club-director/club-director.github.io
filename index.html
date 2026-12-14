@@ -470,7 +470,9 @@ function gen(kind,n){const d=S&&S.my!=null?ME().div:1,out=[];let guard=0;
   return out}
 function genStaff(kind,d){d=clamp(d||(S&&S.my!=null?ME().div:2),1,3);
   const q=STAFF_Q[d][0]+Math.pow(Math.random(),1.5)*STAFF_Q[d][1],A=kind==='mgr'?MGR_ATTR:SD_ATTR,p={name:pname(),age:ri(38,66),years:ri(1,3)};
-  A.forEach(([k])=>p[k]=clamp(Math.round(q+rnd(-13,13)),15,95));
+  // 得意と苦手がはっきりある：得意1〜2つ、苦手1〜2つ、残りは平均くらい（全部高い人はまずいない）
+  {const ks=A.map(([k])=>k).sort(()=>Math.random()-.5),off={};ks.forEach(k=>off[k]=rnd(-6,6));off[ks[0]]=rnd(8,17);if(Math.random()<0.5)off[ks[1]]=rnd(3,10);off[ks[ks.length-1]]=-rnd(10,22);if(Math.random()<0.5)off[ks[ks.length-2]]=-rnd(4,12);
+   const mean=ks.reduce((a,k)=>a+off[k],0)/ks.length;const qa=42+(q-42)*0.78;ks.forEach(k=>p[k]=clamp(Math.round(qa+off[k]-mean),18,93))}
   const avg=avgOf(p,A);
   p.sal=+((kind==='mgr'?1:0.6)*1.9*Math.exp(avg*0.045)).toFixed(1);
   p.minDiv=avg>68?1:avg>55?2:3;
@@ -2912,7 +2914,7 @@ checkClinch=wrapWhy(checkClinch,'優勝・昇格などが決まった');applySea
 sellPlayer=wrapWhy(sellPlayer,(p)=>p&&p.home?`ユース出身の${p.name}を放出`:p&&p.local?`地元出身の${p.name}を放出`:'選手の放出');fireMgr=wrapWhy(fireMgr,'監督の解任');hire=wrapWhy(hire,(k)=>k==='mgr'?'新監督の人選へのSNSの反応':'SDの指名');
 makePledge=wrapWhy(makePledge,'開幕前の目標発表');chooseVision=wrapWhy(chooseVision,'クラブの方針を変更');logSD=wrapWhy(logSD,(t,j)=>j&&j.ok===false?'方針と違う補強・放出に不満':j&&j.ok===true?'方針どおりの補強・放出':'SDの補強・放出');
 // ---- 新しい版が出ていたら自動で読み込み直す（ホーム画面のアプリは古い版が残りやすいため）----
-const APP_VER='1797256554';
+const APP_VER='1797256739';
 function checkUpdate(auto){try{if(!/github\.io$/.test(location.hostname)||typeof fetch!=='function')return;fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=/APP_VER ?= ?'(\w+)'/.exec(t);if(!m||m[1]===APP_VER)return;try{save()}catch(e){}
   if(auto){let done=null;try{done=sessionStorage.getItem('upd')}catch(e){}if(done!==m[1]){try{sessionStorage.setItem('upd',m[1])}catch(e){}location.replace(location.pathname+'?v='+m[1]);return}}
   const d=document.createElement('div');d.style.cssText='position:fixed;left:12px;right:12px;top:calc(10px + env(safe-area-inset-top));z-index:60;background:var(--acc);color:#fff;border-radius:14px;padding:12px 14px;font-weight:700;display:flex;justify-content:space-between;align-items:center;gap:10px;box-shadow:0 8px 24px rgba(0,0,0,.4)';d.innerHTML='新しいバージョンがあります<button class="btn sm" style="background:#fff;color:#222;border:0">更新する</button>';d.querySelector('button').onclick=()=>location.replace(location.pathname+'?v='+m[1]);document.body.appendChild(d)}).catch(()=>{})}catch(e){}}
