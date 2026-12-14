@@ -2409,7 +2409,8 @@ const FREG={南米:['ブラジル','アルゼンチン','ポルトガル','チ�
 const REG_OF={ブラジル:'南米',アルゼンチン:'南米',ウルグアイ:'南米',コロンビア:'南米',ペルー:'南米',パラグアイ:'南米',エクアドル:'南米',チリ:'南米',ベネズエラ:'南米',ボリビア:'南米',スペイン:'欧州',ポルトガル:'欧州',ドイツ:'欧州',オランダ:'欧州',スイス:'欧州',オーストリア:'欧州',セルビア:'バルカン',モンテネグロ:'バルカン',ボスニア:'バルカン',デンマーク:'北欧',ノルウェー:'北欧',フィンランド:'北欧',アイスランド:'北欧',ナイジェリア:'アフリカ',ガーナ:'アフリカ',セネガル:'アフリカ',カメルーン:'アフリカ',カーボベルデ:'アフリカ',韓国:'アジア',オーストラリア:'アジア'};
 const FTIER={};Object.entries(FCL).forEach(([n,ts])=>ts.forEach((L,t)=>L.forEach(c=>FTIER[`${c}（${n}）`]=t)));
 const fTier=o=>o>=69?0:o>=57?1:2;
-function fClub(country,ovr,ex){let t=fTier(ovr);const reg=REG_OF[country]||'南米',home=FCL[country];
+function fClub(country,ovr,ex){let t=fTier(ovr);{const r=Math.random();if(t>0&&r<0.05)t=0;else if(t>0&&r<0.17)t--}// たまに格上のクラブ（出番の少なかった控え選手など）からも来る
+  const reg=REG_OF[country]||'南米',home=FCL[country];
   const ctry=home&&Math.random()<(t===2?0.75:0.6)?country:pick(FREG[reg]);const ts=FCL[ctry]||FCL['ブラジル'];
   let L=null;for(const d of [0,1,-1,2,-2]){const tt=t+d;if(tt>=0&&tt<3&&ts[tt].length){const c=ts[tt].map(x=>`${x}（${ctry}）`).filter(x=>!(ex&&ex.has(x)));if(c.length){L=c;break}}}
   return L?pick(L):`${pick(ts[2].length?ts[2]:ts[1])}（${ctry}）`}
