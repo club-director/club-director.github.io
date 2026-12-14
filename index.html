@@ -71,7 +71,7 @@ td.up{box-shadow:inset 3px 0 var(--ok)}td.po{box-shadow:inset 3px 0 var(--po)}td
 .seg{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:12px;background:var(--card2);padding:4px;border-radius:12px;width:fit-content;max-width:100%}
 .seg button{min-height:38px;padding:5px 14px;border-radius:9px;border:0;background:transparent;color:var(--sub);font-weight:700;font-size:14px}.seg button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.25)}
 .person{display:flex;gap:12px;align-items:flex-start}.face{flex:none;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;font-weight:700;color:#fff;font-size:19px}
-.attr{display:grid;grid-template-columns:4.5em minmax(0,1fr) 2.2em;gap:6px;align-items:center;font-size:13px}
+.attr{display:grid;grid-template-columns:4.5em minmax(0,1fr) minmax(2.2em,auto);gap:6px;align-items:center;font-size:13px}
 .tag{display:inline-block;font-size:11px;padding:0 8px;border-radius:999px;border:1px solid var(--line);color:var(--sub);margin:0 3px 2px 0;line-height:19px;vertical-align:middle}.tag.g{border-color:color-mix(in srgb,var(--ok) 60%,transparent);color:var(--ok)}.tag.r{border-color:color-mix(in srgb,var(--bad) 60%,transparent);color:var(--bad)}.tag.a{border-color:color-mix(in srgb,var(--acc2) 60%,transparent);color:var(--acc2)}
 .res{display:inline-block;width:24px;text-align:center;border-radius:6px;color:#fff;font-weight:700;font-size:12px}
 nav{position:fixed;left:0;right:0;bottom:0;background:color-mix(in srgb,var(--card) 92%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(6,minmax(0,1fr));padding:4px 4px calc(4px + env(safe-area-inset-bottom));z-index:5}
@@ -2631,7 +2631,7 @@ function renderSquad(){
   $('main').querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>playerModal(P(+b.dataset.p)));
 }
 // --- スタッフ ---
-function attrM(n,v){return `<div class="attr"><span>${n}</span><div class="bar"><i style="width:${v}%;background:var(--sub);opacity:.6"></i></div><b style="color:var(--sub)">${v}?</b></div>`}
+function attrM(n,v,w=8){const lo=clamp(v-w,1,99),hi=clamp(v+w,1,99),c=v>=75?'var(--ok)':v>=50?'var(--ink)':'var(--sub)';return `<div class="attr"><span>${n}</span><div class="bar" style="position:relative;overflow:visible"><i style="position:absolute;left:0;width:${hi}%;top:0;bottom:0;background:${c};opacity:.25;border-radius:4px"></i><i style="position:absolute;left:0;width:${lo}%;top:0;bottom:0;background:${c};border-radius:4px"></i></div><b style="color:var(--sub);font-weight:600;font-size:12px;white-space:nowrap">${lo}〜${hi}</b></div>`}
 function attr(n,v){return `<div class="attr"><span>${n}</span><div class="bar"><i style="width:${v}%;background:${v>=75?'var(--ok)':v>=50?'var(--ink)':'var(--sub)'}"></i></div><b>${v}</b></div>`}
 // SDとクラブの方針の相性
 // 監督と方針の相性を、何がどれだけ変わるかの数字で
@@ -2656,7 +2656,7 @@ function sdFitHTML(p){sdSpec(p);const vf=sdVisionFit(p);
 function personHTML(p,kind){
   const A=kind==='mgr'?MGR_ATTR:SD_ATTR,fit=kind==='mgr'&&p.style===ME().phil,att=kind==='mgr'&&((has('攻撃')&&ATTACK.includes(p.style))||(has('堅守')&&DEFS.includes(p.style))),anti=kind==='mgr'&&((has('攻撃')&&DEFS.includes(p.style))||(has('堅守')&&ATTACK.includes(p.style))||(has('色')&&!fit));
   return `<div class="person"><div class="face" style="background:${col(p.name)}">${esc(p.name[0])}</div><div style="flex:1">
-  <b>${esc(p.name)}</b> <span class="sub">${p.age}歳</span>${p.fresh&&p!==S[kind]?' <span class="tag a">NEW</span>':''}<div><span class="tag">${p.type}</span>${p.style?`<span class="tag ${fit?'g':''}">${p.style}${fit?'・クラブの色に合う':''}</span>`:''}${p.fm?`<span class="tag">${p.fm}</span>`:''}${att?'<span class="tag a">方針に合う</span>':''}${anti?'<span class="tag r">方針と合わない</span>':''}</div>${kind==='sd'?sdFitHTML(p):''}${kind==='mgr'?mgrFitHTML(p):''}${kind==='mgr'&&S.prevTac&&!p.interim&&p!==S.mgr?carryHTML(p):''}${(()=>{const cand=p!==S[kind]&&!p.interim&&!p.talked&&!p.hist;if(cand&&!p.mk){const sc=S.sd?S.sd.scout/100:0.4,w=(isF(p)?9:6)*(1.25-sc*0.6);p.mk={};A.forEach(([k])=>p.mk[k]=clamp(Math.round(p[k]+rnd(-w,w)),10,99))}return A.map(([k,n])=>cand?attrM(n,p.mk[k]):attr(n,p[k])).join('')+(cand?'<div class="sub" style="font-size:11.5px">能力は評判からの推定（「事前に話す」と本当の数字が分かる）</div>':'')})()}
+  <b>${esc(p.name)}</b> <span class="sub">${p.age}歳</span>${p.fresh&&p!==S[kind]?' <span class="tag a">NEW</span>':''}<div><span class="tag">${p.type}</span>${p.style?`<span class="tag ${fit?'g':''}">${p.style}${fit?'・クラブの色に合う':''}</span>`:''}${p.fm?`<span class="tag">${p.fm}</span>`:''}${att?'<span class="tag a">方針に合う</span>':''}${anti?'<span class="tag r">方針と合わない</span>':''}</div>${kind==='sd'?sdFitHTML(p):''}${kind==='mgr'?mgrFitHTML(p):''}${kind==='mgr'&&S.prevTac&&!p.interim&&p!==S.mgr?carryHTML(p):''}${(()=>{const cand=p!==S[kind]&&!p.interim&&!p.talked&&!p.hist;if(cand&&!p.mk){const sc=S.sd?S.sd.scout/100:0.4,w=(isF(p)?9:6)*(1.25-sc*0.6);p.mk={};p.mkw=Math.ceil(w);A.forEach(([k])=>p.mk[k]=clamp(Math.round(p[k]+rnd(-w,w)),10,99))}return A.map(([k,n])=>cand?attrM(n,p.mk[k],p.mkw||8):attr(n,p[k])).join('')+(cand?'<div class="sub" style="font-size:11.5px">能力は評判からの推定（「事前に話す」と本当の数字が分かる）</div>':'')})()}
   <div class="sub">年俸 ${yen(p.sal)}　契約あと${p.years}年</div></div></div>${kind==='mgr'?careerTable(mgrCareer(p),1):''}`;
 }
 function willJoin(p){return joinChance(p)>=0.9?0:1}
@@ -2908,7 +2908,7 @@ checkClinch=wrapWhy(checkClinch,'優勝・昇格などが決まった');applySea
 sellPlayer=wrapWhy(sellPlayer,(p)=>p&&p.home?`ユース出身の${p.name}を放出`:p&&p.local?`地元出身の${p.name}を放出`:'選手の放出');fireMgr=wrapWhy(fireMgr,'監督の解任');hire=wrapWhy(hire,(k)=>k==='mgr'?'新監督の人選へのSNSの反応':'SDの指名');
 makePledge=wrapWhy(makePledge,'開幕前の目標発表');chooseVision=wrapWhy(chooseVision,'クラブの方針を変更');logSD=wrapWhy(logSD,(t,j)=>j&&j.ok===false?'方針と違う補強・放出に不満':j&&j.ok===true?'方針どおりの補強・放出':'SDの補強・放出');
 // ---- 新しい版が出ていたら自動で読み込み直す（ホーム画面のアプリは古い版が残りやすいため）----
-const APP_VER='1797256125';
+const APP_VER='1797256265';
 function checkUpdate(auto){try{if(!/github\.io$/.test(location.hostname)||typeof fetch!=='function')return;fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=/APP_VER ?= ?'(\w+)'/.exec(t);if(!m||m[1]===APP_VER)return;try{save()}catch(e){}
   if(auto){let done=null;try{done=sessionStorage.getItem('upd')}catch(e){}if(done!==m[1]){try{sessionStorage.setItem('upd',m[1])}catch(e){}location.replace(location.pathname+'?v='+m[1]);return}}
   const d=document.createElement('div');d.style.cssText='position:fixed;left:12px;right:12px;top:calc(10px + env(safe-area-inset-top));z-index:60;background:var(--acc);color:#fff;border-radius:14px;padding:12px 14px;font-weight:700;display:flex;justify-content:space-between;align-items:center;gap:10px;box-shadow:0 8px 24px rgba(0,0,0,.4)';d.innerHTML='新しいバージョンがあります<button class="btn sm" style="background:#fff;color:#222;border:0">更新する</button>';d.querySelector('button').onclick=()=>location.replace(location.pathname+'?v='+m[1]);document.body.appendChild(d)}).catch(()=>{})}catch(e){}}
