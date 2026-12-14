@@ -1127,11 +1127,12 @@ function compPop(o){ // o: {title, sub, res(h,a,hg,ag,pk,d), note, trophyKind, c
   const isFinal=/決勝/.test(o.sub)&&!/準/.test(o.sub);
   if(isFinal)queueFront(bigIntro('final',o.sub,C(home?r.a:r.h).name,/プレーオフ/.test(o.sub)?'勝てば昇格、負ければ来季も同じカテゴリー。両クラブのサポーターでスタジアムは超満員。':'タイトルをかけた一発勝負。スタジアムは両クラブのサポーターで真っ二つに染まっている。'));
   const intro=isFinal?S.popQ.shift():null;
+  const po=/プレーオフ/.test(o.sub),pbt=S.pb&&/PO/.test(S.pb.ctx||'')?S.pb.text:'共に上へ',poSc=po?(o.trophy?{ban:pick(['ありがとう 最高の1年','この街の誇り','歴史を変えた','共に上へ 来季も']),tone:'pos'}:won?{ban:pbt,tone:'pos'}:{ban:pbt,tone:'pos'}):null;
   queueFront(`${o.trophy?celebrate(o.trophy):''}<div class="in"><div class="sub">${o.sub}</div><h2 style="color:${o.color}">${o.title}</h2>
    <div class="board"><div class="nm">${crest(C(r.h),30)}<br>${esc(C(r.h).name)}</div><div class="sc">${r.hg} - ${r.ag}</div><div class="nm">${crest(C(r.a),30)}<br>${esc(C(r.a).name)}</div></div>
    ${o.agg?`<p class="sub" style="text-align:center">${o.agg}</p>`:''}${r.pk?`<p class="sub" style="text-align:center">PK戦 ${r.pk[0]}-${r.pk[1]}</p>`:''}
    ${d?`<div class="goals"><div class="r">${d.ev.filter(e=>e.me===(r.h===S.my?1:0)).map(e=>`${esc(e.name)} ${e.min}'`).join('<br>')}</div><div>${d.ev.filter(e=>e.me===(r.a===S.my?1:0)).map(e=>`${esc(e.name)} ${e.min}'`).join('<br>')}</div></div>`:''}
-   <p class="sub">${o.note||''}</p>${o.trophy||(won&&(isFinal||C(home?r.a:r.h).div<ME().div))?shareBtn(`${o.title}${o.trophy?' 🏆':''}\n${o.sub}　${gf}-${ga} ${C(home?r.a:r.h).name}${r.pk?'（PK）':''}`):''}</div>`,sns);if(intro)S.popQ.unshift(intro);
+   <p class="sub">${o.note||''}</p>${po||o.trophy||(won&&(isFinal||C(home?r.a:r.h).div<ME().div))?shareBtn(`${o.title}${o.trophy?' 🏆':''}\n${o.sub}　${gf}-${ga} ${C(home?r.a:r.h).name}${r.pk?'（PK）':''}`,poSc,po?'横断幕の写真でシェア':''):''}</div>`,sns);if(intro)S.popQ.unshift(intro);
 }
 // カップ戦・アジア・プレーオフの試合後のSNS
 function compSNS(c){const club=shortClub(),o=c.opp.name,comp=c.sub.split(/[\s　]/)[0],stage=c.sub.replace(comp,'').trim(),me=ME(),giant=c.won&&c.opp.div<me.div,upset=c.lost&&c.opp.div>me.div,rot=/控え中心/.test(c.sub),po=/プレーオフ/.test(comp),asia=/アジア/.test(comp);
@@ -1383,7 +1384,7 @@ function startPO(){
   const sf=[[seeds[0],seeds[3]],[seeds[1],seeds[2]]];S.po.sf=sf;S.po.myPair=sf.find(x=>x.includes(S.my));
   queuePop(`${scene('stand',{ban:'共に上へ',tone:'pos'})}<div class="in"><div class="sub">リーグ戦終了</div><h2>昇格プレーオフ進出！</h2><p>${DIVN[d]}${me+3}位で、${DIVN[d-1]}昇格をかけたプレーオフへ。</p>
    <div class="kv"><span>準決勝①</span><b>${esc(C(sf[0][0]).name)}（3位） vs ${esc(C(sf[0][1]).name)}（6位）</b></div><div class="kv"><span>準決勝②</span><b>${esc(C(sf[1][0]).name)}（4位） vs ${esc(C(sf[1][1]).name)}（5位）</b></div>
-   <p class="sub">準決勝・決勝とも1試合で、リーグ戦の順位が上のチームのホーム。引き分けなら上位のチームが勝ち上がり。</p></div>`);
+   <p class="sub">準決勝・決勝とも1試合で、リーグ戦の順位が上のチームのホーム。引き分けなら上位のチームが勝ち上がり。</p>${shareBtn(`昇格プレーオフ進出！\n${DIVN[d]} ${me+3}位で${DIVN[d-1]}昇格に挑む`,{ban:'共に上へ',tone:'pos'},'横断幕の写真でシェア')}</div>`);
   poBanner(0,S.po.myPair[0]===S.my);news('昇格プレーオフ進出！');return true}
 function poPlay(){
   const P=S.po,tie=(h,a,mine)=>{const m=play(C(h),C(a),true);if(mine&&S.mgr)detail(m,pickXI());return {m,w:m.hg>=m.ag?h:a}};
