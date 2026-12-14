@@ -903,7 +903,7 @@ function checkClinch(){
   const Z=d===3?2:3,left=rm(me),F=S.flags,club=shortClub();
   const pop=(key,kind,title,txt,col)=>{if(F[key])return;F[key]=1;news(`【確定】${title}`);
     if(kind==='league'||kind==='promo'){S.support=clamp(S.support+5,0,100);S.morale=clamp(S.morale+5,0,100)}
-    queuePop(`${kind==='league'?celebrate('league'):kind==='promo'?celebrate('promo'):kind==='safe'?scene('stand',{cheer:1}):kind==='po'?scene('stand',{ban:'共に上へ',tone:'pos'}):scene('office')}<div class="in"><div class="sub">第${S.round}節終了時点・残り${left}試合</div><h2 style="color:${col}">${title}</h2><p>${txt}</p>${kind!=='down'?shareBtn(`${title}${kind==='league'?' 🏆':kind==='promo'?' 🎉':''}\n第${S.round}節終了時点`):''}</div>`)};
+    queuePop(`${kind==='league'?celebrate('league'):kind==='promo'?celebrate('promo'):kind==='safe'?scene('stand',{cheer:1}):kind==='po'?scene('stand',{ban:'共に上へ',tone:'pos'}):scene('office')}<div class="in"><div class="sub">第${S.round}節終了時点・残り${left}試合</div><h2 style="color:${col}">${title}</h2><p>${txt}</p>${kind!=='down'?shareBtn(`${title}${kind==='league'?' 🏆':kind==='promo'?' 🎉':''}\n第${S.round}節終了時点`,{ban:kind==='league'?pick(['王者の誇り','この街に星を','俺たちが王者だ','歴史に名を刻め']):kind==='promo'?pick(['ありがとう 最高の1年','上で会おう','この街の誇り','歴史を変えた']):kind==='safe'?pick(['来季もここで','共に戦い抜いた','この場所を守った']):'共に上へ',tone:'pos'},'横断幕の写真でシェア'):''}</div>`)};
   if(canPass===0)pop('cl_title','league',`${DIVN[d]}優勝が確定！`,`残り${left}試合を残して、${club}の${DIVN[d]}優勝が決まった！ スタジアムは歓喜に包まれた。${d>1?`${DIVN[d-1]}昇格も同時に決定。`:''}`,'var(--ok)');
   else if(d>1&&canPass<=1)pop('cl_promo','promo',`${DIVN[d-1]}昇格が確定！`,`2位以内が確定し、来季の${DIVN[d-1]}昇格が決まった！ 残りの試合は優勝を目指して戦う。`,'var(--ok)');
   else if(d>1&&canPass<=5)pop('cl_po','po','昇格プレーオフ進出が確定',`6位以内が確定し、昇格プレーオフへの出場が決まった。${canPass<=2?'まだ自動昇格の可能性もある。':''}`,'var(--acc2)');
@@ -2259,7 +2259,7 @@ function showEnd(){
   const E=S.endData;
   const mv=E.move<0?`<h2 style="color:var(--ok)">${DIVN[E.div-1]}昇格</h2>`:E.move>0?`<h2 style="color:var(--bad)">${DIVN[E.div+1]}降格</h2>`:'';
   const po=(E.div===2?poHTML(E.po2,2):'')+(E.div===3?poHTML(E.po3,3):'');
-  modal(`${E.rank===1?celebrate('league'):E.move<0?celebrate('promo'):''}<div class="in"><h2>${S.season}年目 終了</h2>${E.rank===1?'<h2>優勝</h2>':''}${mv}<p>${DIVN[E.div]} ${E.rank}位（目標「${esc(S.target.txt)}」${E.hit?'達成':'未達'}）</p>
+  modal(`${E.rank===1?celebrate('league'):E.move<0?celebrate('promo'):''}<div class="in"><h2>${S.season}年目 終了</h2>${E.rank===1?'<h2>優勝</h2>':''}${mv}${E.rank===1||E.move<0?shareBtn(`${E.rank===1?`${DIVN[E.div]}優勝！ 🏆`:`${DIVN[E.div-1]}昇格！ 🎉`}\n${NOW()}年 ${DIVN[E.div]} ${E.rank}位${E.rank===1&&E.move<0?`・${DIVN[E.div-1]}昇格`:''}`,{ban:E.rank===1?pick(['王者の誇り','この街に星を','俺たちが王者だ']):pick(['ありがとう 最高の1年','上で会おう','この街の誇り','歴史を変えた']),tone:'pos'},'横断幕の写真でシェア'):''}<p>${DIVN[E.div]} ${E.rank}位（目標「${esc(S.target.txt)}」${E.hit?'達成':'未達'}）</p>
   ${E.top?`<p class="sub">チーム得点王：${esc(E.top.name)}（${E.top.g}点）<br>方針の守り具合：${S.visions.map(k=>`${VISION[k].t} ${Math.round(S.adhs[k])}`).join('／')}</p>`:''}${po}</div>`,
   [{t:'社長の評価を聞く',c:'main',f:()=>{const r=applySeason();
     if(S.over){render();return}
