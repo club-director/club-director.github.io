@@ -393,6 +393,7 @@ function setupSeason(){
      ${row('補強資金',m.tb0,m.tb1)}
      <p class="sub" style="margin-top:8px">${m.up?`${DIVN[m.div]}はレベルが上がります。増えた補強資金で、開幕前の移籍期間にしっかり補強しよう。`:'収入が減るので、年俸の高い選手を抱えすぎないよう注意。'}</p></div>`);S.moveInfo=null}
   S.round=0;S.pledge=null;S.boos=0;S.win=null;S.fin={inc:{},exp:{}};S.flags={};S.endData=null;S.streak=0;S.bent={};S.last=null;
+  if(S.my!=null&&S.stadBuild)stadTick();
   S.squad.forEach(p=>{p.g=0;p.as=0;p.app=0;p.ck=p.ovr});S.ckFrom=1;starSeason();
   cupSetup();S.acl=null;if(S.aclQ){aclSetup(S.aclQ===2?2:1);S.aclQ=false}lcSetup();
   S.target=targetFor(ME());S.targetBase=S.target;S.tbExtra=S.tbExtraNext||0;S.tbExtraNext=0;S.targetSet=false;S.pending.unshift({type:'target_set'});S.cand={mgr:gen('mgr',6),sd:gen('sd',5)};S.msearch=null;if(S.season>1&&S.mgr)S.pending.splice(1,0,{type:'mgr_next',mname:S.mgr.name,interim:!!S.mgr.interim});
@@ -894,7 +895,19 @@ function winClose(){
 // ---- 人気と観客数 ----
 function formPts(n=5){const d=ME().div;let p=0,c=0;for(let r=S.round-1;r>=0&&c<n;r--){const m=(S.results[d][r]||[]).find(x=>x.h===S.my||x.a===S.my);if(!m)continue;const hm=m.h===S.my,gf=hm?m.hg:m.ag,ga=hm?m.ag:m.hg;p+=gf>ga?3:gf===ga?1:0;c++}return c?p/(c*3):0.5}
 function popParts(opp,der){const me=ME(),rk=S.round?myRank():10,six=opp?sixPt(opp.id):null;
-  return [['ファン数',me.fans,null],['サポーター満足',0.75+S.support/200,1],['最近の調子',0.85+formPts()*0.3,1],['順位',1.12-(rk-1)/19*0.24,1],['相手の人気',opp?1+(opp.pres-5)*0.04:1,1],['ダービー',der?1.35:1,1],['大一番',six?1.18:1,1]]}
+  return [['ファン数',me.fans,null],['サポーター満足',0.75+S.support/200,1],['最近の調子',0.85+formPts()*0.3,1],['順位',1.12-(rk-1)/19*0.24,1],['相手の人気',opp?1+(opp.pres-5)*0.04:1,1],['ダービー',der?1.35:1,1],['大一番',six?1.18:1,1],['専用スタジアム',hasSenyo()?1.12:1,1]]}
+// ---- 専用スタジアム（サッカー専用。陸上トラックがないので見やすく、観客が増える）----
+const SENYO=new Set(['鹿島アンドラーズ','浦和レッヅ','ジェフユナイデッド千葉','柏レイゾル','清水エスバルス','名古屋グランバス','京都サンガC.F.','ガンパ大阪','セレッゾ大阪','ヴィッゼル神戸','サンブレッチェ広島','アビスバ福岡','V・ヴァーレン長崎','ベガルダ仙台','ジュピロ磐田','サカン鳥栖','キラヴァンツ北九州','CF今治','CA長野パルセイロ','ツエーケン金沢','BR大宮アルディージャ']);
+const hasSenyo=()=>S.stadOwn!=null?S.stadOwn:SENYO.has(ME().name);
+const STAD_COST={1:1500,2:800,3:400},STAD_CAP={1:30000,2:18000,3:12000};
+function stadPlan(){const d=clamp(ME().div,1,3);return {cost:STAD_COST[d],cap:Math.max(S.cap,STAD_CAP[d])}}
+function startStadium(){if(hasSenyo()||S.stadBuild)return;const P=stadPlan(),down=Math.round(P.cost*0.3);if(S.money<down)return;
+  exp('スタジアム建設',down);S.stadBuild={left:2,inst:Math.round((P.cost-down)/2),cap:P.cap,y0:NOW()};S.trust=clamp(S.trust-4,-10,100);supWhy('専用スタジアム建設を発表',()=>{S.support=clamp(S.support+6,0,100)});
+  news(`専用スタジアムの建設を発表！（${P.cap.toLocaleString()}人収容・2シーズン後に完成）`);
+  queuePop(`${scene('stand',{ban:'新しい聖地へ',tone:'pos'})}<div class="in"><div class="sub">クラブの大きな決断</div><h2>専用スタジアム建設へ</h2><p>陸上トラックのない、サッカー専用のスタジアムを建てることが決まった。完成は${NOW()+2}年シーズンの開幕前。</p><div class="kv"><span>頭金（いま払う）</span><b>${yen(down)}</b></div><div class="kv"><span>残り（シーズン終了ごとに2回）</span><b>${yen(S.stadBuild.inst)} × 2</b></div><div class="kv"><span>収容人数</span><b>${P.cap.toLocaleString()}人</b></div><p class="sub">サポーター満足 +6・社長の信頼 −4</p>${shareBtn(`専用スタジアム建設へ\n${ME().name}、${P.cap.toLocaleString()}人のサッカー専用スタジアム`,{ban:'新しい聖地へ',tone:'pos'},'写真でシェア')}</div>`);render()}
+function stadTick(){const B=S.stadBuild;if(!B)return;exp('スタジアム建設',B.inst);B.left--;news(`専用スタジアム建設費 ${yen(B.inst)} を支払い`);
+  if(B.left>0)return;S.stadBuild=null;S.stadOwn=true;S.cap=Math.max(S.cap,B.cap);ME().fans=Math.round(ME().fans*1.06);supWhy('専用スタジアムが完成',()=>{S.support=clamp(S.support+8,0,100)});news(`専用スタジアムが完成！（収容 ${S.cap.toLocaleString()}人）`);
+  queuePop(`${celebrate('cup','この景色を待っていた')}<div class="in"><div class="sub">新スタジアム完成</div><h2>専用スタジアムが完成！</h2><p>ピッチとスタンドが近い、サッカー専用のスタジアム。来季からここがホームになる。</p><div class="kv"><span>収容人数</span><b>${S.cap.toLocaleString()}人</b></div><p class="sub">観客が集まりやすくなります（観客の見込み +12%）。サポーター満足 +8。</p>${shareBtn(`専用スタジアム完成！\n${ME().name}の新しいホーム ${S.cap.toLocaleString()}人`,{cel:'cup',ban:'この景色を待っていた'},'写真でシェア')}</div>`)}
 function popDemand(opp,der){return popParts(opp,der).reduce((a,[,v])=>a*v,1)}
 // ---- 10試合ごとの成長レポート ----
 function growthReport(){
@@ -2833,6 +2846,10 @@ function renderClub(){
   <div class="card"><h2>施設投資（社長の承認が必要）</h2><p class="sub">お金を使うので、社長の信頼が少し下がります。</p>
   ${[['train','練習場','選手の伸びが早くなる'],['youth','ユース施設','ユースから上がる選手が増え、質も上がる']].map(([k,n,h])=>{const lv=S.fac[k],c=FCOST[lv+1];return `<div class="kv" style="align-items:center"><div><b>${n} Lv${lv}</b><div class="sub">${h}</div></div>${lv<5?`<button class="btn sm" data-up="${k}" ${S.money<c?'disabled':''}>${yen(c)}</button>`:'<span class="sub">最大</span>'}</div>`}).join('')}
   <div class="kv" style="align-items:center"><div><b>スタジアム増築</b><div class="sub">収容 +${ext.toLocaleString()}人</div></div><button class="btn sm" id="ext" ${S.money<extC?'disabled':''}>${yen(extC)}</button></div></div>
+  <div class="card"><h2>ホームスタジアム</h2>${hasSenyo()?`<div class="kv"><span>種類</span><b>サッカー専用スタジアム</b></div><div class="kv"><span>収容人数</span><b>${S.cap.toLocaleString()}人</b></div><p class="sub">ピッチとスタンドが近く、観客が集まりやすい（観客の見込み +12%）。</p>`:S.stadBuild?`<div class="kv"><span>種類</span><b>陸上競技場（建設中の専用スタジアムあり）</b></div><div class="kv"><span>新スタジアム</span><b>${S.stadBuild.cap.toLocaleString()}人・${NOW()+S.stadBuild.left}年に完成</b></div><div class="kv"><span>残りの支払い</span><b>${yen(S.stadBuild.inst)} × ${S.stadBuild.left}回</b></div>`:(()=>{const P=stadPlan(),down=Math.round(P.cost*0.3);return `<div class="kv"><span>種類</span><b>陸上競技場（トラックあり）</b></div><div class="kv"><span>収容人数</span><b>${S.cap.toLocaleString()}人</b></div>
+   <p class="sub" style="margin-top:6px">サッカー専用スタジアムを建てると、観客が集まりやすくなり（+12%）、サポーターも喜びます。完成まで2シーズン。</p>
+   <div class="kv"><span>建設費（クラブの負担分）</span><b>${yen(P.cost)}</b></div><div class="kv"><span>いま払う頭金</span><b>${yen(down)}</b></div><div class="kv"><span>残り</span><b>シーズン終了ごとに ${yen(Math.round((P.cost-down)/2))} × 2回</b></div><div class="kv"><span>収容人数</span><b>${P.cap.toLocaleString()}人</b></div>
+   <button class="btn ${S.money>=down?'main':''} sm" id="stadBtn" style="margin-top:8px" ${S.money<down?'disabled':''}>${S.money<down?`頭金 ${yen(down)} が足りません`:'専用スタジアムを建てる'}</button><p class="sub" style="font-size:12px">支払いで資金がマイナスになると赤字になるので注意。社長の信頼 −4。</p>`})()}</div>
   <div class="card"><h2>トロフィー棚</h2>${trophyShelf(S.titles||[],'まだタイトルはありません。リーグ優勝、昇格、ニッポン杯、Nリーグカップ、アジアチャンピオンズカップを目指そう。')}
    ${(S.myTitles||[]).some(t=>t.club!==ME().name)?`<h3 style="margin-top:12px">あなた個人のタイトル（前のクラブも含む）</h3>${trophyShelf(S.myTitles,'')}`:''}</div>
   <div class="card"><h2>クラブの殿堂</h2>${(S.hof||[]).length?S.hof.map(x=>`<div class="kv"><span><b>${esc(x.name)}</b> <span class="sub">${x.type==='mgr'?'監督':x.pos}・${x.years}</span><br><span class="sub" style="font-size:12px">${esc(x.why)}</span></span><b style="font-size:13px;white-space:nowrap">${x.type==='mgr'?esc(x.rec):`${x.app} APPS ${x.g}G`}</b></div>`).join(''):'<p class="sub">長くクラブを支えた選手が引退したり、実績のある監督が去ったりすると、ここに名前が刻まれます。</p>'}</div>
@@ -2840,7 +2857,7 @@ function renderClub(){
   <div class="card"><h2>あなたの歩み</h2>${(S.resume||[]).length?`<div class="sub" style="margin-bottom:6px">これまでのクラブ：${S.resume.map(r=>`${esc(r.club)}（${r.from}〜${r.to}・タイトル${r.titles}）`).join(' → ')} → <b style="color:var(--ink)">${esc(ME().name)}</b></div>`:''}${S.history.length?`<ul class="news">${S.history.map(h=>`<li>${h.season}年目：${DIVN[h.div]} ${h.rank}位${h.rank===1?'（優勝）':''}${h.move<0?'　昇格':h.move>0?'　降格':''}　<span class="sub">${h.pledge?`公約 ${esc(h.pledge)}　`:''}方針 ${esc(VISION[h.vision]?VISION[h.vision].t:h.vision||'')} 守り具合${h.adh}</span></li>`).join('')}</ul>`:'<p class="sub">まだ記録はありません</p>'}</div>
   <div class="card btns"><button class="btn" id="repBtn">📜 これまでの歩みをまとめて見る・共有する</button>${isStandalone()?'':'<button class="btn" id="instBtn2">📲 ホーム画面に追加する</button>'}<button class="btn" id="updBtn">🔄 最新版に更新する</button><button class="btn" id="tutBtn">はじめてガイドをもう一度</button><button class="btn bad" id="resetBtn">はじめからやり直す</button></div>`;
   // セクション分け（スクロールを減らす）
-  const SEC={'トロフィー棚':'記録','クラブの殿堂':'記録','クラブの年表':'記録','お金の見通し':'お金','クラブの方針':'方針','補強の準備':'方針','補強は方針に沿っている？':'方針','お金':'お金','施設投資':'お金','スポンサー':'スポンサー','観客動員と人気':'観客','ゴール裏の横断幕':'観客','トロフィー':'記録','あなたの歩み':'記録','クラブ情報':'記録'};
+  const SEC={'トロフィー棚':'記録','クラブの殿堂':'記録','クラブの年表':'記録','お金の見通し':'お金','クラブの方針':'方針','補強の準備':'方針','補強は方針に沿っている？':'方針','お金':'お金','施設投資':'お金','スポンサー':'スポンサー','観客動員と人気':'観客','ホームスタジアム':'観客','ゴール裏の横断幕':'観客','トロフィー':'記録','あなたの歩み':'記録','クラブ情報':'記録'};
   const cards=[...$('main').children];cards.forEach(c=>{const t=(c.querySelector('h2')||{}).textContent||'';const k=Object.keys(SEC).find(x=>t.startsWith(x));c.dataset.sec=k?SEC[k]:'記録'});
   const segs=['方針','お金','スポンサー','観客','記録'];
   const sg=document.createElement('div');sg.className='seg';sg.style.position='sticky';sg.style.top='6px';sg.style.zIndex='4';sg.innerHTML=segs.map(s=>`<button data-sec="${s}" class="${clubSec===s?'on':''}">${s}</button>`).join('');
@@ -2851,6 +2868,7 @@ function renderClub(){
   {const ok=$('planOk');if(ok)ok.onclick=confirmPlan}
   if($('visChange'))$('visChange').onclick=()=>chooseVision(null,true);
   $('main').querySelectorAll('[data-up]').forEach(b=>b.onclick=()=>{const k=b.dataset.up,lv=S.fac[k],c=FCOST[lv+1];exp('施設投資',c);S.fac[k]++;S.trust=clamp(S.trust-2,-10,100);news(`${k==='train'?'練習場':'ユース施設'}をLv${lv+1}に`);render()});
+  {const sb=document.getElementById('stadBtn');if(sb)sb.onclick=()=>modal(`<div class="in"><h2>専用スタジアムを建てますか？</h2><p>頭金 ${yen(Math.round(stadPlan().cost*0.3))} をいま払い、残りはシーズン終了ごとに2回払います。完成は2シーズン後です。</p></div>`,[{t:'やめる'},{t:'建てる',c:'main',f:()=>{startStadium();save()}}])}
   $('ext').onclick=()=>{exp('施設投資',extC);S.cap+=ext;S.trust=clamp(S.trust-3,-10,100);news(`スタジアムを増築（収容 ${S.cap.toLocaleString()}人）`);render()};
   {const ub=document.getElementById('updBtn');if(ub)ub.onclick=()=>{try{save()}catch(e){}if(/github\.io$/.test(location.hostname))location.replace(location.pathname+'?v='+Date.now());else location.reload()}}
   $('tutBtn').onclick=()=>{tab='home';render();scrollTo(0,0);tutorial(0)};{const ib=document.getElementById('instBtn2');if(ib)ib.onclick=showInstall}{const rb=document.getElementById('repBtn');if(rb)rb.onclick=()=>modal(`<div class="in"><div class="sub">強化ディレクターとして</div><h2>これまでの歩み</h2></div>${careerReport()}`,[{t:'閉じる',c:'main'}])}
@@ -2866,7 +2884,7 @@ checkClinch=wrapWhy(checkClinch,'優勝・昇格などが決まった');applySea
 sellPlayer=wrapWhy(sellPlayer,(p)=>p&&p.home?`ユース出身の${p.name}を放出`:p&&p.local?`地元出身の${p.name}を放出`:'選手の放出');fireMgr=wrapWhy(fireMgr,'監督の解任');hire=wrapWhy(hire,(k)=>k==='mgr'?'新監督の人選へのSNSの反応':'SDの指名');
 makePledge=wrapWhy(makePledge,'開幕前の目標発表');chooseVision=wrapWhy(chooseVision,'クラブの方針を変更');logSD=wrapWhy(logSD,(t,j)=>j&&j.ok===false?'方針と違う補強・放出に不満':j&&j.ok===true?'方針どおりの補強・放出':'SDの補強・放出');
 // ---- 新しい版が出ていたら自動で読み込み直す（ホーム画面のアプリは古い版が残りやすいため）----
-const APP_VER='1797254136';
+const APP_VER='1797254376';
 function checkUpdate(auto){try{if(!/github\.io$/.test(location.hostname)||typeof fetch!=='function')return;fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=/APP_VER ?= ?'(\w+)'/.exec(t);if(!m||m[1]===APP_VER)return;try{save()}catch(e){}
   if(auto){let done=null;try{done=sessionStorage.getItem('upd')}catch(e){}if(done!==m[1]){try{sessionStorage.setItem('upd',m[1])}catch(e){}location.replace(location.pathname+'?v='+m[1]);return}}
   const d=document.createElement('div');d.style.cssText='position:fixed;left:12px;right:12px;top:calc(10px + env(safe-area-inset-top));z-index:60;background:var(--acc);color:#fff;border-radius:14px;padding:12px 14px;font-weight:700;display:flex;justify-content:space-between;align-items:center;gap:10px;box-shadow:0 8px 24px rgba(0,0,0,.4)';d.innerHTML='新しいバージョンがあります<button class="btn sm" style="background:#fff;color:#222;border:0">更新する</button>';d.querySelector('button').onclick=()=>location.replace(location.pathname+'?v='+m[1]);document.body.appendChild(d)}).catch(()=>{})}catch(e){}}
