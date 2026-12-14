@@ -1772,7 +1772,7 @@ function renderHeader(){
   if(S.my==null){document.documentElement.style.setProperty('--club','#5a1f2a');$('hdr').innerHTML='<div class="t">Nippon Pro Football League</div><h1>クラブディレクター物語</h1><div class="row">強化責任者として、クラブを勝たせる</div>';return}
   const me=ME();document.documentElement.style.setProperty('--club',`color-mix(in srgb,${clubCol(me)[0]} ${lum(clubCol(me)[0])>0.6?50:72}%,#000)`);
   $('hdr').innerHTML=`<div class="hd">${crest(me,40)}<div style="flex:1"><div class="t">${S.season}年目　${DIVN[me.div]}　第${S.round}節 / ${ROUNDS}</div><h1>${esc(me.name)}</h1></div></div>
-  <div class="row"><span><b>${myRank()}位</b></span><span>資金 <b>${yen(S.money)}</b></span><span>補強資金 <b>${yen(tBudget())}</b></span><span>信頼 <b>${Math.round(S.trust)}</b></span></div>`;
+  <div class="row"><span><b>${myRank()}位</b></span><span>資金 <b>${yen(S.money)}</b></span>${S.round<ROUNDS?(()=>{const F=forecast(),spr=Math.max(20,(F.inc_.gate+F.inc_.sp)*0.12),lo=F.end-spr,hi=F.end+spr;return `<span>終了時の見込み <b style="color:${hi<0?'var(--bad)':lo<0?'var(--po)':'inherit'}">${yen(lo).replace(/円$/,'')}〜${yen(hi)}</b></span>`})():''}<span>補強資金 <b>${yen(tBudget())}</b></span><span>信頼 <b>${Math.round(S.trust)}</b></span></div>`;
 }
 // もういない選手についての相談（移籍オファー・契約更新・移籍志願など）は取り下げる
 const PID_EV=['sd_offer','star_renew','wish','young'];
