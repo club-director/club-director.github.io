@@ -592,7 +592,14 @@ function faceLost(p,how){if(!isFace(p))return;S.face=null;const sold=how==='sold
   if(S.round<ROUNDS){S.pb={r:S.round+1,ctx:'クラブの顔の放出',kind:'neg',face:1,text:pick(['象徴を売るのか','魂まで売るな','フロントは何を守るのか','背番号の重みを忘れるな','俺たちの誇りを返せ'])};(S.banLog=S.banLog||[]).unshift({s:S.season,r:S.round+1,ctx:S.pb.ctx,text:S.pb.text})}
   news(`クラブの顔だった${p.name}が${sold?'移籍':'退団'}。サポーターから怒りの声`)}
 function setFace(p){if(!canFace())return;S.faceS=faceKey();if(isFace(p)){S.face=null;news(`${p.name}のクラブの顔の指名を外した`)}else{const o=faceP();S.face=p.id;news(`${p.name}をクラブの顔に指名${o?`（${o.name}から交代）`:''}`);supWhy(`${p.name}をクラブの顔に指名`,()=>{S.support=clamp(S.support+3,0,100)})}render()}
-function sellPlayer(p,fee,to){faceLost(p,'sold');hofCheck(p,`${to}へ移籍`);S.squad=S.squad.filter(x=>x!==p);inc('移籍金',fee);S.tbExtra=(S.tbExtra||0)+fee;news(`${p.name}（${p.pos}・総合${Math.round(p.ovr)}）が${to}へ移籍。移籍金 ${yen(fee)}`);
+// クラブ史上最高額での売却（はじめの記録はカテゴリーに合わせた目安）
+function recordSale(p,fee,to){const base={1:300,2:100,3:30}[clamp(ME().div,1,3)];const prev=S.recSale||{fee:base};if(fee<=prev.fee||fee<8)return;S.recSale={fee,name:p.name,to,y:NOW()};
+  const rec={fee,name:p.name,pos:p.pos,age:p.age,to,prev:prev.name?prev.fee:null};news(`${p.name}の移籍金 ${yen(fee)} はクラブ史上最高額！`);
+  queuePop(`${scene('press')}<div class="in"><div class="sub" style="letter-spacing:.12em;color:#d9b45a;font-weight:700">CLUB RECORD</div><h2>クラブ史上最高額での売却</h2>
+   <div style="text-align:center;margin:10px 0 4px"><div style="font-family:'Shippori Mincho B1',serif;font-size:44px;font-weight:800;color:#e8c56a;line-height:1.1">${yen(fee)}</div><div style="font-size:15px;margin-top:4px"><b>${esc(p.name)}</b>（${p.pos}・${p.age}歳）→ ${esc(to)}</div></div>
+   <p class="sub" style="text-align:center">${prev.name?`これまでの最高額は${esc(prev.name)}の ${yen(prev.fee)}。`:'クラブの歴史に残る大型移籍。'}</p>
+   ${shareBtn(`クラブ史上最高額で売却\n${p.name} → ${to}　${yen(fee)}`,{rec},'写真でシェア')}</div>`)}
+function sellPlayer(p,fee,to){faceLost(p,'sold');recordSale(p,fee,to);hofCheck(p,`${to}へ移籍`);S.squad=S.squad.filter(x=>x!==p);inc('移籍金',fee);S.tbExtra=(S.tbExtra||0)+fee;news(`${p.name}（${p.pos}・総合${Math.round(p.ovr)}）が${to}へ移籍。移籍金 ${yen(fee)}`);
   if(p.home){S.support-=has('地元')||has('生え抜き')?8:3;spBy('地元愛').forEach(s=>s.mood-=8)}fillSquad()}
 // ---- 移籍の能力値は「推定」しか分からない。入団後しばらくして本当の実力が見える ----
 function mask(p,sc){if(p.hid)return p;const est=Math.round(p.ovr),spread=(1.3-sc)*4.5+(isF(p)?2:0),r=Math.random();
@@ -2203,7 +2210,7 @@ function shareBtn(text,sc,lab){const L=String(text).split('\n').map(s=>s.trim())
 function svgImg(svg,w,h){return new Promise(res=>{const cs=getComputedStyle(document.documentElement);let s=svg.replace(/var\((--[\w-]+)\)/g,(m,v)=>cs.getPropertyValue(v).trim()||'#333');s=s.replace(/<svg /,`<svg xmlns="http://www.w3.org/2000/svg" ${/<svg[^>]*\swidth=/.test(s)?'':`width="${w}" height="${h}" `}`);const im=new Image();im.onload=()=>res(im);im.onerror=()=>res(null);im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(s)})}
 function shareURL(){return typeof GAME_URL!=='undefined'?GAME_URL:'https://club-director.github.io/'}
 function wrapLines(ctx,t,maxW){const out=[];let line='';for(const ch of [...t]){if(ctx.measureText(line+ch).width>maxW&&line){out.push(line);line=ch}else line+=ch}if(line)out.push(line);return out}
-function makeCard(title,sub,sc){if(sc)return makeSceneCard(title,sub,sc);return new Promise(res=>{const W=1200,H=675,cv=document.createElement('canvas');cv.width=W;cv.height=H;const x=cv.getContext('2d'),me=ME(),hh=hue(me.name);
+function makeCard(title,sub,sc){if(sc&&sc.rec)return makeRecordCard(sc.rec);if(sc)return makeSceneCard(title,sub,sc);return new Promise(res=>{const W=1200,H=675,cv=document.createElement('canvas');cv.width=W;cv.height=H;const x=cv.getContext('2d'),me=ME(),hh=hue(me.name);
   const g=x.createLinearGradient(0,0,W,H);g.addColorStop(0,`hsl(${hh},45%,22%)`);g.addColorStop(1,'#0d0e11');x.fillStyle=g;x.fillRect(0,0,W,H);
   x.globalAlpha=.08;x.fillStyle='#fff';for(let i=-H;i<W;i+=46){x.beginPath();x.moveTo(i,H);x.lineTo(i+H,0);x.lineTo(i+H+18,0);x.lineTo(i+18,H);x.fill()}x.globalAlpha=1;
   x.fillStyle=clubCol(me)[0];x.fillRect(0,0,W,10);
@@ -2214,6 +2221,37 @@ function makeCard(title,sub,sc){if(sc)return makeSceneCard(title,sub,sc);return 
   x.font=`500 34px ${G}`;x.fillStyle='rgba(255,255,255,.85)';(sub||[]).slice(0,2).forEach((s,i)=>x.fillText(s.length>34?s.slice(0,33)+'…':s,72,top+(lines.length-1)*fs*1.15+fs*0.35+56+i*48));
   x.fillStyle='rgba(255,255,255,.55)';x.font=`600 28px ${G}`;x.fillText('クラブディレクター物語',70,H-46);x.textAlign='right';x.font=`26px ${G}`;x.fillText(shareURL().replace(/^https?:\/\//,'').replace(/\/$/,''),W-60,H-46);x.textAlign='left';
   const img=new Image(),svg=crest(me,120).replace(/<svg /,'<svg xmlns="http://www.w3.org/2000/svg" ');img.onload=()=>{x.drawImage(img,60,52,120,120);cv.toBlob(b=>res(b),'image/png')};img.onerror=()=>cv.toBlob(b=>res(b),'image/png');img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg)})}
+// 最高額での売却のシェア画像：光の差すスタジオに、クラブカラーのユニフォームの選手と金色の移籍金
+const dk=h=>{const m=/^#(..)(..)(..)$/.exec(h);if(!m)return h;return '#'+[m[1],m[2],m[3]].map(v=>Math.round(parseInt(v,16)*0.62).toString(16).padStart(2,'0')).join('')};
+async function makeRecordCard(r){const W=1200,H=675,cv=document.createElement('canvas');cv.width=W;cv.height=H;const x=cv.getContext('2d'),me=ME(),[c1,c2]=clubCol(me);
+  const F='"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif',G='"Hiragino Sans","Noto Sans JP",system-ui,sans-serif';
+  x.fillStyle='#07080b';x.fillRect(0,0,W,H);
+  let g=x.createRadialGradient(880,300,40,880,300,620);g.addColorStop(0,c1);g.addColorStop(.55,'rgba(10,11,15,.6)');g.addColorStop(1,'rgba(7,8,11,0)');x.globalAlpha=.75;x.fillStyle=g;x.fillRect(0,0,W,H);x.globalAlpha=1;
+  // 光の筋
+  x.save();x.globalCompositeOperation='lighter';[[760,.10],[860,.14],[960,.09],[1060,.12]].forEach(([cx,a])=>{const lg=x.createLinearGradient(cx,0,cx,H);lg.addColorStop(0,`rgba(255,240,200,${a})`);lg.addColorStop(1,'rgba(255,240,200,0)');x.fillStyle=lg;x.beginPath();x.moveTo(cx-18,0);x.lineTo(cx+18,0);x.lineTo(cx+140,H);x.lineTo(cx-140,H);x.closePath();x.fill()});x.restore();
+  // 選手のシルエット（クラブカラーのユニフォーム）
+  x.save();x.translate(900,120);const sk='#16181d';
+  x.fillStyle='rgba(0,0,0,.45)';x.beginPath();x.ellipse(0,540,170,26,0,0,Math.PI*2);x.fill();
+  x.fillStyle=sk;x.beginPath();x.moveTo(-58,330);x.lineTo(-80,530);x.lineTo(-40,532);x.lineTo(-8,350);x.lineTo(8,350);x.lineTo(40,532);x.lineTo(80,530);x.lineTo(58,330);x.closePath();x.fill();
+  x.fillStyle='#f2f2f2';x.fillRect(-64,300,128,60);
+  const jg=x.createLinearGradient(-110,110,110,330);jg.addColorStop(0,c1);jg.addColorStop(1,dk(c1));x.fillStyle=jg;
+  x.beginPath();x.moveTo(-70,112);x.quadraticCurveTo(0,96,70,112);x.lineTo(150,170);x.lineTo(118,232);x.lineTo(80,205);x.lineTo(74,320);x.lineTo(-74,320);x.lineTo(-80,205);x.lineTo(-118,232);x.lineTo(-150,170);x.closePath();x.fill();
+  x.fillStyle=c2;x.globalAlpha=.9;x.fillRect(-74,190,148,22);x.globalAlpha=1;
+  x.strokeStyle=sk;x.lineWidth=26;x.lineCap='round';x.beginPath();x.moveTo(128,190);x.lineTo(190,90);x.lineTo(205,0);x.stroke();x.beginPath();x.moveTo(-128,200);x.lineTo(-150,300);x.stroke();
+  x.fillStyle=sk;x.beginPath();x.arc(0,54,52,0,Math.PI*2);x.fill();x.fillRect(-20,90,40,26);
+  x.fillStyle='rgba(255,255,255,.9)';x.font=`900 64px ${G}`;x.textAlign='center';x.fillText(r.pos==='FW'?'9':r.pos==='MF'?'10':r.pos==='DF'?'4':'1',0,290);x.restore();
+  x.textAlign='left';
+  // 文字
+  x.fillStyle='#d9b45a';x.font=`700 26px ${G}`;x.fillText('C L U B   R E C O R D',64,108);
+  x.fillStyle='#fff';x.font=`800 44px ${F}`;x.fillText('クラブ史上最高額',64,172);
+  let fs=150;const ft=yen(r.fee);x.font=`900 ${fs}px ${F}`;while(x.measureText(ft).width>640&&fs>80){fs-=6;x.font=`900 ${fs}px ${F}`}
+  const gg=x.createLinearGradient(0,210,0,210+fs);gg.addColorStop(0,'#fff3c4');gg.addColorStop(.5,'#e2b23a');gg.addColorStop(1,'#9a6c14');x.fillStyle=gg;x.shadowColor='rgba(226,178,58,.45)';x.shadowBlur=30;x.fillText(ft,60,200+fs*0.9);x.shadowBlur=0;
+  const ny=200+fs*0.9+70;x.fillStyle='#fff';x.font=`800 48px ${G}`;let nm=r.name;x.fillText(nm,64,ny);
+  x.fillStyle='rgba(255,255,255,.8)';x.font=`500 28px ${G}`;const tt=`${r.pos}・${r.age}歳　→ ${r.to}`;x.fillText(tt.length>30?tt.slice(0,29)+'…':tt,66,ny+48);
+  const ci=await svgImg(crest(me,60),60,60);if(ci)x.drawImage(ci,60,H-84,46,46);
+  x.font=`600 26px ${G}`;x.fillStyle='rgba(255,255,255,.8)';x.fillText(me.name,118,H-52);x.fillStyle='rgba(255,255,255,.5)';x.textAlign='right';x.font=`24px ${G}`;x.fillText('クラブディレクター物語　'+shareURL().replace(/^https?:\/\//,'').replace(/\/$/,''),W-56,H-52);x.textAlign='left';
+  x.fillStyle='#d9b45a';x.fillRect(0,0,W,6);
+  return await new Promise(res=>cv.toBlob(b=>res(b),'image/png'))}
 async function makeSceneCard(title,sub,sc){const cel=sc.cel,W=1200,H=cel?800:675,cv=document.createElement('canvas');cv.width=W;cv.height=H;const x=cv.getContext('2d'),me=ME(),hh=hue(me.name);
   x.fillStyle='#0d0e11';x.fillRect(0,0,W,H);
   const SH=cel?600:470;
@@ -2828,7 +2866,7 @@ checkClinch=wrapWhy(checkClinch,'優勝・昇格などが決まった');applySea
 sellPlayer=wrapWhy(sellPlayer,(p)=>p&&p.home?`ユース出身の${p.name}を放出`:p&&p.local?`地元出身の${p.name}を放出`:'選手の放出');fireMgr=wrapWhy(fireMgr,'監督の解任');hire=wrapWhy(hire,(k)=>k==='mgr'?'新監督の人選へのSNSの反応':'SDの指名');
 makePledge=wrapWhy(makePledge,'開幕前の目標発表');chooseVision=wrapWhy(chooseVision,'クラブの方針を変更');logSD=wrapWhy(logSD,(t,j)=>j&&j.ok===false?'方針と違う補強・放出に不満':j&&j.ok===true?'方針どおりの補強・放出':'SDの補強・放出');
 // ---- 新しい版が出ていたら自動で読み込み直す（ホーム画面のアプリは古い版が残りやすいため）----
-const APP_VER='1797254050';
+const APP_VER='1797254136';
 function checkUpdate(auto){try{if(!/github\.io$/.test(location.hostname)||typeof fetch!=='function')return;fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=/APP_VER ?= ?'(\w+)'/.exec(t);if(!m||m[1]===APP_VER)return;try{save()}catch(e){}
   if(auto){let done=null;try{done=sessionStorage.getItem('upd')}catch(e){}if(done!==m[1]){try{sessionStorage.setItem('upd',m[1])}catch(e){}location.replace(location.pathname+'?v='+m[1]);return}}
   const d=document.createElement('div');d.style.cssText='position:fixed;left:12px;right:12px;top:calc(10px + env(safe-area-inset-top));z-index:60;background:var(--acc);color:#fff;border-radius:14px;padding:12px 14px;font-weight:700;display:flex;justify-content:space-between;align-items:center;gap:10px;box-shadow:0 8px 24px rgba(0,0,0,.4)';d.innerHTML='新しいバージョンがあります<button class="btn sm" style="background:#fff;color:#222;border:0">更新する</button>';d.querySelector('button').onclick=()=>location.replace(location.pathname+'?v='+m[1]);document.body.appendChild(d)}).catch(()=>{})}catch(e){}}
