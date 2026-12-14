@@ -567,9 +567,10 @@ function mgrTenure(m){return m.hiredS==null?99:(S.season-m.hiredS)*ROUNDS+S.roun
 function purgeMgrEv(){const before=S.pending.length;S.pending=S.pending.filter(e=>!MGR_EV.includes(e.type)&&e.type!=='poach'&&!(e.type==='renew'&&e.kind==='mgr'));return before-S.pending.length}
 function vacateMgr(){purgeMgrEv();const pv=S.prevTac;S.mgr=makeInterim();if(pv&&Math.random()<0.7)S.mgr.fm=pv.fm;tacCarry(S.mgr);if(S.round>0){const L=S.cand.mgr.filter(p=>p.resv||joinChance(p)>=0.5).sort((a,b)=>(b.resv||0)-(a.resv||0));S.cand.mgr=L.slice(0,Math.max(2,L.filter(p=>p.resv).length))}news(`ヘッドコーチの${S.mgr.name}さんが暫定監督に就任`)}
 // オフの監督交代：その場で後任候補を揃えて、スタッフ画面へ
+if(typeof window!=='undefined')window.goTab=t=>{const m=$('modal');if(m)m.style.display='none';tab=t;if(t==='staff')candTab='mgr';render();scrollTo(0,0);setTimeout(flushPop,0)};
 function offseasonPick(fromInterim){const n=ri(3,5),add=gen('mgr',n);add.forEach(p=>p.fresh=1);S.cand.mgr=add.concat(S.cand.mgr||[]).slice(0,9);S.flags.preSearch=1;S.msearch=null;
-  tab='staff';candTab='mgr';news(`オフの監督探しで後任候補が揃った（${S.cand.mgr.length}人）`);
-  queuePop(`${scene('office')}<div class="in"><div class="sub">来季の監督</div><h2>後任を選ぼう</h2><p>オフなので、後任候補がすぐに揃いました（${S.cand.mgr.length}人）。<b>スタッフ</b>画面の候補から指名してください。</p><p class="sub">${S.mgr&&S.mgr.interim?`いまはヘッドコーチの${esc(S.mgr.name)}さんが暫定監督です。「正式な監督にする」を押せば、そのまま来季の監督にもできます。`:''}</p></div>`)}
+  candTab='mgr';news(`オフの監督探しで後任候補が揃った（${S.cand.mgr.length}人）`);
+  queuePop(`${scene('office')}<div class="in"><div class="sub">来季の監督</div><h2>後任を選ぼう</h2><p>オフなので、後任候補がすぐに揃いました（${S.cand.mgr.length}人）。<b>スタッフ</b>画面の候補から指名してください。</p><button class="btn main" style="width:100%;margin:4px 0 8px" onclick="window.goTab&&goTab('staff')">スタッフ画面で候補を見る</button><p class="sub">${S.mgr&&S.mgr.interim?`いまはヘッドコーチの${esc(S.mgr.name)}さんが暫定監督です。「正式な監督にする」を押せば、そのまま来季の監督にもできます。`:''}</p></div>`)}
 function promoteInterim(){const m=S.mgr;if(!m||!m.interim)return;m.hiredS=S.season;m.hiredR=S.round;m.interim=false;m.years=2;m.sal=+Math.max(m.sal*2.2,1.9*Math.exp(avgOf(m,MGR_ATTR)*0.045)*0.75).toFixed(1);
   m.type=MGR_TYPE[MGR_ATTR.reduce((a,[k])=>m[k]>m[a]?k:a,MGR_ATTR[0][0])];S.msearch=null;S.morale=clamp(S.morale+4,0,100);news(`暫定監督の${m.name}さんを正式な監督に（2年契約・年俸 ${yen(m.sal)}）`);S.sns=snsMgr(m,'promo')}
 function startSearch(){exp('調査費',3);
@@ -2938,7 +2939,7 @@ checkClinch=wrapWhy(checkClinch,'優勝・昇格などが決まった');applySea
 sellPlayer=wrapWhy(sellPlayer,(p)=>p&&p.home?`ユース出身の${p.name}を放出`:p&&p.local?`地元出身の${p.name}を放出`:'選手の放出');fireMgr=wrapWhy(fireMgr,'監督の解任');hire=wrapWhy(hire,(k)=>k==='mgr'?'新監督の人選へのSNSの反応':'SDの指名');
 makePledge=wrapWhy(makePledge,'開幕前の目標発表');chooseVision=wrapWhy(chooseVision,'クラブの方針を変更');logSD=wrapWhy(logSD,(t,j)=>j&&j.ok===false?'方針と違う補強・放出に不満':j&&j.ok===true?'方針どおりの補強・放出':'SDの補強・放出');
 // ---- 新しい版が出ていたら自動で読み込み直す（ホーム画面のアプリは古い版が残りやすいため）----
-const APP_VER='1797257905';
+const APP_VER='1797259012';
 function checkUpdate(auto){try{if(!/github\.io$/.test(location.hostname)||typeof fetch!=='function')return;fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=/APP_VER ?= ?'(\w+)'/.exec(t);if(!m||m[1]===APP_VER)return;try{save()}catch(e){}
   if(auto){let done=null;try{done=sessionStorage.getItem('upd')}catch(e){}if(done!==m[1]){try{sessionStorage.setItem('upd',m[1])}catch(e){}location.replace(location.pathname+'?v='+m[1]);return}}
   const d=document.createElement('div');d.style.cssText='position:fixed;left:12px;right:12px;top:calc(10px + env(safe-area-inset-top));z-index:60;background:var(--acc);color:#fff;border-radius:14px;padding:12px 14px;font-weight:700;display:flex;justify-content:space-between;align-items:center;gap:10px;box-shadow:0 8px 24px rgba(0,0,0,.4)';d.innerHTML='新しいバージョンがあります<button class="btn sm" style="background:#fff;color:#222;border:0">更新する</button>';d.querySelector('button').onclick=()=>location.replace(location.pathname+'?v='+m[1]);document.body.appendChild(d)}).catch(()=>{})}catch(e){}}
