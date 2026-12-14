@@ -592,7 +592,7 @@ function intlTick(){if(!INTL_AT.includes(S.round))return;const called=[];
   if(!called.length)return;const jp=called.filter(p=>natOf(p)==='日本');
   supWhy('代表選手を輩出',()=>{S.support=clamp(S.support+Math.min(3,called.length)+(jp.length?1:0),0,100)});S.trust=clamp(S.trust+(jp.length?1:0.5),-10,100);spBy('露出重視').forEach(s=>s.mood=clamp(s.mood+3*called.length,0,100));ME().fans=Math.round(ME().fans*(1+0.003*called.length));
   called.forEach(p=>news(`${p.name}が${natOf(p)}代表に選出（通算${p.caps[natOf(p)]}回目）`));
-  queuePop(`${scene('press')}<div class="in"><div class="sub">代表ウィーク</div><h2>代表に${called.length}人が選出</h2>${called.map(p=>`<div class="kv"><span><b>${esc(p.name)}</b> <span class="sub">${p.pos}・${p.age}歳・総合${Math.round(p.ovr)}</span></span><b>${natOf(p)}代表${p.caps[natOf(p)]>1?`（${p.caps[natOf(p)]}回目）`:'（初選出！）'}</b></div>`).join('')}<p class="sub">${jp.length?'日本代表を輩出したことで、クラブの注目度が上がった。':'クラブの名前が海外にも広まった。'}代表戦で調子を上げて戻ってくるが、ケガのリスクもある。</p>${shareBtn(`${ME().name}から代表選出🇯🇵🌏\n${called.map(p=>`${p.name}（${natOf(p)}代表${p.caps[natOf(p)]>1?'':'・初選出'}）`).join('\n')}`)}</div>`)}
+  queuePop(`${scene('press')}<div class="in"><div class="sub">代表ウィーク</div><h2>代表に${called.length}人が選出</h2>${called.map(p=>`<div class="kv"><span><b>${esc(p.name)}</b> <span class="sub">${p.pos}・${p.age}歳・総合${Math.round(p.ovr)}</span></span><b>${natOf(p)}代表${p.caps[natOf(p)]>1?`（${p.caps[natOf(p)]}回目）`:'（初選出！）'}</b></div>`).join('')}<p class="sub">${jp.length?'日本代表を輩出したことで、クラブの注目度が上がった。':'クラブの名前が海外にも広まった。'}代表戦で調子を上げて戻ってくるが、ケガのリスクもある。</p>${shareBtn(`${called.length>1?`代表に${called.length}人選出`:`${natOf(called[0])}代表に選出`}\n${called.slice(0,2).map(p=>`${p.name}（${natOf(p)}${p.caps[natOf(p)]>1?'':'・初選出'}）`).join('\n')}`)}</div>`)}
 function revealTick(){
   S.squad.filter(p=>p.hid&&S.round>=(p.rev??0)).forEach(p=>{p.hid=0;const d=Math.round(p.ovr-p.est);
     if(d>=5){news(`大当たり！ ${p.name}の本当の実力は総合${Math.round(p.ovr)}（推定${p.est}）`);S.support=clamp(S.support+2,0,100);
@@ -903,7 +903,7 @@ function checkClinch(){
   const Z=d===3?2:3,left=rm(me),F=S.flags,club=shortClub();
   const pop=(key,kind,title,txt,col)=>{if(F[key])return;F[key]=1;news(`【確定】${title}`);
     if(kind==='league'||kind==='promo'){S.support=clamp(S.support+5,0,100);S.morale=clamp(S.morale+5,0,100)}
-    queuePop(`${kind==='league'?celebrate('league'):kind==='promo'?celebrate('promo'):kind==='safe'?scene('stand',{cheer:1}):kind==='po'?scene('stand',{ban:'共に上へ',tone:'pos'}):scene('office')}<div class="in"><div class="sub">第${S.round}節終了時点・残り${left}試合</div><h2 style="color:${col}">${title}</h2><p>${txt}</p>${kind!=='down'?shareBtn(`${ME().name}、${title.replace('！','')}！${kind==='league'?'🏆':kind==='promo'?'🎉':'⚽'}（${S.season}年目・第${S.round}節）`):''}</div>`)};
+    queuePop(`${kind==='league'?celebrate('league'):kind==='promo'?celebrate('promo'):kind==='safe'?scene('stand',{cheer:1}):kind==='po'?scene('stand',{ban:'共に上へ',tone:'pos'}):scene('office')}<div class="in"><div class="sub">第${S.round}節終了時点・残り${left}試合</div><h2 style="color:${col}">${title}</h2><p>${txt}</p>${kind!=='down'?shareBtn(`${title}${kind==='league'?' 🏆':kind==='promo'?' 🎉':''}\n第${S.round}節終了時点`):''}</div>`)};
   if(canPass===0)pop('cl_title','league',`${DIVN[d]}優勝が確定！`,`残り${left}試合を残して、${club}の${DIVN[d]}優勝が決まった！ スタジアムは歓喜に包まれた。${d>1?`${DIVN[d-1]}昇格も同時に決定。`:''}`,'var(--ok)');
   else if(d>1&&canPass<=1)pop('cl_promo','promo',`${DIVN[d-1]}昇格が確定！`,`2位以内が確定し、来季の${DIVN[d-1]}昇格が決まった！ 残りの試合は優勝を目指して戦う。`,'var(--ok)');
   else if(d>1&&canPass<=5)pop('cl_po','po','昇格プレーオフ進出が確定',`6位以内が確定し、昇格プレーオフへの出場が決まった。${canPass<=2?'まだ自動昇格の可能性もある。':''}`,'var(--acc2)');
@@ -983,7 +983,7 @@ function makePreBan(){
   if(lastSame&&lastSame.r===S.round+1)return;
   const P=PREBAN[ctx];S.pb={r:S.round+1,ctx,kind:P.kind,text:pick(P.l().concat(XB[ctx]||[])),real:!!P.real};
   if(ctx==='目標未達'){S.flags.gb=S.round;S.support=clamp(S.support-2,0,100);news(`ゴール裏に「${S.pb.text}」の横断幕。公約「${(S.pledge||S.target).txt}」に対して今${rk}位`);
-    queuePop(`${scene('stand',{ban:S.pb.text})}<div class="in"><div class="sub">第${S.round+1}節・試合前のゴール裏</div><h2 style="color:var(--bad)">公約との差に、ゴール裏が声を上げた</h2><p>開幕前の記者会見でサポーターに約束した公約は「<b>${esc((S.pledge||S.target).txt)}</b>」。今は<b>${rk}位</b>${gap>0?`で、公約より${gap}つ下`:''}。残り${ROUNDS-S.round}試合。</p><p class="sub">ここから巻き返せば声はおさまる。夏の移籍期間での補強や、監督の見直しも考えどき。</p>${shareBtn(`ゴール裏に抗議の横断幕「${S.pb.text}」📢\n公約「${(S.pledge||S.target).txt}」なのに今${rk}位…\n${ME().name}`)}</div>`)}
+    queuePop(`${scene('stand',{ban:S.pb.text})}<div class="in"><div class="sub">第${S.round+1}節・試合前のゴール裏</div><h2 style="color:var(--bad)">公約との差に、ゴール裏が声を上げた</h2><p>開幕前の記者会見でサポーターに約束した公約は「<b>${esc((S.pledge||S.target).txt)}</b>」。今は<b>${rk}位</b>${gap>0?`で、公約より${gap}つ下`:''}。残り${ROUNDS-S.round}試合。</p><p class="sub">ここから巻き返せば声はおさまる。夏の移籍期間での補強や、監督の見直しも考えどき。</p>${shareBtn(`「${S.pb.text}」\n公約「${(S.pledge||S.target).txt}」なのに${rk}位`)}</div>`)}
   (S.banLog=S.banLog||[]).unshift({s:S.season,r:S.round+1,ctx,text:S.pb.text,real:S.pb.real});S.banLog.length=Math.min(S.banLog.length,30);
 }
 // ---- カップ戦（ニッポン杯・一発勝負のトーナメント）----
@@ -1032,7 +1032,7 @@ function cupPlay(){
       <div class="board"><div class="nm">${crest(C(myRes.h),30)}<br>${nm(myRes.h)}</div><div class="sc">${myRes.hg} - ${myRes.ag}</div><div class="nm">${crest(C(myRes.a),30)}<br>${nm(myRes.a)}</div></div>
       ${myRes.pk?`<p class="sub" style="text-align:center">延長でも決着つかず、PK戦 ${myRes.pk[0]}-${myRes.pk[1]}</p>`:''}
       ${myRes.d?`<div class="goals"><div class="r">${myRes.d.ev.filter(e=>(e.me?(myRes.h===S.my):(myRes.h!==S.my))).map(e=>`${esc(e.name)} ${e.min}'`).join('<br>')}</div><div>${myRes.d.ev.filter(e=>(e.me?(myRes.a===S.my):(myRes.a!==S.my))).map(e=>`${esc(e.name)} ${e.min}'`).join('<br>')}</div></div>`:''}
-      <p class="sub">${won?(rd<5?`次は${CUPN[rd+1]}（第${Object.keys(CUP_AT).find(k=>CUP_AT[k]===rd+1)}節のあと）。賞金 +${yen(CUP_PRIZE[rd+1]||0)}`:`優勝賞金 ${yen(CUP_PRIZE[6])}`):'今季のカップ戦はここまで。'}</p>${champ||(won&&opp.div<ME().div)?shareBtn(`ニッポン杯 ${CUPN[rd]}　${ME().name} ${gf}-${ga} ${opp.name}${myRes.pk?'（PK勝ち）':''}\n${champ?'ニッポン杯優勝！🏆':'ジャイアントキリング！'}`):''}</div>`,compSNS({sub:`ニッポン杯　${CUPN[rd]}${S.cup.line==='rotate'?'　控え中心':''}`,title:champ?'優勝':won?'勝ち上がり':'敗退',gf,ga,won,lost:!won,dr:false,pk:!!myRes.pk,opp,champ}));if(CUPN[rd]==='決勝')S.popQ.unshift(bigIntro('final','ニッポン杯　決勝',opp.name,'元日の決勝。タイトルをかけた一発勝負に、スタジアムは両クラブのサポーターで真っ二つに染まっている。'));
+      <p class="sub">${won?(rd<5?`次は${CUPN[rd+1]}（第${Object.keys(CUP_AT).find(k=>CUP_AT[k]===rd+1)}節のあと）。賞金 +${yen(CUP_PRIZE[rd+1]||0)}`:`優勝賞金 ${yen(CUP_PRIZE[6])}`):'今季のカップ戦はここまで。'}</p>${champ||(won&&opp.div<ME().div)?shareBtn(`${champ?'ニッポン杯優勝！🏆':'ジャイアントキリング！'}\nニッポン杯 ${CUPN[rd]}　${gf}-${ga} ${opp.name}${myRes.pk?'（PK）':''}`):''}</div>`,compSNS({sub:`ニッポン杯　${CUPN[rd]}${S.cup.line==='rotate'?'　控え中心':''}`,title:champ?'優勝':won?'勝ち上がり':'敗退',gf,ga,won,lost:!won,dr:false,pk:!!myRes.pk,opp,champ}));if(CUPN[rd]==='決勝')S.popQ.unshift(bigIntro('final','ニッポン杯　決勝',opp.name,'元日の決勝。タイトルをかけた一発勝負に、スタジアムは両クラブのサポーターで真っ二つに染まっている。'));
   }
   // 次のラウンドのメンバー相談
   const nextAt=Object.keys(CUP_AT).find(k=>CUP_AT[k]===S.cup.rd);
@@ -1131,7 +1131,7 @@ function compPop(o){ // o: {title, sub, res(h,a,hg,ag,pk,d), note, trophyKind, c
    <div class="board"><div class="nm">${crest(C(r.h),30)}<br>${esc(C(r.h).name)}</div><div class="sc">${r.hg} - ${r.ag}</div><div class="nm">${crest(C(r.a),30)}<br>${esc(C(r.a).name)}</div></div>
    ${o.agg?`<p class="sub" style="text-align:center">${o.agg}</p>`:''}${r.pk?`<p class="sub" style="text-align:center">PK戦 ${r.pk[0]}-${r.pk[1]}</p>`:''}
    ${d?`<div class="goals"><div class="r">${d.ev.filter(e=>e.me===(r.h===S.my?1:0)).map(e=>`${esc(e.name)} ${e.min}'`).join('<br>')}</div><div>${d.ev.filter(e=>e.me===(r.a===S.my?1:0)).map(e=>`${esc(e.name)} ${e.min}'`).join('<br>')}</div></div>`:''}
-   <p class="sub">${o.note||''}</p>${o.trophy||(won&&(isFinal||C(home?r.a:r.h).div<ME().div))?shareBtn(`${o.sub}　${ME().name} ${gf}-${ga} ${C(home?r.a:r.h).name}${r.pk?'（PK勝ち）':''}\n${o.title}${o.trophy?' 🏆':''}`):''}</div>`,sns);if(intro)S.popQ.unshift(intro);
+   <p class="sub">${o.note||''}</p>${o.trophy||(won&&(isFinal||C(home?r.a:r.h).div<ME().div))?shareBtn(`${o.title}${o.trophy?' 🏆':''}\n${o.sub}　${gf}-${ga} ${C(home?r.a:r.h).name}${r.pk?'（PK）':''}`):''}</div>`,sns);if(intro)S.popQ.unshift(intro);
 }
 // カップ戦・アジア・プレーオフの試合後のSNS
 function compSNS(c){const club=shortClub(),o=c.opp.name,comp=c.sub.split(/[\s　]/)[0],stage=c.sub.replace(comp,'').trim(),me=ME(),giant=c.won&&c.opp.div<me.div,upset=c.lost&&c.opp.div>me.div,rot=/控え中心/.test(c.sub),po=/プレーオフ/.test(comp),asia=/アジア/.test(comp);
@@ -1274,7 +1274,7 @@ function advance(){
   S.morale=clamp(S.morale+(w?5:dr?0:-5)+(55-S.morale)*0.06*(S.mgr?S.mgr.lead/45:0.6),0,100);
   {const behind=S.target&&S.round>=5&&myRank()>S.target.rank,dt=w?(0.7+(mine.der||mine.six?0.6:0)+(gf-ga>=3?0.3:0)+(behind?0.5:0)+(S.streak>=3?0.4:0)):dr?(behind?0:0.1):-0.25;S.trust=clamp(S.trust+dt,-10,100)}
   if(S.boldApo===S.round){S.boldApo=null;supWhy('「必ず巻き返す」宣言の直後の試合',()=>{S.support=clamp(S.support+(w?5:dr?0:-6),0,100)})}
-  if(S.promise){S.promise.w=(S.promise.w||0)+(w?1:0);if(S.round>=S.promise.until||S.promise.w>=S.promise.need){const ok=S.promise.w>=S.promise.need;supWhy(ok?'「5試合で3勝」の約束を守った':'「5試合で3勝」の約束を守れなかった',()=>{S.support=clamp(S.support+(ok?6:-9),0,100)});if(!ok)S.voice++;news(ok?'「5試合で3勝」の約束を果たした！ SNSでは称賛の声':'「5試合で3勝」の約束を守れず。SNSは炎上');queuePop(`${scene(ok?'stand':'press')}<div class="in"><div class="sub">SNSでの約束</div><h2 style="color:${ok?'var(--ok)':'var(--bad)'}">${ok?'「5試合で3勝」達成！':'「5試合で3勝」ならず'}</h2><p>${ok?'約束どおりの結果に、SNSは「よく言った」「見直した」の声であふれている。':'守れなかった約束に、SNSは大炎上。「口だけだった」「もう信じない」の声が並んでいる。'}</p>${shareBtn(ok?`「5試合で3勝」の約束、守りました💪\n${ME().name}`:`「5試合で3勝」の約束、守れませんでした…🔥\n${ME().name}`)}</div>`);S.promise=null}}
+  if(S.promise){S.promise.w=(S.promise.w||0)+(w?1:0);if(S.round>=S.promise.until||S.promise.w>=S.promise.need){const ok=S.promise.w>=S.promise.need;supWhy(ok?'「5試合で3勝」の約束を守った':'「5試合で3勝」の約束を守れなかった',()=>{S.support=clamp(S.support+(ok?6:-9),0,100)});if(!ok)S.voice++;news(ok?'「5試合で3勝」の約束を果たした！ SNSでは称賛の声':'「5試合で3勝」の約束を守れず。SNSは炎上');queuePop(`${scene(ok?'stand':'press')}<div class="in"><div class="sub">SNSでの約束</div><h2 style="color:${ok?'var(--ok)':'var(--bad)'}">${ok?'「5試合で3勝」達成！':'「5試合で3勝」ならず'}</h2><p>${ok?'約束どおりの結果に、SNSは「よく言った」「見直した」の声であふれている。':'守れなかった約束に、SNSは大炎上。「口だけだった」「もう信じない」の声が並んでいる。'}</p>${shareBtn(ok?'約束達成！💪\n「次の5試合で3勝」':'約束、守れず…🔥\n「次の5試合で3勝」')}</div>`);S.promise=null}}
   supWhy(`第${S.round}節 ${opp.name}戦 ${gf}-${ga}${w?' 勝利':dr?' 引き分け':' 敗戦'}${mine.der?'（ダービー）':mine.six?'（6ポイントゲーム）':''}${S.voice>0&&!w&&!dr?'・声が大きくなっている':''}${S.apo>0?'・謝罪の余波':''}`,()=>{S.support=clamp(S.support+(w?2:dr?0:-2-S.voice*0.7)*k+(on('攻撃')?gf*0.4-0.4:0)+(on('堅守')&&ga===0?1:0)-(S.apo>0?1:0),0,100)});if(S.apo>0)S.apo--;
   me.fans=Math.round(me.fans*(w?1.006:dr?1.001:0.994)*(1+(S.support-50)/20000)*(has('地元')?1.001:1));
   // 大敗・不満が高い時の試合後ブーイング
@@ -1445,7 +1445,7 @@ function seasonAwards(E){const me=ME(),d=clamp(E.div,1,3),std=PL_STD[d],sq=S.squ
   if(!aw.length&&!LG.length)return;(S.awards=S.awards||[]).unshift({y:NOW(),list:aw});const lg=aw.filter(a=>a.lg);
   lg.forEach(a=>news(`${a.t}：${a.name}（${shortClub()}）`));
   if(lg.length){supWhy('リーグ表彰を受けた選手がいる',()=>{S.support=clamp(S.support+lg.length,0,100)});spBy('露出重視').forEach(s=>s.mood=clamp(s.mood+4,0,100))}
-  queuePop(`${trophy('mvp')}<div class="in"><div class="sub">${NOW()}年 シーズンアワード</div><h2>今季の表彰</h2>${lgAwHTML(S.lgAwards[0])}<h3 style="margin:10px 0 2px">クラブ表彰</h3>${aw.filter(a=>!a.lg).map(a=>`<div class="kv"><span>${esc(a.t)}</span><b>${esc(a.name)}</b></div>`).join('')}${lg.length?shareBtn(`${NOW()}年 シーズンアワード🏅\n${lg.map(a=>`${a.t}：${a.name}（${shortClub()}）`).join('\n')}`):''}</div>`)}
+  queuePop(`${trophy('mvp')}<div class="in"><div class="sub">${NOW()}年 シーズンアワード</div><h2>今季の表彰</h2>${lgAwHTML(S.lgAwards[0])}<h3 style="margin:10px 0 2px">クラブ表彰</h3>${aw.filter(a=>!a.lg).map(a=>`<div class="kv"><span>${esc(a.t)}</span><b>${esc(a.name)}</b></div>`).join('')}${lg.length?shareBtn(`シーズンアワード 🏅\n${lg.slice(0,2).map(a=>`${a.t.replace(/（.*）/,'')} ${a.name}`).join('\n')}`):''}</div>`)}
 function lgAwHTML(A){if(!A)return '';const row=(t,x)=>`<div class="kv" style="${x.mine?'background:color-mix(in srgb,var(--club) 22%,transparent);border-radius:8px;padding:2px 6px':''}"><span>${esc(t)}</span><b>${esc(x.name)} <span class="sub" style="font-weight:400">（${esc(x.cs)}）</span></b></div>`;
   const b11=A.list.filter(x=>/ベストイレブン/.test(x.t)),oth=A.list.filter(x=>!/ベストイレブン/.test(x.t));
   return `<h3 style="margin:6px 0 2px">${DIVN[A.d]} リーグ表彰</h3>${oth.map(x=>row(x.t.replace(DIVN[A.d],''),x)).join('')}
@@ -2008,12 +2008,12 @@ function bigIntro(kind,sub,oppName,txt){const ban=pick(BIGBAN[kind]||BIGBAN.fina
    <p>相手は<b>${esc(oppName)}</b>。${txt||'スタジアムは満員。キックオフの何時間も前から、ゴール裏は歌い続けている。'}</p><p>ゴール裏には「<b>${esc(ban)}</b>」の大きな横断幕。選手たちが入場すると、スタジアムが揺れた。</p></div>`}
 // 試合結果のシェア：大一番・連勝・連敗・ブーイング・大敗
 function resShare(L,bo){const me=ME(),o=C(L.opp).name,sc=`第${L.r}節　${me.name} ${L.gf}-${L.ga} ${o}`,st=S.streak;
-  if(L.big&&L.gf>L.ga)return shareBtn(`${L.big==='title'?'優勝をかけた大一番':L.big==='promo'?'昇格をかけた大一番':'残留をかけた最終決戦'}を制した！\n${sc}`);
-  if([3,5,7,10,12,15,20].includes(st))return shareBtn(`${st}連勝！🔥\n${sc}\nいま${DIVN[me.div]}${myRank()}位`);
-  if([-4,-6,-8,-10,-12].includes(st))return shareBtn(`泥沼の${-st}連敗…😇\n${sc}\nいま${DIVN[me.div]}${myRank()}位`);
-  if(bo&&L.ga>L.gf)return shareBtn(`試合後、ゴール裏からブーイング…📢${bo.ban?`\n横断幕「${bo.ban}」`:''}\n${sc}`);
-  if(L.ga-L.gf>=4)return shareBtn(`${L.gf}-${L.ga}の大敗…😱\n${sc}`);
-  if(L.gf-L.ga>=4)return shareBtn(`${L.gf}-${L.ga}の大勝！⚽\n${sc}`);
+  if(L.big&&L.gf>L.ga)return shareBtn(`${L.big==='title'?'大一番を制した！':L.big==='promo'?'昇格へ大きな1勝！':'残留をつかんだ！'}\n${sc}`);
+  if([3,5,7,10,12,15,20].includes(st))return shareBtn(`${st}連勝！🔥\n${sc}`);
+  if([-4,-6,-8,-10,-12].includes(st))return shareBtn(`泥沼の${-st}連敗…\n${sc}`);
+  if(bo&&L.ga>L.gf)return shareBtn(`${bo.ban?`「${bo.ban}」`:'ブーイング…'}\n${sc}`);
+  if(L.ga-L.gf>=4)return shareBtn(`${L.gf}-${L.ga} 大敗…\n${sc}`);
+  if(L.gf-L.ga>=4)return shareBtn(`${L.gf}-${L.ga} 大勝！\n${sc}`);
   return ''}
 function showResult(){
   const L=S.last;if(!L)return;
@@ -2144,9 +2144,31 @@ function nextTip(){
 }
 // お知らせの順番待ち（移籍期間の開始・終了など）→ 終わったらヒント
 // ---- 大きな瞬間をX（旧Twitter）で共有 ----
-function shareBtn(text){const url=typeof GAME_URL!=='undefined'?GAME_URL:'https://club-director.github.io/',t=`${text}\n#クラブディレクター物語`;
-  const href='https://twitter.com/intent/tweet?text='+encodeURIComponent(t)+'&url='+encodeURIComponent(url);
-  return `<a class="btn sm" href="${href}" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;gap:6px;text-decoration:none;margin-top:10px;background:#000;color:#fff;border-color:#333"><b style="font-size:15px">𝕏</b> でシェア</a>`}
+// ---- シェア：大きなタイトルの画像カード＋短い一言だけ ----
+function shareBtn(text){const L=String(text).split('\n').map(s=>s.trim()).filter(Boolean),title=L[0]||'',sub=L.slice(1,3);
+  const pay=encodeURIComponent(JSON.stringify({t:title,s:sub}));
+  return `<button class="btn sm" data-sh="${pay}" style="display:inline-flex;align-items:center;gap:6px;margin-top:10px;background:#000;color:#fff;border-color:#333"><b style="font-size:15px">𝕏</b> 画像でシェア</button>`}
+function shareURL(){return typeof GAME_URL!=='undefined'?GAME_URL:'https://club-director.github.io/'}
+function wrapLines(ctx,t,maxW){const out=[];let line='';for(const ch of [...t]){if(ctx.measureText(line+ch).width>maxW&&line){out.push(line);line=ch}else line+=ch}if(line)out.push(line);return out}
+function makeCard(title,sub){return new Promise(res=>{const W=1200,H=675,cv=document.createElement('canvas');cv.width=W;cv.height=H;const x=cv.getContext('2d'),me=ME(),hh=hue(me.name);
+  const g=x.createLinearGradient(0,0,W,H);g.addColorStop(0,`hsl(${hh},45%,22%)`);g.addColorStop(1,'#0d0e11');x.fillStyle=g;x.fillRect(0,0,W,H);
+  x.globalAlpha=.08;x.fillStyle='#fff';for(let i=-H;i<W;i+=46){x.beginPath();x.moveTo(i,H);x.lineTo(i+H,0);x.lineTo(i+H+18,0);x.lineTo(i+18,H);x.fill()}x.globalAlpha=1;
+  x.fillStyle=`hsl(${hh},50%,55%)`;x.fillRect(0,0,W,10);
+  const F='"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif',G='"Hiragino Sans","Noto Sans JP",system-ui,sans-serif';
+  x.fillStyle='rgba(255,255,255,.75)';x.font=`600 34px ${G}`;x.fillText(me.name,200,118);x.font=`28px ${G}`;x.fillStyle='rgba(255,255,255,.5)';x.fillText(`${S.season}年目・${DIVN[me.div]}`,200,160);
+  let fs=120;x.font=`900 ${fs}px ${F}`;let lines=wrapLines(x,title,W-140);while(lines.length>1&&fs>76){fs-=6;x.font=`900 ${fs}px ${F}`;lines=wrapLines(x,title,W-140)}while(lines.length>2&&fs>52){fs-=6;x.font=`900 ${fs}px ${F}`;lines=wrapLines(x,title,W-140)}
+  const blockH=lines.length*fs*1.15+(sub&&sub.length?sub.length*48+16:0),top=215+Math.max(0,(H-215-95-blockH)/2)+fs*0.85;x.fillStyle='#fff';x.shadowColor='rgba(0,0,0,.45)';x.shadowBlur=18;lines.forEach((l,i)=>x.fillText(l,70,top+i*fs*1.15));x.shadowBlur=0;
+  x.font=`500 34px ${G}`;x.fillStyle='rgba(255,255,255,.85)';(sub||[]).slice(0,2).forEach((s,i)=>x.fillText(s.length>34?s.slice(0,33)+'…':s,72,top+(lines.length-1)*fs*1.15+fs*0.35+56+i*48));
+  x.fillStyle='rgba(255,255,255,.55)';x.font=`600 28px ${G}`;x.fillText('クラブディレクター物語',70,H-46);x.textAlign='right';x.font=`26px ${G}`;x.fillText(shareURL().replace(/^https?:\/\//,'').replace(/\/$/,''),W-60,H-46);x.textAlign='left';
+  const img=new Image(),svg=crest(me,120).replace(/<svg /,'<svg xmlns="http://www.w3.org/2000/svg" ');img.onload=()=>{x.drawImage(img,60,52,120,120);cv.toBlob(b=>res(b),'image/png')};img.onerror=()=>cv.toBlob(b=>res(b),'image/png');img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg)})}
+async function doShare(o){const blob=await makeCard(o.t,o.s),text=`${o.t}\n#クラブディレクター物語`,url=shareURL();
+  try{const file=new File([blob],'club-director.png',{type:'image/png'});if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],text:text+'\n'+url});return}}catch(e){if(e&&e.name==='AbortError')return}
+  const src=URL.createObjectURL(blob),href='https://twitter.com/intent/tweet?text='+encodeURIComponent(text)+'&url='+encodeURIComponent(url);
+  const ov=document.createElement('div');ov.style.cssText='position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.78);display:flex;align-items:center;justify-content:center;padding:16px';
+  ov.innerHTML=`<div style="background:var(--card);border-radius:16px;padding:14px;max-width:520px;width:100%"><div class="sub">シェア用の画像</div><img src="${src}" alt="" style="width:100%;border-radius:10px;margin:8px 0"><p class="sub" style="font-size:12.5px;margin:0 0 10px">画像を長押し（パソコンは右クリック）で保存して、Xの投稿に添付してください。</p>
+   <div style="display:flex;gap:8px;flex-wrap:wrap"><a class="btn sm" href="${src}" download="club-director.png" style="text-decoration:none">画像を保存</a><a class="btn sm" href="${href}" target="_blank" rel="noopener" style="text-decoration:none;background:#000;color:#fff;border-color:#333"><b>𝕏</b> 投稿画面を開く</a><button class="btn sm" data-x="1" style="margin-left:auto">閉じる</button></div></div>`;
+  ov.onclick=e=>{if(e.target===ov||e.target.dataset.x)ov.remove()};document.body.appendChild(ov)}
+typeof document!=='undefined'&&typeof document.addEventListener==='function'&&document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-sh]');if(!b)return;e.preventDefault();e.stopPropagation();try{doShare(JSON.parse(decodeURIComponent(b.dataset.sh)))}catch(er){}},true);
 function queuePop(html){(S.popQ=S.popQ||[]).push(html)}
 function queueFront(...hs){(S.popQ=S.popQ||[]).unshift(...hs)}
 function flushPop(){
@@ -2268,14 +2290,14 @@ function doApology(k){const c=ME().name,x=APO[k],fade=Math.max(0.3,1-(S.snsApoN|
   modal(`<div class="in"><div class="sub">クラブ公式SNS</div><div class="tw" style="border:1px solid var(--line);border-radius:12px;padding:10px"><div class="av" style="background:var(--club)">${esc(club[0])}</div><div><div><b>${esc(c)} 公式</b> <span class="sub">@official</span></div><div style="font-size:14px">${esc(x.txt(c))}</div></div></div>
    <h3 style="margin:12px 0 4px">リプライ ${res==='bad'?'<span class="tag r">炎上</span>':res==='good'?'<span class="tag g">おおむね好意的</span>':'<span class="tag">賛否</span>'}</h3>
    ${L.map(p=>`<div class="tw"><div class="av" style="background:${col(p.h)}">${esc(p.n[0])}</div><div><div><b>${esc(p.n)}</b> <span class="sub">${esc(p.h)}</span></div><div>${esc(p.t)}</div><div class="sub">♡ ${p.l}</div></div></div>`).join('')}
-   ${res==='bad'?shareBtn(`${c}公式の謝罪文が炎上中🔥\n「${L[0]?L[0].t:''}」`):''}<p class="sub">サポーター満足 ${d>=0?'+':''}${d.toFixed(1)}${k==='plan'?'。次の5試合で3勝できなければ、反動で大きく下がります。':k==='bold'?'。次の試合で勝てば大きく上がり、負ければ大きく下がります。':''}</p></div>`,[{t:'閉じる',c:'main',f:()=>render()}])}
+   ${res==='bad'?shareBtn(`謝罪文が炎上🔥\n「${L[0]?L[0].t:''}」`):''}<p class="sub">サポーター満足 ${d>=0?'+':''}${d.toFixed(1)}${k==='plan'?'。次の5試合で3勝できなければ、反動で大きく下がります。':k==='bold'?'。次の試合で勝てば大きく上がり、負ければ大きく下がります。':''}</p></div>`,[{t:'閉じる',c:'main',f:()=>render()}])}
 function careerReport(){const me=ME(),H=(S.history||[]).slice().reverse(),mid=S.round>0&&S.round<ROUNDS,rk=S.round?myRank():null;
   const rows=H.map(x=>({y:x.y||(2025+x.season),div:x.div,rank:x.rank,move:x.move,titles:x.titles,mgr:x.mgr,top:x.top}));
   if(mid)rows.push({y:NOW(),div:me.div,rank:rk,partial:S.round,mgr:S.mgr?S.mgr.name:'',top:''});
   const best=rows.filter(r=>!r.partial).sort((a,b)=>a.div-b.div||a.rank-b.rank)[0],titles=(S.titles||[]),seasons=rows.length,ups=rows.filter(r=>r.move<0).length,downs=rows.filter(r=>r.move>0).length;
   const mgrs=[...new Set(rows.map(r=>r.mgr).filter(Boolean))],hof=(S.hof||[]).slice(0,4),lg=(S.lgAwards||[]).flatMap(A=>A.list.filter(x=>x.mine).map(x=>`${A.y} ${x.t}：${x.name}`)).slice(0,6);
   const startDiv=rows[0]?rows[0].div:me.div,nowDiv=me.div;
-  const share=`${me.name}の強化ディレクターを退任しました。\n在任${seasons}シーズン${best?`／最高成績 ${DIVN[best.div]}${best.rank}位`:''}${ups?`／昇格${ups}回`:''}${titles.length?`\n獲ったタイトル：${titles.map(t=>t.name).slice(0,5).join('・')}${titles.length>5?' ほか':''}`:''}`;
+  const share=`${S.over?'強化ディレクター退任':'強化ディレクターの歩み'}\n在任${seasons}シーズン${best?`・最高 ${DIVN[best.div]}${best.rank}位`:''}${ups?`・昇格${ups}回`:''}\n${titles.length?`タイトル ${titles.map(t=>t.name).slice(0,3).join('・')}${titles.length>3?' ほか':''}`:''}`;
   return `<div class="in" style="padding-top:0"><h3 style="margin:4px 0 6px">あなたの歩み　<span class="sub" style="font-weight:400">${esc(me.name)}・在任${seasons}シーズン</span></h3>
    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:10px">${[['最高成績',best?`${DIVN[best.div]} ${best.rank}位`:'—'],['タイトル',`${titles.length}個`],['昇格／降格',`${ups}回／${downs}回`]].map(([k,v])=>`<div style="background:var(--card2);border-radius:10px;padding:8px;text-align:center"><div class="sub" style="font-size:11px">${k}</div><b>${v}</b></div>`).join('')}</div>
    ${titles.length?`<div style="margin:0 0 10px">${trophyShelf(titles,'')}</div>`:''}
@@ -2533,7 +2555,7 @@ function snsMgr(p,kind,reason){
   return {kind,reason,off:kind==='fire'&&(S.round===0||S.round>=ROUNDS),name:p.name,wow:wowP,posts:posts.sort((a,b)=>(b.hot||0)-(a.hot||0)||Math.random()-.5),delta:kind==='hire'?Math.round(clamp(s*1.5,-8,12)):0};
 }
 function snsHTML(o){
-  return (o.wow!=null?`<div style="border:2px solid var(--acc2);border-radius:14px;padding:10px 12px;margin:4px 0 10px;background:color-mix(in srgb,var(--acc2) 14%,var(--card2))"><div style="font-size:12px;color:var(--acc2);font-weight:900;letter-spacing:.08em">⚡ サプライズ人事</div><b style="font-size:16px">来てくれる確率 ${o.wow}% からの就任</b><div class="sub" style="font-size:12.5px">「まさか」の一報に、SNSが大騒ぎになっている</div>${shareBtn(`サプライズ人事！ ${o.name}監督が${ME().name}に就任⚡（来てくれる確率 ${o.wow}%）`)}</div>`:'')+`<div class="sub" style="margin:2px 0 6px">SNSの反応　#${esc(shortClub())}　${o.kind==='hire'?'新監督':o.kind==='promo'?'暫定監督の正式就任':o.kind==='pledge'?'今季の目標発表':'監督解任'}</div>`+o.posts.map(x=>`<div class="tw"><div class="av" style="background:${col(x.h)}">${esc(x.n[0])}</div><div><div><b>${esc(x.n)}</b> <span class="sub">${esc(x.h)}</span>${x.hot?' <span class="tag a" style="font-size:10.5px">話題</span>':''}</div><div>${esc(x.t)}</div><div class="sub">♡ ${x.l}　↻ ${x.r}</div></div></div>`).join('')+(o.delta?`<div style="margin-top:6px">${chips([{k:'support',l:'サポーター満足',mn:o.delta,mx:o.delta}])}</div>`:'');
+  return (o.wow!=null?`<div style="border:2px solid var(--acc2);border-radius:14px;padding:10px 12px;margin:4px 0 10px;background:color-mix(in srgb,var(--acc2) 14%,var(--card2))"><div style="font-size:12px;color:var(--acc2);font-weight:900;letter-spacing:.08em">⚡ サプライズ人事</div><b style="font-size:16px">来てくれる確率 ${o.wow}% からの就任</b><div class="sub" style="font-size:12.5px">「まさか」の一報に、SNSが大騒ぎになっている</div>${shareBtn(`サプライズ人事！\n${o.name}監督が就任（来てくれる確率${o.wow}%）`)}</div>`:'')+`<div class="sub" style="margin:2px 0 6px">SNSの反応　#${esc(shortClub())}　${o.kind==='hire'?'新監督':o.kind==='promo'?'暫定監督の正式就任':o.kind==='pledge'?'今季の目標発表':'監督解任'}</div>`+o.posts.map(x=>`<div class="tw"><div class="av" style="background:${col(x.h)}">${esc(x.n[0])}</div><div><div><b>${esc(x.n)}</b> <span class="sub">${esc(x.h)}</span>${x.hot?' <span class="tag a" style="font-size:10.5px">話題</span>':''}</div><div>${esc(x.t)}</div><div class="sub">♡ ${x.l}　↻ ${x.r}</div></div></div>`).join('')+(o.delta?`<div style="margin-top:6px">${chips([{k:'support',l:'サポーター満足',mn:o.delta,mx:o.delta}])}</div>`:'');
 }
 function showSNS(then){const o=S.sns;if(!o){if(then)then();return}S.sns=null;save();modal(`<div class="in"><h2>${o.kind==='pledge'?`目標「${esc(o.name)}」を発表`:esc(o.name)+(o.kind==='hire'?' 新監督就任':o.kind==='promo'?' 暫定から正式に監督就任':o.off?(o.reason==='契約満了'?' 監督が契約満了で退任':' オフに監督交代'):' 監督解任')}</h2>${snsHTML(o)}</div>`,[{t:'閉じる',c:'main',f:then||null}])}
 function renderStaff(){
