@@ -1522,7 +1522,7 @@ function applySeason(){
   if(E.div===1&&E.rank<=3){S.aclQ=1}else if(E.div===1&&E.rank===4&&!S.aclQ&&S.cup&&S.cup.champ!=null&&S.cup.champ!==S.my){const cc=C(S.cup.champ);const t3=table(1).slice(0,3).map(r=>r.id);if(cc&&t3.includes(cc.id)){S.aclQ=2;news('ニッポン杯の優勝クラブがエリートに出るため、4位の繰り上げで来季のアジアチャンピオンズカップ2出場が決まった')}}
   S.history.unshift({y:NOW(),mgr:S.mgr?S.mgr.name:'',top:E.top?`${E.top.name}（${E.top.g}点）`:'',titles:(S.titles||[]).filter(t=>t.s===S.season).map(t=>t.name).join('・'),season:S.season,div:E.div,rank:E.rank,move:E.move,vision:vnames(),adh:Math.round(S.adh),pledge:S.pledge?S.pledge.txt:''});
   S.lastFin={inc:{...S.fin.inc},exp:{...S.fin.exp}};
-  const net=opNet(S.fin);S.lastNet=net;
+  S.lastNet=S.money; // 赤字＝シーズン終了時の資金がマイナス（分かりやすさ優先）
   // 昇降格
   E.down1.forEach(id=>{C(id).div=2;C(id).mv=1});E.up2.forEach(id=>{C(id).div=1;C(id).mv=-1});E.down2.forEach(id=>{C(id).div=3;C(id).mv=1});E.up3.forEach(id=>{C(id).div=2;C(id).mv=-1});
   {const dn=E.down3||[];dn.forEach(id=>{C(id).div=4});
@@ -1582,13 +1582,13 @@ function applySeason(){
     queuePop(`${scene('press')}<div class="in"><div class="sub">クラブの大ニュース</div><h2>親会社が「${esc(co)}」に交代</h2><p>${rich?`大企業がクラブを買収。新しいオーナーは「数年でタイトルを」と強気だ。<b>資金 +${yen(Math.round(spTotal()*0.3))}</b>・スポンサー収入アップ。そのかわり、<b>社長の目標は1段高く</b>なり、信頼は55からやり直し。`:'前の親会社が撤退し、地元の企業と市民がクラブを支えることに。スポンサー収入は少し減るが、「市民のクラブ」としてサポーターの結束は強まった。社長の信頼は55からやり直し。'}</p></div>`);news(`親会社が${co}に交代`)}
   // あなた自身へのオファー（成功したシーズンの後）
   if(!S.over&&(E.rank===1||E.move<0||(E.hit&&E.rank<=S.target.rank-3))&&Math.random()<0.5){const me=ME(),c=pick(S.clubs.filter(x=>x.id!==S.my&&x.div<=3&&(x.div<me.div||(x.div===me.div&&x.pres>me.pres))));if(c)S.pending.push({type:'dir_offer',cid:c.id})}
-  // クラブライセンス：3シーズン連続の本業赤字（補強の移籍金などの投資は除く）で剥奪
+  // クラブライセンス：3シーズン連続で資金がマイナスのまま終わると剥奪
   if(S.lastNet<0){S.debt=(S.debt||0)+1;S.trust-=8}else S.debt=0;
   if(S.debt>=3)S.over='license';
   else if(S.debt>0)queuePop(`${scene('press')}<div class="in"><div class="sub">クラブライセンスの警告</div><h2 style="color:${S.debt>=2?'var(--bad)':'var(--acc2)'}">${S.debt}年連続の赤字</h2>
-    <p>今季の本業の収支（スポンサー・入場料などの収入 − 年俸・運営費）は <b style="color:var(--bad)">${yen(S.lastNet)}</b> の赤字でした。</p><p class="sub">※補強の移籍金やユース投資は「投資」なので赤字に数えていません。</p>
+    <p>シーズン終了時の資金が <b style="color:var(--bad)">${yen(S.lastNet)}</b> でした（マイナス＝赤字）。</p>
     <div style="display:flex;gap:8px;margin:10px 0">${[1,2,3].map(n=>`<div style="flex:1;text-align:center;padding:8px 0;border-radius:10px;border:1px solid var(--line);background:${n<=S.debt?'color-mix(in srgb,var(--bad) 30%,transparent)':'var(--card2)'}"><div class="sub" style="font-size:11px">${n}年目</div><b>${n<=S.debt?'赤字':n===3?'剥奪':'—'}</b></div>`).join('')}</div>
-    <p>${S.debt>=2?'<b style="color:var(--bad)">来季も赤字なら、クラブライセンスが剥奪されゲームオーバーです。</b>年俸の高い選手を整理しましょう。':'3年連続で赤字になるとクラブライセンスが剥奪されます。あと2年のうちに黒字に戻しましょう。'}</p><p class="sub">社長の信頼 −8。黒字のシーズンを1回でも作れば、カウントは0に戻ります。</p></div>`);
+    <p>${S.debt>=2?'<b style="color:var(--bad)">来季も赤字なら、クラブライセンスが剥奪されゲームオーバーです。</b>年俸の高い選手を整理しましょう。':'3年連続で赤字になるとクラブライセンスが剥奪されます。あと2年のうちに黒字に戻しましょう。'}</p><p class="sub">社長の信頼 −8。資金がプラスでシーズンを終えれば、カウントは0に戻ります。</p></div>`);
   const r={dt,va,out,E,pl,cup:S.cup?S.cup.champ:null,lc:S.lc?S.lc.champ:null};
   if(S.resign===E.season0&&!E.hit){S.over='resign'}
   if((E.down3||[]).includes(S.my))S.over='jfl';
@@ -2103,10 +2103,9 @@ function renderHome(){
    <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><b style="color:${col}">${S.debt?`⚠ ${S.debt}年連続の赤字`:'⚠ 資金がマイナス'}</b><span class="sub" style="font-size:12px">3年連続でライセンス剥奪</span></div>
    ${S.debt?`<div style="display:flex;gap:4px;margin:8px 0 6px">${dots}</div>`:''}
    <div style="display:flex;justify-content:space-between;align-items:baseline;margin-top:6px"><span class="sub">シーズン終了時の資金の見込み</span><b style="font-size:17px;color:${F.end>=0?'var(--ok)':'var(--bad)'}">${yen(F.end)}</b></div>
-   <div style="display:flex;justify-content:space-between;align-items:baseline;margin-top:4px"><span class="sub">うち本業の収支（ライセンス判定）</span><b style="font-size:15px;color:${net>=0?'var(--ok)':'var(--bad)'}">${net>=0?'+':''}${yen(net)}<span style="font-size:12px;font-weight:normal"> ${net<0?'赤字':'黒字'}</span></b></div>
-   <div class="sub" style="font-size:12px;margin-top:4px">本業の収支＝スポンサー・入場料など − 年俸・運営費。${inv>0?`補強の移籍金など（今季${yen(inv)}）は投資なので含みません。`:''}</div>
-   ${S.money<0?'<div class="sub" style="margin-top:4px">資金がマイナスです。</div>':''}
-   ${S.debt>=2&&net<0?'<div style="margin-top:6px;color:var(--bad);font-weight:bold">このまま今季も赤字ならゲームオーバー</div>':''}</div>`}
+   <div class="sub" style="font-size:12px;margin-top:4px">シーズン終了時に資金がマイナスだと「赤字」。3年連続だとクラブライセンス剥奪です。${F.end<0?'選手を売る・年俸の高い選手を整理するなどで、プラスに戻しましょう。':'このままならプラスで終われそうです。'}</div>
+   
+   ${S.debt>=2&&F.end<0?'<div style="margin-top:6px;color:var(--bad);font-weight:bold">このまま今季も赤字ならゲームオーバー</div>':''}</div>`}
   if(S.win&&S.win.open)b+=`<div class="banner w">${S.win.name}の移籍期間中（${S.win.to?'第'+S.win.to+'節まで':'開幕まで'}）。SDが選手の出入りを担当しています</div>`;
   const bk=S.visions.filter(bent);if(bk.length)b+=`<div class="banner w">方針を曲げて戦っています（${bk.map(k=>VISION[k].bend).join('・')}）</div>`;
   const ev=S.pending.map(evCard).join('');
@@ -2829,7 +2828,7 @@ checkClinch=wrapWhy(checkClinch,'優勝・昇格などが決まった');applySea
 sellPlayer=wrapWhy(sellPlayer,(p)=>p&&p.home?`ユース出身の${p.name}を放出`:p&&p.local?`地元出身の${p.name}を放出`:'選手の放出');fireMgr=wrapWhy(fireMgr,'監督の解任');hire=wrapWhy(hire,(k)=>k==='mgr'?'新監督の人選へのSNSの反応':'SDの指名');
 makePledge=wrapWhy(makePledge,'開幕前の目標発表');chooseVision=wrapWhy(chooseVision,'クラブの方針を変更');logSD=wrapWhy(logSD,(t,j)=>j&&j.ok===false?'方針と違う補強・放出に不満':j&&j.ok===true?'方針どおりの補強・放出':'SDの補強・放出');
 // ---- 新しい版が出ていたら自動で読み込み直す（ホーム画面のアプリは古い版が残りやすいため）----
-const APP_VER='1797253241';
+const APP_VER='1797253469';
 function checkUpdate(auto){try{if(!/github\.io$/.test(location.hostname)||typeof fetch!=='function')return;fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=/APP_VER ?= ?'(\w+)'/.exec(t);if(!m||m[1]===APP_VER)return;try{save()}catch(e){}
   if(auto){let done=null;try{done=sessionStorage.getItem('upd')}catch(e){}if(done!==m[1]){try{sessionStorage.setItem('upd',m[1])}catch(e){}location.replace(location.pathname+'?v='+m[1]);return}}
   const d=document.createElement('div');d.style.cssText='position:fixed;left:12px;right:12px;top:calc(10px + env(safe-area-inset-top));z-index:60;background:var(--acc);color:#fff;border-radius:14px;padding:12px 14px;font-weight:700;display:flex;justify-content:space-between;align-items:center;gap:10px;box-shadow:0 8px 24px rgba(0,0,0,.4)';d.innerHTML='新しいバージョンがあります<button class="btn sm" style="background:#fff;color:#222;border:0">更新する</button>';d.querySelector('button').onclick=()=>location.replace(location.pathname+'?v='+m[1]);document.body.appendChild(d)}).catch(()=>{})}catch(e){}}
@@ -2838,6 +2837,7 @@ if(typeof document!=='undefined'&&typeof document.addEventListener==='function')
 S=load();
 if(!S||!S.clubs)makeWorld();
 else{if(S.squad)S.squad.forEach(p=>{if(p.home&&p.name.includes('・')){p.name=pick(SN)+' '+pick(GN);p.nat='JP'}});
+ if(!S.balV){S.balV=1;if(S.debt>0&&S.money>=0&&S.round===0){S.debt=0}}
  if(!S.opNetV){S.opNetV=1;if(S.lastFin&&S.debt>0){const n=opNet(S.lastFin);if(n>=0){S.debt=0;S.lastNet=n}else S.lastNet=n}}
  if(S.my!=null&&S.pending){S.pending=S.pending.filter(e=>!(MGR_EV.includes(e.type)&&e.type!=='interim_keep'&&(!S.mgr||S.mgr.interim||!e.mname||S.mgr.name!==e.mname)))}
  if(S.my!=null){(S.squad||[]).forEach(p=>{if(p.local&&p.nat!=='JP')p.local=false})}
