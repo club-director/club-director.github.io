@@ -2418,7 +2418,7 @@ function fig(x,cx,by,s,pose,c1){const H=210*s,hd=17*s;const draw=(col,off)=>{x.f
     x.save();x.globalCompositeOperation='screen';const gl=x.createRadialGradient(tx+6*s,ty-14*s,0,tx+6*s,ty-14*s,90*s);gl.addColorStop(0,'rgba(255,240,190,.8)');gl.addColorStop(1,'rgba(255,240,190,0)');x.fillStyle=gl;x.fillRect(tx-90*s,ty-110*s,180*s,180*s);x.restore()}}
 // ---- ハード：優勝の表彰（ゲート型ボード、2列で並ぶ選手、CHAMPIONSの看板、煙）----
 const CEL_EN={league:'LEAGUE CHAMPIONS',promo:'PROMOTED',cup:'CUP WINNERS',acl:'ASIAN CHAMPIONS',acl2:'ASIAN CHAMPIONS 2'};
-async function podiumScene(x,W,H,kind){const me=ME(),[c1,c2]=clubCol(me),R=Math.random,G='"Hiragino Sans","Noto Sans JP",system-ui,sans-serif',F='"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif',yr=NOW(),lg=kind==='league'||kind==='promo'?DIVN[ME().div]:kind==='cup'?'ニッポン杯':'アジア',EN=CEL_EN[kind]||'CHAMPIONS',big=kind==='promo'?'PROMOTED':'CHAMPIONS';
+async function podiumScene(x,W,H,kind,title){const me=ME(),[c1,c2]=clubCol(me),R=Math.random,G='"Hiragino Sans","Noto Sans JP",system-ui,sans-serif',F='"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif',yr=NOW(),tt=String(title||''),lg=/(N\d)/.test(tt)?tt.match(/(N\d)/)[1]:/リーグカップ/.test(tt)?'Nリーグカップ':/ニッポン杯/.test(tt)?'ニッポン杯':/アジア/.test(tt)?(/2/.test(tt)?'アジア2':'アジア'):kind==='promo'?DIVN[Math.max(1,ME().div-1)]:kind==='cup'?'ニッポン杯':DIVN[ME().div],EN=CEL_EN[kind]||'CHAMPIONS',big=kind==='promo'?'PROMOTED':'CHAMPIONS';
   const c2v=c2==='#ffffff'||c2==='#111111'?'#f2f2f2':c2,lite=lum(c1)>0.6;
   // スタンド（クラブカラーのサポーター）
   let g=x.createLinearGradient(0,0,0,H*0.62);g.addColorStop(0,'#2b2d33');g.addColorStop(1,'#3a3c42');x.fillStyle=g;x.fillRect(0,0,W,H);
@@ -2455,7 +2455,7 @@ async function podiumScene(x,W,H,kind){const me=ME(),[c1,c2]=clubCol(me),R=Math.
   const back=Array.from({length:10},(_,i)=>W*0.13+i*W*0.083+(R()-0.5)*12),front=Array.from({length:9},(_,i)=>W*0.16+i*W*0.085+(R()-0.5)*12);
   back.forEach((cx,i)=>pl(cx,H*0.66,0.92,i===5||i===2||R()<0.7?'up':'wide',false));
   // トロフィー（真ん中の選手が掲げる）と盾
-  {const tx=back[5]-4,ty=H*0.66-0.92*150-56;const tg=x.createLinearGradient(tx-26,0,tx+26,0);tg.addColorStop(0,'#8a6a1e');tg.addColorStop(.45,'#fff1b8');tg.addColorStop(.6,'#e2b23a');tg.addColorStop(1,'#6b4c10');x.fillStyle=tg;x.beginPath();x.moveTo(tx-22,ty-34);x.lineTo(tx+22,ty-34);x.quadraticCurveTo(tx+20,ty,tx+5,ty+8);x.lineTo(tx+5,ty+24);x.lineTo(tx+14,ty+32);x.lineTo(tx-14,ty+32);x.lineTo(tx-5,ty+24);x.lineTo(tx-5,ty+8);x.quadraticCurveTo(tx-20,ty,tx-22,ty-34);x.fill();
+  if(kind!=='promo'){const tx=back[5]-4,ty=H*0.66-0.92*150-56;const tg=x.createLinearGradient(tx-26,0,tx+26,0);tg.addColorStop(0,'#8a6a1e');tg.addColorStop(.45,'#fff1b8');tg.addColorStop(.6,'#e2b23a');tg.addColorStop(1,'#6b4c10');x.fillStyle=tg;x.beginPath();x.moveTo(tx-22,ty-34);x.lineTo(tx+22,ty-34);x.quadraticCurveTo(tx+20,ty,tx+5,ty+8);x.lineTo(tx+5,ty+24);x.lineTo(tx+14,ty+32);x.lineTo(tx-14,ty+32);x.lineTo(tx-5,ty+24);x.lineTo(tx-5,ty+8);x.quadraticCurveTo(tx-20,ty,tx-22,ty-34);x.fill();
   const sx=back[2],sy=H*0.66-0.92*150-50,sg2=x.createRadialGradient(sx-8,sy-8,2,sx,sy,34);sg2.addColorStop(0,'#ffffff');sg2.addColorStop(.6,'#bfc6cf');sg2.addColorStop(1,'#7c8590');x.fillStyle=sg2;x.beginPath();x.ellipse(sx,sy,36,30,-0.2,0,Math.PI*2);x.fill();x.strokeStyle='#e2b23a';x.lineWidth=3;x.stroke();}
   front.forEach((cx,i)=>pl(cx,H*0.8,1.02,i===4?'up':i%3===0?'wide':R()<0.5?'up':'wide',i===2));
   // 監督（左端）
@@ -2471,7 +2471,7 @@ async function podiumScene(x,W,H,kind){const me=ME(),[c1,c2]=clubCol(me),R=Math.
 async function makeSceneCard(title,sub,sc){const cel=sc.cel,pod=cel&&isHard(),W=1200,H=pod?900:cel?800:675,cv=document.createElement('canvas');cv.width=W;cv.height=H;const x=cv.getContext('2d'),me=ME(),hh=hue(me.name);
   x.fillStyle='#0d0e11';x.fillRect(0,0,W,H);
   const SH=pod?720:cel?600:470;
-  if(pod){await podiumScene(x,W,690,cel)}
+  if(pod){await podiumScene(x,W,690,cel,title)}
   else if(isHard()){realScene(x,W,SH,{players:false,ban:sc.ban,tone:sc.tone})}
   else if(cel){const bg=x.createLinearGradient(0,0,0,633);bg.addColorStop(0,'#0b0d12');bg.addColorStop(1,`hsl(${hh},35%,16%)`);x.fillStyle=bg;x.fillRect(0,0,W,633);const im=await svgImg(celebrate(cel,sc.ban).replace(/ style="[^"]*"/,''),W,633);if(im)x.drawImage(im,0,0,W,633)}
   else{const im=await svgImg(scene('stand',sc),W,SH);if(im)x.drawImage(im,0,0,W,SH)}
@@ -3122,7 +3122,7 @@ checkClinch=wrapWhy(checkClinch,'優勝・昇格などが決まった');applySea
 sellPlayer=wrapWhy(sellPlayer,(p)=>p&&p.home?`ユース出身の${p.name}を放出`:p&&p.local?`地元出身の${p.name}を放出`:'選手の放出');fireMgr=wrapWhy(fireMgr,'監督の解任');hire=wrapWhy(hire,(k)=>k==='mgr'?'新監督の人選へのSNSの反応':'SDの指名');
 makePledge=wrapWhy(makePledge,'開幕前の目標発表');chooseVision=wrapWhy(chooseVision,'クラブの方針を変更');logSD=wrapWhy(logSD,(t,j)=>j&&j.ok===false?'方針と違う補強・放出に不満':j&&j.ok===true?'方針どおりの補強・放出':'SDの補強・放出');
 // ---- 新しい版が出ていたら自動で読み込み直す（ホーム画面のアプリは古い版が残りやすいため）----
-const APP_VER='1797349653';
+const APP_VER='1797350132';
 function checkUpdate(auto){try{if(!/github\.io$/.test(location.hostname)||typeof fetch!=='function')return;fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=/APP_VER ?= ?'(\w+)'/.exec(t);if(!m||m[1]===APP_VER)return;try{save()}catch(e){}
   if(auto){let done=null;try{done=sessionStorage.getItem('upd')}catch(e){}if(done!==m[1]){try{sessionStorage.setItem('upd',m[1])}catch(e){}location.replace(location.pathname+'?v='+m[1]);return}}
   const d=document.createElement('div');d.style.cssText='position:fixed;left:12px;right:12px;top:calc(10px + env(safe-area-inset-top));z-index:60;background:var(--acc);color:#fff;border-radius:14px;padding:12px 14px;font-weight:700;display:flex;justify-content:space-between;align-items:center;gap:10px;box-shadow:0 8px 24px rgba(0,0,0,.4)';d.innerHTML='新しいバージョンがあります<button class="btn sm" style="background:#fff;color:#222;border:0">更新する</button>';d.querySelector('button').onclick=()=>location.replace(location.pathname+'?v='+m[1]);document.body.appendChild(d)}).catch(()=>{})}catch(e){}}
