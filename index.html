@@ -334,7 +334,9 @@ function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 function load(){try{const t=localStorage.getItem(KEY);return t?JSON.parse(t):null}catch(e){return null}}
 // ---- サポーター満足度の変化を理由つきで記録 ----
 let SUPWHY=null,SUPCL=0,SUPNEWS=null;
-function instSup(o){if(!o||Object.getOwnPropertyDescriptor(o,'support')?.set)return;let v=o.support;Object.defineProperty(o,'support',{enumerable:true,configurable:true,get(){return v},set(n){const d=n-v;v=n;if(o===S&&Math.abs(d)>=0.05)supLog(d)}})}
+// ハード：社長の信頼は下がりやすく、上がりにくい
+function instTrust(o){if(!o||Object.getOwnPropertyDescriptor(o,'trust')?.set)return;let v=o.trust;Object.defineProperty(o,'trust',{enumerable:true,configurable:true,get(){return v},set(n){let d=n-v;if(o.diff==='hard'){if(d<0)d*=1.3;else d*=0.85}v=v+d}})}
+function instSup(o){if(!o||Object.getOwnPropertyDescriptor(o,'support')?.set)return;let v=o.support;Object.defineProperty(o,'support',{enumerable:true,configurable:true,get(){return v},set(n){let d=n-v;if(o===S&&o.diff==='hard'&&d<0){d*=1.2;n=v+d}v=n;if(o===S&&Math.abs(d)>=0.05)supLog(d)}})}
 function supLog(d){const L=(S.supLog=S.supLog||[]),last=L[L.length-1];
   if(SUPCL){if(last&&last.s===S.season&&last.r===S.round)last.d+=d;return}
   let why=SUPWHY;if(!why){const n=S.news&&S.news[0];why=n&&n!==SUPNEWS?n:'その他';}SUPNEWS=S.news&&S.news[0];
@@ -510,7 +512,10 @@ function mult(c){
 function eff(c,o,pr){
   let r=c.str+rnd(-3,3);const st=styleOf(c),os=styleOf(o);
   if(st&&os){if(BEATS[st]===os)r+=3;if(BEATS[os]===st)r-=3}
-  if(c.id!==S.my)return r+(c.mq||0)+(isHard()?3:0);
+  if(c.id!==S.my){
+    // ハード：強いチームほど相手に研究され、相性の良い戦い方で挑まれることがある
+    if(isHard()&&o&&o.id===S.my&&os&&BEATS[os]!==st){const rk=S.round>0?table(ME().div).findIndex(x=>x.id===S.my)+1:10;if(Math.random()<(rk<=4?0.35:rk<=8?0.2:0.1))r+=3}
+    return r+(c.mq||0)}
   r+=(S.morale-55)*0.045;
   const m=S.mgr;if(!m)return r-4;
   r+=(m.tac-55)*0.07;if(st&&os&&BEATS[st]===os)r+=(m.tac-40)*0.03;
@@ -808,8 +813,9 @@ function sdWindow(label){if(S.win)S.win.ran=1;
     if(ps!==sd.sp&&Math.random()<0.3){ps=sd.sp;quirk='pos'}
     if(!q.young&&!ageIn(age,sd.sa)&&Math.random()<0.3){age=ri(...SD_AGE[sd.sa]);quirk=quirk?'both':'age'}
     const spHit=(ps===sd.sp?1:0)+(ageIn(age,sd.sa)?1:0);cheap*=spHit===2?0.85:spHit===1?0.93:1;
-    const nF=S.squad.filter(isF).length,pl=newPlayer(ps,Math.round(tgt+rnd(-7,3)*(1.2-scout)),age,{local,nat:nF>=FCAP()+1?(Math.random()<0.15?'P':'JP'):undefined});if(q.young)pl.pot=Math.min(95,pl.ovr+rnd(15,30));
-    mask(pl,clamp(scout+spHit*0.12+PTYPE[TY].sc,0,1));pl.rev=S.round+3;const from=levelClub(pl);pl.from=from;
+    if(isHard()&&Math.random()<0.15){logLater(`${label}：狙っていた${ps}の選手は、ほかのクラブとの争奪戦に敗れて獲れず`,null,'SD');continue}
+    const nF=S.squad.filter(isF).length,pl=newPlayer(ps,Math.round(tgt+rnd(isHard()?-10:-7,3)*(1.2-scout)),age,{local,nat:nF>=FCAP()+1?(Math.random()<0.15?'P':'JP'):undefined});if(q.young)pl.pot=Math.min(95,pl.ovr+rnd(15,30));
+    mask(pl,clamp(scout+spHit*0.12+PTYPE[TY].sc-(isHard()?0.15:0),0,1));pl.rev=S.round+3;const from=levelClub(pl);pl.from=from;
     const fee=Math.min(q.fee*cheap*rnd(0.95,1.05),budget-used-pl.sal*seasonFrac());
     if(fee<=0)break;used+=fee+pl.sal*seasonFrac();
     const j=judge('buy',pl,fee);
@@ -825,6 +831,7 @@ function sdWindow(label){if(S.win)S.win.ran=1;
   const c=ME();
   if(!on('堅実')&&Math.random()<0.35+sd.net/250){const age=has('育成')?ri(20,23):ri(24,31),p=mask(newPlayer(pick(['FW','MF','DF']),Math.round(c.str+rnd(7,12)),age),S.sd.scout/100);
     const big=S.clubs.filter(x=>x.div<=c.div&&x.id!==S.my);push({type:'sd_star',p,fee:Math.round(valOf(p)*nego*1.2),from:isF(p)?levelClub(p):big.length?pick(big).name:levelClub(p)})}
+  if(isHard()){const yg=S.squad.filter(p=>!isNew(p)&&!p.loan&&p.age<=24&&p.ovr>=PL_STD[clamp(c.div,1,3)]+4);yg.forEach(p=>{if(Math.random()<0.3){const cheap=p.years<=1;push({type:'sd_offer',pid:p.id,fee:Math.round(valOf(p)*(cheap?rnd(0.4,0.6):rnd(0.8,1.1))),from:levelClub(p,p.ovr+10),abroad:1})}})}
   if(Math.random()<(has('育成')?0.6:0.4)){const top=S.squad.filter(p=>!isNew(p)).sort((a,b)=>valOf(b)-valOf(a)).slice(0,4);const p=pick(top);if(p){
     const bigger=S.clubs.filter(x=>x.div<=c.div&&x.pres>c.pres&&x.id!==S.my);push({type:'sd_offer',pid:p.id,fee:Math.round(valOf(p)*rnd(1.1,1.8)*(2-nego)),from:Math.random()<0.3||!bigger.length?pick([pick(ABROAD_EU),pick(ABROAD_EU),pick(ABROAD_EU),pick(ASIA_W)[0]]):pick(bigger).name})}}
 }
@@ -1373,7 +1380,7 @@ function advance(){
     else if(p.form<0)p.form=Math.min(0,p.form+1);
     if(p.age<=24&&X.includes(p))p.ovr=Math.min(p.pot,p.ovr+(p.pot-p.ovr)*0.006*dev);
     if(p.age>=31&&!p.loan)p.ovr-=0.012*(p.age-30);});
-  const injRate=0.013*(S.mgr&&S.mgr.style==='ハイプレス'?1.5:1)*(1.25-S.fac.train*0.08)*(r>=28?1.2:1);
+  const injRate=0.013*(isHard()?(S.acl&&S.acl.out==null&&!S.acl.champ?1.6:1.35):1)*(S.mgr&&S.mgr.style==='ハイプレス'?1.5:1)*(1.25-S.fac.train*0.08)*(r>=28?1.2:1);
   X.forEach(p=>{if(Math.random()<injRate){p.inj=ri(1,8);p.form=0;news(`${p.name}が負傷（全治${p.inj}週）`)}});
   if(Math.random()<0.016*(S.mgr&&S.mgr.style==='ハイプレス'?1.3:1)*(1.2-S.fac.train*0.05)){const c=X.filter(p=>!p.inj);if(c.length){const p=pick(c),[nm,w]=pick([['右膝前十字靭帯損傷',ri(26,32)],['左膝半月板損傷',ri(10,14)],['右腓骨骨折',ri(8,12)],['アキレス腱断裂',ri(24,30)],['左足首の靭帯断裂',ri(8,10)]]);
     p.inj=w;p.big=1;p.form=0;const mo=Math.max(2,Math.round(w/4.3));news(`【大けが】${p.name}が${nm}。全治約${mo}か月`);S.morale=clamp(S.morale-3,0,100);
@@ -1583,7 +1590,8 @@ function applySeason(){
   S.squad=S.squad.filter(p=>{if((p.age>=35&&Math.random()<0.6)||p.age>=38){out.push(`${p.name}（${p.age}歳）が引退`);hofCheck(p,'引退');return false}return true});
   const ranked=S.squad.slice().sort((a,b)=>b.ovr-a.ovr),med=ranked[Math.floor(ranked.length/2)].ovr;
   S.squad=S.squad.filter(p=>{if(p.years>0)return true;if(isNew(p)){p.years=1;return true}
-    const star=ranked.indexOf(p)<5&&p.age<=31,ask=+(Math.max(p.sal,salOf(p.ovr))*(star?1.4:1)).toFixed(1);
+    const star=ranked.indexOf(p)<5&&p.age<=31,ask=+(Math.max(p.sal,salOf(p.ovr))*(star?1.4:1)*(isHard()&&star?1.2:1)).toFixed(1);
+    if(isHard()&&!isFace(p)&&p.ovr>=med+2&&p.age<=30&&Math.random()<(star?0.3:0.15)){const to=isF(p)||p.ovr>=PL_STD[1]?levelClub(p,p.ovr+4):pick(S.clubs.filter(c=>c.id!==S.my&&c.div<=ME().div)).name;out.push(`${p.name}（総合${Math.round(p.ovr)}）が契約更新を断り、${to}へ移籍金なしで移籍`);hofCheck(p,`${to}へ移籍`);return false}
     // クラブの顔（とSDがいない時の主力）の更新は、あなたに相談が来る。クラブの顔は高めの年俸を求める
     if(isFace(p)||(star&&!S.sd)){p.years=0;S.pending.push({type:'star_renew',pid:p.id,ask:+(Math.max(p.sal,salOf(p.ovr))*(isFace(p)?1.65:1.4)).toFixed(1)});return true}
     // それ以外はSDが交渉して決める
@@ -1881,7 +1889,7 @@ function prunePending(){if(!S||!S.pending)return;S.pending=S.pending.filter(e=>!
   // 移籍オファーはいちばん上に
   S.pending.sort((a,b)=>(b.type==='sd_offer')-(a.type==='sd_offer'))}
 function render(){
-  if(S&&S.my!=null){instSup(S);prunePending()}
+  if(S&&S.my!=null){instSup(S);instTrust(S);prunePending()}
   renderHeader();
   if(S.my==null){renderPick();return}
   if(needPlan()&&S.planShown!==planKey()&&!S.pending.length){S.planShown=planKey();tab='club';clubSec='方針';setTimeout(()=>{const c=$('planCard');c&&c.scrollIntoView({block:'center',behavior:'smooth'})},60)}
@@ -1936,7 +1944,7 @@ function renderPick(){
   $('main').innerHTML=`
   <div class="hero">${scene('stand',{ban:'この情熱は揺るがない お前達が戦う場所に俺たちは必ずいる'})}<div class="in"><h1>どのクラブの強化を任される？</h1><p class="sub" style="font-size:15px;margin:0">あなたは強化ディレクター。クラブの方針を決め、監督とSDを選び、スポンサーやサポーターの声と向き合いながら、社長が決めた目標をめざします。社長の信頼がなくなれば解任です。</p></div></div>
   ${isStandalone()?'':`<button class="btn" id="instBtn" style="width:100%;margin:0 0 12px;display:flex;align-items:center;justify-content:center;gap:8px">📲 ホーム画面に追加してアプリで遊ぶ</button>`}
-  <div class="card" style="padding:10px 12px"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b>難易度</b><div class="seg" style="margin:0;flex:0 0 auto">${[['normal','ノーマル'],['hard','ハード']].map(([k,n])=>`<button data-diff="${k}" class="${pickDiff===k?'on':''}">${n}</button>`).join('')}</div></div><p class="sub" style="font-size:12.5px;margin:6px 0 0">${pickDiff==='hard'?'ハード：相手が強く、収入は少なめ、移籍金は高め。':'ノーマル：はじめての人向け。'}</p></div>
+  <div class="card" style="padding:10px 12px"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b>難易度</b><div class="seg" style="margin:0;flex:0 0 auto">${[['normal','ノーマル'],['hard','ハード']].map(([k,n])=>`<button data-diff="${k}" class="${pickDiff===k?'on':''}">${n}</button>`).join('')}</div></div><p class="sub" style="font-size:12.5px;margin:6px 0 0">${pickDiff==='hard'?'ハード：収入が少なく移籍金は高め。若手の海外流出、契約更新の決裂、補強の外れ、短い我慢、ケガ、相手の研究と、現実のクラブ経営の苦しさが増えます。':'ノーマル：はじめての人向け。'}</p></div>
   <div class="seg">${[1,2,3].map(d=>`<button data-d="${d}" class="${pickDiv===d?'on':''}">${DIVN[d]}</button>`).join('')}</div>
   <div class="card">${list.map(c=>`<button class="btn clubpick" data-id="${c.id}"><span style="display:flex;align-items:center;gap:8px">${crest(c,22)}${esc(c.name)}</span><span class="sub">${stars(c.pres)}　${targetFor(c).txt}</span></button>`).join('')}</div>
   <p class="sub">クラブ名・人物・企業名はすべて架空です。★はクラブの格（規模・人気）。</p>`;
@@ -1994,7 +2002,7 @@ function switchClub(id){
 }
 const tenureN=()=>Math.max(1,NOW()-(S.joinY||NOW()-S.season+1)+1);
 function startGame(id,vis){
-  S.my=id;S.diff=pickDiff;S.prevTac={style:C(id).phil,fm:pick(STYLE_FM[C(id).phil]),mat:0.5};{const top=S.clubs.filter(c=>c.div===1).sort((a,b)=>b.pres-a.pres||b.str-a.str).slice(0,3).map(c=>c.id);S.aclQ=top.includes(id)}S.visions=vis;S.adhs={};S.vSince={};vis.forEach(k=>{S.adhs[k]=60;S.vSince[k]=1});updAdh();const me=ME(),d=me.div;
+  S.my=id;S.diff=pickDiff;try{instSup(S);instTrust(S)}catch(e){}S.prevTac={style:C(id).phil,fm:pick(STYLE_FM[C(id).phil]),mat:0.5};{const top=S.clubs.filter(c=>c.div===1).sort((a,b)=>b.pres-a.pres||b.str-a.str).slice(0,3).map(c=>c.id);S.aclQ=top.includes(id)}S.visions=vis;S.adhs={};S.vSince={};vis.forEach(k=>{S.adhs[k]=60;S.vSince[k]=1});updAdh();const me=ME(),d=me.div;
   S.money=Math.round(({1:600,2:150,3:40})[d]+me.pres*({1:80,2:30,3:12})[d]);
   S.cap=Math.round(Math.max(5000,me.fans*1.3)/1000)*1000;
   S.fac={train:clamp(4-d+(me.pres>=8?1:0),1,5),youth:clamp(4-d,1,5)};
@@ -2994,7 +3002,7 @@ function renderClub(){
   $('main').querySelectorAll('[data-up]').forEach(b=>b.onclick=()=>{const k=b.dataset.up,lv=S.fac[k],c=FCOST[lv+1];exp('施設投資',c);S.fac[k]++;S.trust=clamp(S.trust-2,-10,100);news(`${k==='train'?'練習場':'ユース施設'}をLv${lv+1}に`);render()});
   {const sb=document.getElementById('stadBtn');if(sb)sb.onclick=()=>modal(`<div class="in"><h2>専用スタジアムを建てますか？</h2><p>頭金 ${yen(Math.round(stadPlan().cost*0.3))} をいま払い、残りはシーズン終了ごとに2回払います。完成は2シーズン後です。</p></div>`,[{t:'やめる'},{t:'建てる',c:'main',f:()=>{startStadium();save()}}])}
   $('ext').onclick=()=>{exp('施設投資',extC);S.cap+=ext;S.trust=clamp(S.trust-3,-10,100);news(`スタジアムを増築（収容 ${S.cap.toLocaleString()}人）`);render()};
-  {const db=document.getElementById('diffBtn');if(db)db.onclick=()=>modal(`<div class="in"><h2>${isHard()?'ノーマルに戻しますか？':'ハードにしますか？'}</h2><p>${isHard()?'相手の強さ・収入・移籍金がふつうに戻ります。':'相手が強くなり（+3）、スポンサーや入場料などの収入が15%減り、移籍金が12%ほど高くなります。'}</p><p class="sub">いつでも切り替えられます。</p></div>`,[{t:'やめる'},{t:'切り替える',c:'main',f:()=>{S.diff=isHard()?'normal':'hard';news(`難易度を${isHard()?'ハード':'ノーマル'}に変更`);save();render()}}])}
+  {const db=document.getElementById('diffBtn');if(db)db.onclick=()=>modal(`<div class="in"><h2>${isHard()?'ノーマルに戻しますか？':'ハードにしますか？'}</h2><p>${isHard()?'収入・移籍金・選手の流出などがふつうに戻ります。':'収入が15%減り、移籍金が高め。若い主力が海外に引き抜かれやすく、主力は契約更新を断って出ていくことも。補強は外れやすく、社長とサポーターの我慢は短く、ケガも増え、強いほど相手に研究されます。'}</p><p class="sub">いつでも切り替えられます。</p></div>`,[{t:'やめる'},{t:'切り替える',c:'main',f:()=>{S.diff=isHard()?'normal':'hard';news(`難易度を${isHard()?'ハード':'ノーマル'}に変更`);save();render()}}])}
   {const ub=document.getElementById('updBtn');if(ub)ub.onclick=()=>{try{save()}catch(e){}if(/github\.io$/.test(location.hostname))location.replace(location.pathname+'?v='+Date.now());else location.reload()}}
   $('tutBtn').onclick=()=>{tab='home';render();scrollTo(0,0);tutorial(0)};{const ib=document.getElementById('instBtn2');if(ib)ib.onclick=showInstall}{const rb=document.getElementById('repBtn');if(rb)rb.onclick=()=>modal(`<div class="in"><div class="sub">強化ディレクターとして</div><h2>これまでの歩み</h2></div>${careerReport()}`,[{t:'閉じる',c:'main'}])}
   $('resetBtn').onclick=()=>modal('<div class="in"><h2>はじめからやり直しますか？</h2><p>今のセーブデータは消えます。</p></div>',[{t:'やめる'},{t:'やり直す',c:'bad',f:reset}]);
@@ -3009,7 +3017,7 @@ checkClinch=wrapWhy(checkClinch,'優勝・昇格などが決まった');applySea
 sellPlayer=wrapWhy(sellPlayer,(p)=>p&&p.home?`ユース出身の${p.name}を放出`:p&&p.local?`地元出身の${p.name}を放出`:'選手の放出');fireMgr=wrapWhy(fireMgr,'監督の解任');hire=wrapWhy(hire,(k)=>k==='mgr'?'新監督の人選へのSNSの反応':'SDの指名');
 makePledge=wrapWhy(makePledge,'開幕前の目標発表');chooseVision=wrapWhy(chooseVision,'クラブの方針を変更');logSD=wrapWhy(logSD,(t,j)=>j&&j.ok===false?'方針と違う補強・放出に不満':j&&j.ok===true?'方針どおりの補強・放出':'SDの補強・放出');
 // ---- 新しい版が出ていたら自動で読み込み直す（ホーム画面のアプリは古い版が残りやすいため）----
-const APP_VER='1797348105';
+const APP_VER='1797348353';
 function checkUpdate(auto){try{if(!/github\.io$/.test(location.hostname)||typeof fetch!=='function')return;fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=/APP_VER ?= ?'(\w+)'/.exec(t);if(!m||m[1]===APP_VER)return;try{save()}catch(e){}
   if(auto){let done=null;try{done=sessionStorage.getItem('upd')}catch(e){}if(done!==m[1]){try{sessionStorage.setItem('upd',m[1])}catch(e){}location.replace(location.pathname+'?v='+m[1]);return}}
   const d=document.createElement('div');d.style.cssText='position:fixed;left:12px;right:12px;top:calc(10px + env(safe-area-inset-top));z-index:60;background:var(--acc);color:#fff;border-radius:14px;padding:12px 14px;font-weight:700;display:flex;justify-content:space-between;align-items:center;gap:10px;box-shadow:0 8px 24px rgba(0,0,0,.4)';d.innerHTML='新しいバージョンがあります<button class="btn sm" style="background:#fff;color:#222;border:0">更新する</button>';d.querySelector('button').onclick=()=>location.replace(location.pathname+'?v='+m[1]);document.body.appendChild(d)}).catch(()=>{})}catch(e){}}
