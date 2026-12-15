@@ -221,7 +221,7 @@ function sellPick(){const n=(S.money<0||S.debt>0||forecast().end<0)?2:1;return S
 function ptype(){const m={主力集中:'エース',複数補強:'安定',育成投資:'育成'};if(m[S.policy])S.policy=m[S.policy];if(!PTYPE[S.policy])S.policy='安定';return S.policy}
 // 補強資金とタイプから「誰を何人獲るか」をSDが決める
 function sdPlan(B,type){
-  type=type||ptype();const me=ME(),X=pickXI(),nego=S.sd?1.15-S.sd.nego/100*0.35:1,out=[],sf=seasonFrac();let left=B;const cost=(fee,t)=>fee+salOf(t)*sf;
+  type=type||ptype();const me=ME(),X=pickXI(),nego=(S.sd?1.15-S.sd.nego/100*0.35:1)+(isHard()?0.12:0),out=[],sf=seasonFrac();let left=B;const cost=(fee,t)=>fee+salOf(t)*sf;
   const weak=POS.filter(ps=>ps!=='GK').map(ps=>({ps,o:Math.min(...X.filter(p=>p.pos===ps).map(p=>p.ovr),99)})).sort((a,b)=>a.o-b.o);
   if(type==='エース'){const w=weak[0];for(let t=Math.round(me.str+12);t>=Math.round(me.str+4);t--){const fee=valOf(newPlayer(w.ps,t,27))*nego*1.15;if(cost(fee,t)<=left){out.push({ps:w.ps,tgt:t,age:27,fee,wage:salOf(t)*sf});break}}return out}
   if(type==='入替'){const L=S._swap||swapPick().map(p=>({ps:p.pos,o:p.ovr}));if(!S._swap)left+=swapPick().reduce((a,p)=>a+valOf(p)*1.1,0)*0.5;for(let i=0;i<L.length;i++){const q=L[i],per=left/(L.length-i);for(let t=Math.round(q.o-2);t>=Math.round(q.o-14);t--){const fee=valOf(newPlayer(q.ps,t,23))*nego;if(cost(fee,t)<=per){out.push({ps:q.ps,tgt:t,age:23,fee,wage:salOf(t)*sf,swap:1});left-=cost(fee,t);break}}}return out}
@@ -344,7 +344,13 @@ function supLog(d){const L=(S.supLog=S.supLog||[]),last=L[L.length-1];
 function supWhy(t,f){const o=SUPWHY;SUPWHY=t;try{return f()}finally{SUPWHY=o}}
 function news(t){if(S.news[0]===t)return;S.news.unshift(t);S.news.length=Math.min(S.news.length,50)}
 const isDerby=(a,b)=>DERBIES.some(([x,y])=>(x===C(a).name&&y===C(b).name)||(y===C(a).name&&x===C(b).name));
-function inc(k,v){S.money+=v;S.fin.inc[k]=(S.fin.inc[k]||0)+v}
+// ---- 難易度（ノーマル／ハード）と、王者を倒しにくる包囲網 ----
+let pickDiff='normal';
+const isHard=()=>S&&S.diff==='hard';
+const HARD_INC=/スポンサー|入場料|グッズ|リーグ分配金|社長からの強化費/;
+// 同じカテゴリーで続けて優勝しているほど、他クラブが「打倒王者」で本気になる
+function reignN(){if(S.my==null)return 0;const k='league'+ME().div;let n=0;for(let i=1;i<12;i++){if((S.titles||[]).some(t=>t.s===S.season-i&&t.kind===k))n++;else break}return n}
+function inc(k,v){if(isHard()&&v>0&&HARD_INC.test(k))v*=0.85;S.money+=v;S.fin.inc[k]=(S.fin.inc[k]||0)+v}
 function exp(k,v){S.money-=v;S.fin.exp[k]=(S.fin.exp[k]||0)+v}
 // ライセンス判定に使う「本業の収支」：貯金や強化費を使った補強（移籍金・ユース投資）は投資なので数えない
 const INV_IN=['社長からの強化費','新オーナーからの資金'],INV_OUT=['移籍金','ユース投資'];
@@ -505,7 +511,7 @@ function mult(c){
 function eff(c,o,pr){
   let r=c.str+rnd(-3,3);const st=styleOf(c),os=styleOf(o);
   if(st&&os){if(BEATS[st]===os)r+=3;if(BEATS[os]===st)r-=3}
-  if(c.id!==S.my)return r+(c.mq||0);
+  if(c.id!==S.my){const rn=o&&o.id===S.my?reignN():0;return r+(c.mq||0)+(isHard()?3:0)+(rn?Math.min(rn,5)*(isHard()?1.4:0.9):0)}
   r+=(S.morale-55)*0.045;
   const m=S.mgr;if(!m)return r-4;
   r+=(m.tac-55)*0.07;if(st&&os&&BEATS[st]===os)r+=(m.tac-40)*0.03;
@@ -784,7 +790,7 @@ function logSD(t,j,who){
 function sdWindow(label){if(S.win)S.win.ran=1;
   const me=ME();
   if(!S.sd){news(`${label}：SDがいないので補強できず`);fillSquad();sync();return}
-  const sk=S.sdSulk&&S.sdSulk.until>S.round&&S.sdSulk.sd===S.sd.name,sd=S.sd,nego=1.15-sd.nego/100*0.35+(sk?0.08:0),scout=sd.scout/100-(sk?0.2:0);
+  const sk=S.sdSulk&&S.sdSulk.until>S.round&&S.sdSulk.sd===S.sd.name,sd=S.sd,nego=1.15-sd.nego/100*0.35+(sk?0.08:0)+(isHard()?0.12:0),scout=sd.scout/100-(sk?0.2:0);
   sdSpec(sd);
   let spent=0,used=0,bought=0,sold=0;
   // 放出・売却を先に済ませ、そのお金も補強に回す。ニュースでは放出が補強より上（先）に並ぶようにする
@@ -1769,7 +1775,8 @@ function celebrate(kind,ban){
 function addTitle(kind,name){(S.titles=S.titles||[]).push({s:S.season,kind,name,y:NOW()});(S.myTitles=S.myTitles||[]).push({s:S.season,kind,name,club:ME().name,y:NOW()});try{specialCheck(kind,name)}catch(e){}}
 // ---- 特別な場面（2冠・3冠、連覇、無敗優勝、就任後初タイトル）----
 const SP_SHORT={league1:'N1',league2:'N2',league3:'N3',cup:'ニッポン杯',lc:'Nリーグカップ',acl:'アジア',acl2:'アジア2'};
-function specialCheck(kind,name){if(kind==='promo')return;const mine=(S.titles||[]).filter(t=>t.s===S.season&&t.kind!=='promo');let sp=null;
+function specialCheck(kind,name){if(kind==='promo')return;
+  if(/^league/.test(kind)){const top=S.squad.filter(p=>!isNew(p)&&!p.loan).sort((a,b)=>valOf(b)-valOf(a)).slice(0,reignN()>=1||isHard()?2:1);top.forEach(p=>{if(Math.random()<0.75)S.pending.push({type:'sd_offer',pid:p.id,fee:Math.round(valOf(p)*rnd(1.3,1.9)),from:pick([pick(ABROAD_EU),pick(ABROAD_EU),levelClub(p,p.ovr+8)])})});if(top.length)news('優勝したチームの主力に、国内外からオファーが殺到している')}const mine=(S.titles||[]).filter(t=>t.s===S.season&&t.kind!=='promo');let sp=null;
   if(mine.length>=2){const nm=['','','2冠','3冠','4冠','5冠'][Math.min(mine.length,5)];sp={k:'crown',big:nm,head:mine.length>=3?'歴史的シーズン':'2つ目のタイトル',sub:mine.map(t=>SP_SHORT[t.kind]||t.name).join('・'),kinds:mine.map(t=>t.kind),ban:mine.length>=3?'伝説のシーズン':'二冠'}}
   else if(/^league/.test(kind)){let n=1;for(let k=1;k<10;k++){if((S.titles||[]).some(t=>t.s===S.season-k&&t.kind===kind))n++;else break}
     const row=S.my!=null?table(ME().div).find(r=>r.id===S.my):null;
@@ -1931,10 +1938,12 @@ function renderPick(){
   $('main').innerHTML=`
   <div class="hero">${scene('stand',{ban:'この情熱は揺るがない お前達が戦う場所に俺たちは必ずいる'})}<div class="in"><h1>どのクラブの強化を任される？</h1><p class="sub" style="font-size:15px;margin:0">あなたは強化ディレクター。クラブの方針を決め、監督とSDを選び、スポンサーやサポーターの声と向き合いながら、社長が決めた目標をめざします。社長の信頼がなくなれば解任です。</p></div></div>
   ${isStandalone()?'':`<button class="btn" id="instBtn" style="width:100%;margin:0 0 12px;display:flex;align-items:center;justify-content:center;gap:8px">📲 ホーム画面に追加してアプリで遊ぶ</button>`}
+  <div class="card" style="padding:10px 12px"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b>難易度</b><div class="seg" style="margin:0;flex:0 0 auto">${[['normal','ノーマル'],['hard','ハード']].map(([k,n])=>`<button data-diff="${k}" class="${pickDiff===k?'on':''}">${n}</button>`).join('')}</div></div><p class="sub" style="font-size:12.5px;margin:6px 0 0">${pickDiff==='hard'?'ハード：相手が強く、収入は少なめ、移籍金は高め。連覇するほど包囲網がきつくなる。':'ノーマル：はじめての人向け。'}</p></div>
   <div class="seg">${[1,2,3].map(d=>`<button data-d="${d}" class="${pickDiv===d?'on':''}">${DIVN[d]}</button>`).join('')}</div>
   <div class="card">${list.map(c=>`<button class="btn clubpick" data-id="${c.id}"><span style="display:flex;align-items:center;gap:8px">${crest(c,22)}${esc(c.name)}</span><span class="sub">${stars(c.pres)}　${targetFor(c).txt}</span></button>`).join('')}</div>
   <p class="sub">クラブ名・人物・企業名はすべて架空です。★はクラブの格（規模・人気）。</p>`;
   $('main').querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{pickDiv=+b.dataset.d;renderPick()});
+  $('main').querySelectorAll('[data-diff]').forEach(b=>b.onclick=()=>{pickDiff=b.dataset.diff;renderPick()});
   {const ib=document.getElementById('instBtn');if(ib)ib.onclick=showInstall}
   $('main').querySelectorAll('[data-id]').forEach(b=>b.onclick=()=>{
     const c=C(+b.dataset.id);
@@ -1987,7 +1996,7 @@ function switchClub(id){
 }
 const tenureN=()=>Math.max(1,NOW()-(S.joinY||NOW()-S.season+1)+1);
 function startGame(id,vis){
-  S.my=id;S.prevTac={style:C(id).phil,fm:pick(STYLE_FM[C(id).phil]),mat:0.5};{const top=S.clubs.filter(c=>c.div===1).sort((a,b)=>b.pres-a.pres||b.str-a.str).slice(0,3).map(c=>c.id);S.aclQ=top.includes(id)}S.visions=vis;S.adhs={};S.vSince={};vis.forEach(k=>{S.adhs[k]=60;S.vSince[k]=1});updAdh();const me=ME(),d=me.div;
+  S.my=id;S.diff=pickDiff;S.prevTac={style:C(id).phil,fm:pick(STYLE_FM[C(id).phil]),mat:0.5};{const top=S.clubs.filter(c=>c.div===1).sort((a,b)=>b.pres-a.pres||b.str-a.str).slice(0,3).map(c=>c.id);S.aclQ=top.includes(id)}S.visions=vis;S.adhs={};S.vSince={};vis.forEach(k=>{S.adhs[k]=60;S.vSince[k]=1});updAdh();const me=ME(),d=me.div;
   S.money=Math.round(({1:600,2:150,3:40})[d]+me.pres*({1:80,2:30,3:12})[d]);
   S.cap=Math.round(Math.max(5000,me.fans*1.3)/1000)*1000;
   S.fac={train:clamp(4-d+(me.pres>=8?1:0),1,5),youth:clamp(4-d,1,5)};
@@ -2972,7 +2981,7 @@ function renderClub(){
   <div class="card"><h2>クラブの殿堂</h2>${(S.hof||[]).length?S.hof.map(x=>`<div class="kv"><span><b>${esc(x.name)}</b> <span class="sub">${x.type==='mgr'?'監督':x.pos}・${x.years}</span><br><span class="sub" style="font-size:12px">${esc(x.why)}</span></span><b style="font-size:13px;white-space:nowrap">${x.type==='mgr'?esc(x.rec):`${x.app} APPS ${x.g}G`}</b></div>`).join(''):'<p class="sub">長くクラブを支えた選手が引退したり、実績のある監督が去ったりすると、ここに名前が刻まれます。</p>'}</div>
   <div class="card"><h2>クラブの年表</h2>${S.history.length?S.history.map(x=>`<div class="kv"><span><span class="sub" style="display:inline-block;min-width:44px">${x.y||(2025+x.season)}</span>${DIVN[x.div]} <b>${x.rank}位</b>${x.move<0?' <span class="tag g">昇格</span>':x.move>0?' <span class="tag r">降格</span>':''}${x.titles?` <span class="tag a">${esc(x.titles)}</span>`:''}<br><span class="sub" style="font-size:12px">${x.mgr?'監督 '+esc(x.mgr):''}${x.top?'　得点王 '+esc(x.top):''}</span></span></div>`).join(''):'<p class="sub">シーズンが終わるごとに記録されます。</p>'}</div>
   <div class="card"><h2>あなたの歩み</h2>${(S.resume||[]).length?`<div class="sub" style="margin-bottom:6px">これまでのクラブ：${S.resume.map(r=>`${esc(r.club)}（${r.from}〜${r.to}・タイトル${r.titles}）`).join(' → ')} → <b style="color:var(--ink)">${esc(ME().name)}</b></div>`:''}${S.history.length?`<ul class="news">${S.history.map(h=>`<li>${h.season}年目：${DIVN[h.div]} ${h.rank}位${h.rank===1?'（優勝）':''}${h.move<0?'　昇格':h.move>0?'　降格':''}　<span class="sub">${h.pledge?`公約 ${esc(h.pledge)}　`:''}方針 ${esc(VISION[h.vision]?VISION[h.vision].t:h.vision||'')} 守り具合${h.adh}</span></li>`).join('')}</ul>`:'<p class="sub">まだ記録はありません</p>'}</div>
-  <div class="card btns"><button class="btn" id="repBtn">📜 これまでの歩みをまとめて見る・共有する</button>${isStandalone()?'':'<button class="btn" id="instBtn2">📲 ホーム画面に追加する</button>'}<button class="btn" id="updBtn">🔄 最新版に更新する</button><button class="btn" id="tutBtn">はじめてガイドをもう一度</button><button class="btn bad" id="resetBtn">はじめからやり直す</button></div>`;
+  <div class="card btns"><button class="btn" id="repBtn">📜 これまでの歩みをまとめて見る・共有する</button>${isStandalone()?'':'<button class="btn" id="instBtn2">📲 ホーム画面に追加する</button>'}<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin:4px 0 10px"><span>難易度 <b>${isHard()?'ハード':'ノーマル'}</b></span><button class="btn sm" id="diffBtn">${isHard()?'ノーマルにする':'ハードにする'}</button></div><button class="btn" id="updBtn">🔄 最新版に更新する</button><button class="btn" id="tutBtn">はじめてガイドをもう一度</button><button class="btn bad" id="resetBtn">はじめからやり直す</button></div>`;
   // セクション分け（スクロールを減らす）
   const SEC={'トロフィー棚':'記録','クラブの殿堂':'記録','クラブの年表':'記録','お金の見通し':'お金','クラブの方針':'方針','補強の準備':'方針','補強は方針に沿っている？':'方針','お金':'お金','施設投資':'お金','スポンサー':'スポンサー','観客動員と人気':'観客','ホームスタジアム':'観客','ゴール裏の横断幕':'観客','トロフィー':'記録','あなたの歩み':'記録','クラブ情報':'記録'};
   const cards=[...$('main').children];cards.forEach(c=>{const t=(c.querySelector('h2')||{}).textContent||'';const k=Object.keys(SEC).find(x=>t.startsWith(x));c.dataset.sec=k?SEC[k]:'記録'});
@@ -2987,6 +2996,7 @@ function renderClub(){
   $('main').querySelectorAll('[data-up]').forEach(b=>b.onclick=()=>{const k=b.dataset.up,lv=S.fac[k],c=FCOST[lv+1];exp('施設投資',c);S.fac[k]++;S.trust=clamp(S.trust-2,-10,100);news(`${k==='train'?'練習場':'ユース施設'}をLv${lv+1}に`);render()});
   {const sb=document.getElementById('stadBtn');if(sb)sb.onclick=()=>modal(`<div class="in"><h2>専用スタジアムを建てますか？</h2><p>頭金 ${yen(Math.round(stadPlan().cost*0.3))} をいま払い、残りはシーズン終了ごとに2回払います。完成は2シーズン後です。</p></div>`,[{t:'やめる'},{t:'建てる',c:'main',f:()=>{startStadium();save()}}])}
   $('ext').onclick=()=>{exp('施設投資',extC);S.cap+=ext;S.trust=clamp(S.trust-3,-10,100);news(`スタジアムを増築（収容 ${S.cap.toLocaleString()}人）`);render()};
+  {const db=document.getElementById('diffBtn');if(db)db.onclick=()=>modal(`<div class="in"><h2>${isHard()?'ノーマルに戻しますか？':'ハードにしますか？'}</h2><p>${isHard()?'相手の強さ・収入・移籍金がふつうに戻ります。':'相手が強くなり（+3）、スポンサーや入場料などの収入が15%減り、移籍金が12%ほど高くなります。連覇中の包囲網もきつくなります。'}</p><p class="sub">いつでも切り替えられます。</p></div>`,[{t:'やめる'},{t:'切り替える',c:'main',f:()=>{S.diff=isHard()?'normal':'hard';news(`難易度を${isHard()?'ハード':'ノーマル'}に変更`);save();render()}}])}
   {const ub=document.getElementById('updBtn');if(ub)ub.onclick=()=>{try{save()}catch(e){}if(/github\.io$/.test(location.hostname))location.replace(location.pathname+'?v='+Date.now());else location.reload()}}
   $('tutBtn').onclick=()=>{tab='home';render();scrollTo(0,0);tutorial(0)};{const ib=document.getElementById('instBtn2');if(ib)ib.onclick=showInstall}{const rb=document.getElementById('repBtn');if(rb)rb.onclick=()=>modal(`<div class="in"><div class="sub">強化ディレクターとして</div><h2>これまでの歩み</h2></div>${careerReport()}`,[{t:'閉じる',c:'main'}])}
   $('resetBtn').onclick=()=>modal('<div class="in"><h2>はじめからやり直しますか？</h2><p>今のセーブデータは消えます。</p></div>',[{t:'やめる'},{t:'やり直す',c:'bad',f:reset}]);
@@ -3001,7 +3011,7 @@ checkClinch=wrapWhy(checkClinch,'優勝・昇格などが決まった');applySea
 sellPlayer=wrapWhy(sellPlayer,(p)=>p&&p.home?`ユース出身の${p.name}を放出`:p&&p.local?`地元出身の${p.name}を放出`:'選手の放出');fireMgr=wrapWhy(fireMgr,'監督の解任');hire=wrapWhy(hire,(k)=>k==='mgr'?'新監督の人選へのSNSの反応':'SDの指名');
 makePledge=wrapWhy(makePledge,'開幕前の目標発表');chooseVision=wrapWhy(chooseVision,'クラブの方針を変更');logSD=wrapWhy(logSD,(t,j)=>j&&j.ok===false?'方針と違う補強・放出に不満':j&&j.ok===true?'方針どおりの補強・放出':'SDの補強・放出');
 // ---- 新しい版が出ていたら自動で読み込み直す（ホーム画面のアプリは古い版が残りやすいため）----
-const APP_VER='1797340329';
+const APP_VER='1797348011';
 function checkUpdate(auto){try{if(!/github\.io$/.test(location.hostname)||typeof fetch!=='function')return;fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=/APP_VER ?= ?'(\w+)'/.exec(t);if(!m||m[1]===APP_VER)return;try{save()}catch(e){}
   if(auto){let done=null;try{done=sessionStorage.getItem('upd')}catch(e){}if(done!==m[1]){try{sessionStorage.setItem('upd',m[1])}catch(e){}location.replace(location.pathname+'?v='+m[1]);return}}
   const d=document.createElement('div');d.style.cssText='position:fixed;left:12px;right:12px;top:calc(10px + env(safe-area-inset-top));z-index:60;background:var(--acc);color:#fff;border-radius:14px;padding:12px 14px;font-weight:700;display:flex;justify-content:space-between;align-items:center;gap:10px;box-shadow:0 8px 24px rgba(0,0,0,.4)';d.innerHTML='新しいバージョンがあります<button class="btn sm" style="background:#fff;color:#222;border:0">更新する</button>';d.querySelector('button').onclick=()=>location.replace(location.pathname+'?v='+m[1]);document.body.appendChild(d)}).catch(()=>{})}catch(e){}}
