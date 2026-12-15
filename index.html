@@ -2416,13 +2416,66 @@ function fig(x,cx,by,s,pose,c1){const H=210*s,hd=17*s;const draw=(col,off)=>{x.f
   if(pose==='cup'){const tx=cx,ty=by-H-40*s;const gg=x.createLinearGradient(tx-28*s,0,tx+28*s,0);gg.addColorStop(0,'#7a5a14');gg.addColorStop(.45,'#fff1b8');gg.addColorStop(.6,'#e2b23a');gg.addColorStop(1,'#6b4c10');x.fillStyle=gg;x.beginPath();x.moveTo(tx-26*s,ty-30*s);x.lineTo(tx+26*s,ty-30*s);x.quadraticCurveTo(tx+24*s,ty+10*s,tx+6*s,ty+16*s);x.lineTo(tx+6*s,ty+30*s);x.lineTo(tx+16*s,ty+38*s);x.lineTo(tx-16*s,ty+38*s);x.lineTo(tx-6*s,ty+30*s);x.lineTo(tx-6*s,ty+16*s);x.quadraticCurveTo(tx-24*s,ty+10*s,tx-26*s,ty-30*s);x.fill();
     x.strokeStyle=gg;x.lineWidth=5*s;x.beginPath();x.arc(tx-28*s,ty-12*s,11*s,Math.PI*0.5,Math.PI*1.5);x.stroke();x.beginPath();x.arc(tx+28*s,ty-12*s,11*s,-Math.PI*0.5,Math.PI*0.5);x.stroke();
     x.save();x.globalCompositeOperation='screen';const gl=x.createRadialGradient(tx+6*s,ty-14*s,0,tx+6*s,ty-14*s,90*s);gl.addColorStop(0,'rgba(255,240,190,.8)');gl.addColorStop(1,'rgba(255,240,190,0)');x.fillStyle=gl;x.fillRect(tx-90*s,ty-110*s,180*s,180*s);x.restore()}}
-async function makeSceneCard(title,sub,sc){const cel=sc.cel,W=1200,H=cel?800:675,cv=document.createElement('canvas');cv.width=W;cv.height=H;const x=cv.getContext('2d'),me=ME(),hh=hue(me.name);
+// ---- ハード：優勝の表彰（ゲート型ボード、2列で並ぶ選手、CHAMPIONSの看板、煙）----
+const CEL_EN={league:'LEAGUE CHAMPIONS',promo:'PROMOTED',cup:'CUP WINNERS',acl:'ASIAN CHAMPIONS',acl2:'ASIAN CHAMPIONS 2'};
+async function podiumScene(x,W,H,kind){const me=ME(),[c1,c2]=clubCol(me),R=Math.random,G='"Hiragino Sans","Noto Sans JP",system-ui,sans-serif',F='"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif',yr=NOW(),lg=kind==='league'||kind==='promo'?DIVN[ME().div]:kind==='cup'?'ニッポン杯':'アジア',EN=CEL_EN[kind]||'CHAMPIONS',big=kind==='promo'?'PROMOTED':'CHAMPIONS';
+  const c2v=c2==='#ffffff'||c2==='#111111'?'#f2f2f2':c2,lite=lum(c1)>0.6;
+  // スタンド（クラブカラーのサポーター）
+  let g=x.createLinearGradient(0,0,0,H*0.62);g.addColorStop(0,'#2b2d33');g.addColorStop(1,'#3a3c42');x.fillStyle=g;x.fillRect(0,0,W,H);
+  for(let tier=0;tier<2;tier++){const y0=tier?H*0.2:8,y1=tier?H*0.58:H*0.15;for(let yy=y0;yy<y1;yy+=7){x.fillStyle='rgba(0,0,0,.18)';x.fillRect(0,yy+5,W,1.5);for(let xx=(yy%14);xx<W;xx+=7+R()*3){const pc=R();x.fillStyle=pc<0.62?c1:pc<0.72?'#e8e4dc':pc<0.85?dkS(c1):'#1b1b1f';x.globalAlpha=.75;x.fillRect(xx,yy+R()*2,4.5,5);x.fillStyle=pick(['#e0b896','#c79a78','#2a1d16']);x.fillRect(xx+1,yy-1.5,2.5,2.5)}}}
+  x.globalAlpha=1;
+  // 大型ビジョン帯
+  const ry=H*0.025;x.fillStyle='#08090c';x.fillRect(0,ry,W,26);x.font=`700 13px ${G}`;x.fillStyle='#e9e6df';let tx=8;while(tx<W){const t=`${yr} ${lg} ${EN}  ◆  `;x.fillText(t,tx,ry+18);tx+=x.measureText(t).width}
+  // 奥のボード（ゲート型）
+  const bx=W*0.2,bw=W*0.6,by=H*0.12,bh=H*0.42;x.save();x.shadowColor='rgba(0,0,0,.5)';x.shadowBlur=20;const bg=x.createLinearGradient(0,by,0,by+bh);bg.addColorStop(0,dkS(c1));bg.addColorStop(1,lite?'#3a3010':c1);x.fillStyle=bg;x.beginPath();x.moveTo(bx,by+bh);x.lineTo(bx,by+bh*0.45);x.quadraticCurveTo(W/2,by-bh*0.28,bx+bw,by+bh*0.45);x.lineTo(bx+bw,by+bh);x.closePath();x.fill();x.restore();
+  x.strokeStyle='#d9b45a';x.lineWidth=5;x.beginPath();x.moveTo(bx,by+bh);x.lineTo(bx,by+bh*0.45);x.quadraticCurveTo(W/2,by-bh*0.28,bx+bw,by+bh*0.45);x.lineTo(bx+bw,by+bh);x.stroke();
+  for(let i=0;i<40;i++){x.fillStyle='rgba(255,255,255,.05)';x.fillRect(bx+R()*bw,by+R()*bh,2,40)}
+  x.textAlign='center';const gg=x.createLinearGradient(0,by,0,by+bh*0.6);gg.addColorStop(0,'#fff3c4');gg.addColorStop(1,'#c9962e');x.fillStyle=gg;x.font=`800 24px ${G}`;x.fillText(`${yr} ${lg}`,W/2,by+bh*0.17);x.font=`900 44px ${F}`;let nm=me.name;while(x.measureText(nm).width>bw*0.78)x.font=`900 ${parseInt(x.font.match(/\d+(?=px)/)[0])-2}px ${F}`;x.fillText(nm,W/2,by+bh*0.34);x.textAlign='left';
+  // ピッチ
+  const py=H*0.68;let pg=x.createLinearGradient(0,py,0,H);pg.addColorStop(0,'#3f7a3a');pg.addColorStop(1,'#2b5a28');x.fillStyle=pg;x.fillRect(0,H*0.58,W,H);for(let i=0;i<10;i++){if(i%2){x.fillStyle='rgba(255,255,255,.05)';x.fillRect(i*W/10,H*0.58,W/10,H)}}x.fillStyle='rgba(255,255,255,.7)';x.fillRect(W*0.58,H*0.58,4,H);
+  // 煙
+  x.save();for(let i=0;i<14;i++){const cx=W*0.06+R()*50,cy=H*0.18+i*22,r=40+i*4,sg=x.createRadialGradient(cx,cy,0,cx,cy,r);sg.addColorStop(0,'rgba(255,255,255,.75)');sg.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=sg;x.fillRect(cx-r,cy-r,r*2,r*2)}x.restore();
+  // 選手
+  const sk=['#f0cfae','#e0b896','#c79a78','#8a6248','#5a3d2b'],hair=['#15110e','#2a1d16','#3b2a1e','#6b4a2a','#15110e'];
+  const pl=(cx,by,s,pose,gk)=>{const kit=gk?'#6ab04c':c1,sl=gk?'#4e8f36':c1,skin=pick(sk),hr=pick(hair),hy=by-150*s;
+    x.lineCap='round';
+    // 腕（後ろ）
+    const arm=(dx,up)=>{x.strokeStyle=sl;x.lineWidth=13*s;x.beginPath();x.moveTo(cx+dx*22*s,hy+38*s);const ex=cx+dx*(up?32:48)*s,ey=up?hy+8*s:hy+30*s;x.lineTo(ex,ey);x.stroke();x.strokeStyle=skin;x.lineWidth=10*s;x.beginPath();x.moveTo(ex,ey);x.lineTo(cx+dx*(up?38:70)*s,up?hy-32*s:hy+10*s);x.stroke();x.fillStyle=skin;x.beginPath();x.arc(cx+dx*(up?38:70)*s,up?hy-36*s:hy+8*s,6*s,0,Math.PI*2);x.fill()};
+    if(pose!=='low'){arm(-1,pose!=='wide');arm(1,pose!=='wide')}
+    // 体
+    x.fillStyle=kit;x.beginPath();x.moveTo(cx-26*s,hy+32*s);x.quadraticCurveTo(cx,hy+24*s,cx+26*s,hy+32*s);x.lineTo(cx+22*s,hy+96*s);x.lineTo(cx-22*s,hy+96*s);x.closePath();x.fill();
+    if(!gk){x.fillStyle=c2v;x.globalAlpha=.85;x.fillRect(cx-22*s,hy+58*s,44*s,6*s);x.globalAlpha=1}
+    x.fillStyle='rgba(0,0,0,.18)';x.fillRect(cx+6*s,hy+34*s,16*s,60*s);
+    x.fillStyle=gk?'#222':(lite?'#1d1d1d':'#141418');x.fillRect(cx-21*s,hy+94*s,42*s,24*s);
+    x.fillStyle=skin;x.fillRect(cx-16*s,hy+118*s,10*s,16*s);x.fillRect(cx+6*s,hy+118*s,10*s,16*s);
+    x.fillStyle=kit;x.fillRect(cx-17*s,hy+130*s,12*s,22*s);x.fillRect(cx+5*s,hy+130*s,12*s,22*s);
+    // 頭
+    x.fillStyle=skin;x.fillRect(cx-5*s,hy+18*s,10*s,12*s);x.beginPath();x.ellipse(cx,hy+6*s,13*s,15*s,0,0,Math.PI*2);x.fill();x.fillStyle=hr;x.beginPath();x.ellipse(cx,hy-3*s,13.5*s,9*s,0,Math.PI,0);x.fill();x.fillRect(cx-13.5*s,hy-3*s,27*s,4*s);
+    x.fillStyle='rgba(0,0,0,.55)';x.fillRect(cx-6*s,hy+5*s,3*s,2*s);x.fillRect(cx+3*s,hy+5*s,3*s,2*s);x.fillStyle='rgba(120,30,30,.6)';x.beginPath();x.ellipse(cx,hy+13*s,4.5*s,3*s,0,0,Math.PI);x.fill()};
+  const back=Array.from({length:10},(_,i)=>W*0.13+i*W*0.083+(R()-0.5)*12),front=Array.from({length:9},(_,i)=>W*0.16+i*W*0.085+(R()-0.5)*12);
+  back.forEach((cx,i)=>pl(cx,H*0.66,0.92,i===5||i===2||R()<0.7?'up':'wide',false));
+  // トロフィー（真ん中の選手が掲げる）と盾
+  {const tx=back[5]-4,ty=H*0.66-0.92*150-56;const tg=x.createLinearGradient(tx-26,0,tx+26,0);tg.addColorStop(0,'#8a6a1e');tg.addColorStop(.45,'#fff1b8');tg.addColorStop(.6,'#e2b23a');tg.addColorStop(1,'#6b4c10');x.fillStyle=tg;x.beginPath();x.moveTo(tx-22,ty-34);x.lineTo(tx+22,ty-34);x.quadraticCurveTo(tx+20,ty,tx+5,ty+8);x.lineTo(tx+5,ty+24);x.lineTo(tx+14,ty+32);x.lineTo(tx-14,ty+32);x.lineTo(tx-5,ty+24);x.lineTo(tx-5,ty+8);x.quadraticCurveTo(tx-20,ty,tx-22,ty-34);x.fill();
+  const sx=back[2],sy=H*0.66-0.92*150-50,sg2=x.createRadialGradient(sx-8,sy-8,2,sx,sy,34);sg2.addColorStop(0,'#ffffff');sg2.addColorStop(.6,'#bfc6cf');sg2.addColorStop(1,'#7c8590');x.fillStyle=sg2;x.beginPath();x.ellipse(sx,sy,36,30,-0.2,0,Math.PI*2);x.fill();x.strokeStyle='#e2b23a';x.lineWidth=3;x.stroke();}
+  front.forEach((cx,i)=>pl(cx,H*0.8,1.02,i===4?'up':i%3===0?'wide':R()<0.5?'up':'wide',i===2));
+  // 監督（左端）
+  {const cx=W*0.05,hy=H*0.8-150;x.fillStyle='#1c2230';x.beginPath();x.moveTo(cx-26,hy+32);x.lineTo(cx+26,hy+32);x.lineTo(cx+24,hy+120);x.lineTo(cx-24,hy+120);x.closePath();x.fill();x.fillStyle='#1c2230';x.fillRect(cx-20,hy+118,16,36);x.fillRect(cx+4,hy+118,16,36);x.fillStyle='#e0b896';x.beginPath();x.ellipse(cx,hy+8,13,15,0,0,Math.PI*2);x.fill();x.fillStyle='#55504a';x.beginPath();x.ellipse(cx,hy-2,13,8,0,Math.PI,0);x.fill();x.strokeStyle='#1c2230';x.lineWidth=12;x.beginPath();x.moveTo(cx+22,hy+40);x.lineTo(cx+36,hy-6);x.stroke();x.fillStyle='#e0b896';x.beginPath();x.arc(cx+38,hy-12,7,0,Math.PI*2);x.fill()}
+  // 手前の看板
+  const fy=H*0.83,fh=H*0.15,fx=W*0.12,fw=W*0.76;x.save();x.shadowColor='rgba(0,0,0,.6)';x.shadowBlur=16;x.fillStyle='#0d0e12';x.beginPath();x.moveTo(fx+30,fy);x.lineTo(fx+fw-30,fy);x.lineTo(fx+fw,fy+fh);x.lineTo(fx,fy+fh);x.closePath();x.fill();x.restore();
+  x.fillStyle=c1;x.beginPath();x.moveTo(fx-30,fy+fh);x.lineTo(fx+40,fy+fh*0.35);x.lineTo(fx+60,fy+fh);x.closePath();x.fill();x.beginPath();x.moveTo(fx+fw+30,fy+fh);x.lineTo(fx+fw-40,fy+fh*0.35);x.lineTo(fx+fw-60,fy+fh);x.closePath();x.fill();
+  x.strokeStyle='#d9b45a';x.lineWidth=3;x.beginPath();x.moveTo(fx+30,fy);x.lineTo(fx+fw-30,fy);x.stroke();
+  x.textAlign='center';x.fillStyle='#e9e6df';x.font=`700 17px ${G}`;x.fillText(`${yr}  ${lg}`,W/2,fy+24);const cg=x.createLinearGradient(0,fy+28,0,fy+fh);cg.addColorStop(0,'#fff3c4');cg.addColorStop(.5,'#e2b23a');cg.addColorStop(1,'#a07418');x.fillStyle=cg;x.font=`900 58px ${F}`;x.fillText(big,W/2,fy+fh-14);x.textAlign='left';
+  const ci=await svgImg(crest(me,60),60,60);if(ci){[fx+70,fx+fw-118].forEach(cx=>{x.fillStyle='#0d0e12';x.beginPath();x.arc(cx+24,fy+fh/2+4,38,0,Math.PI*2);x.fill();x.strokeStyle='#d9b45a';x.lineWidth=3;x.stroke();x.drawImage(ci,cx,fy+fh/2-24,48,56)})}
+  // 紙吹雪
+  for(let i=0;i<120;i++){x.save();x.translate(R()*W,R()*H*0.8);x.rotate(R()*3);x.globalAlpha=.8;x.fillStyle=pick(['#e8c56a','#ffffff',c1,'#fff3c4']);x.fillRect(-4,-2,8,4);x.restore()}x.globalAlpha=1}
+async function makeSceneCard(title,sub,sc){const cel=sc.cel,pod=cel&&isHard(),W=1200,H=pod?900:cel?800:675,cv=document.createElement('canvas');cv.width=W;cv.height=H;const x=cv.getContext('2d'),me=ME(),hh=hue(me.name);
   x.fillStyle='#0d0e11';x.fillRect(0,0,W,H);
-  const SH=cel?600:470;
-  if(isHard()){realScene(x,W,cel?633:SH,{players:!!cel,ban:sc.ban,tone:sc.tone})}
+  const SH=pod?720:cel?600:470;
+  if(pod){await podiumScene(x,W,690,cel)}
+  else if(isHard()){realScene(x,W,SH,{players:false,ban:sc.ban,tone:sc.tone})}
   else if(cel){const bg=x.createLinearGradient(0,0,0,633);bg.addColorStop(0,'#0b0d12');bg.addColorStop(1,`hsl(${hh},35%,16%)`);x.fillStyle=bg;x.fillRect(0,0,W,633);const im=await svgImg(celebrate(cel,sc.ban).replace(/ style="[^"]*"/,''),W,633);if(im)x.drawImage(im,0,0,W,633)}
   else{const im=await svgImg(scene('stand',sc),W,SH);if(im)x.drawImage(im,0,0,W,SH)}
-  photoFX(x,W,cel?633:SH,{});
+  photoFX(x,W,pod?690:cel?633:SH,{});
   const g=x.createLinearGradient(0,SH-90,0,H);g.addColorStop(0,'rgba(13,14,17,0)');g.addColorStop(.35,'rgba(13,14,17,.95)');g.addColorStop(1,`hsl(${hh},40%,14%)`);x.fillStyle=g;x.fillRect(0,SH-90,W,H-SH+90);
   const F='"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif',G='"Hiragino Sans","Noto Sans JP",system-ui,sans-serif';
   let fs=70;x.font=`900 ${fs}px ${F}`;while(x.measureText(title).width>W-120&&fs>40){fs-=4;x.font=`900 ${fs}px ${F}`}
@@ -3069,7 +3122,7 @@ checkClinch=wrapWhy(checkClinch,'優勝・昇格などが決まった');applySea
 sellPlayer=wrapWhy(sellPlayer,(p)=>p&&p.home?`ユース出身の${p.name}を放出`:p&&p.local?`地元出身の${p.name}を放出`:'選手の放出');fireMgr=wrapWhy(fireMgr,'監督の解任');hire=wrapWhy(hire,(k)=>k==='mgr'?'新監督の人選へのSNSの反応':'SDの指名');
 makePledge=wrapWhy(makePledge,'開幕前の目標発表');chooseVision=wrapWhy(chooseVision,'クラブの方針を変更');logSD=wrapWhy(logSD,(t,j)=>j&&j.ok===false?'方針と違う補強・放出に不満':j&&j.ok===true?'方針どおりの補強・放出':'SDの補強・放出');
 // ---- 新しい版が出ていたら自動で読み込み直す（ホーム画面のアプリは古い版が残りやすいため）----
-const APP_VER='1797348832';
+const APP_VER='1797349653';
 function checkUpdate(auto){try{if(!/github\.io$/.test(location.hostname)||typeof fetch!=='function')return;fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=/APP_VER ?= ?'(\w+)'/.exec(t);if(!m||m[1]===APP_VER)return;try{save()}catch(e){}
   if(auto){let done=null;try{done=sessionStorage.getItem('upd')}catch(e){}if(done!==m[1]){try{sessionStorage.setItem('upd',m[1])}catch(e){}location.replace(location.pathname+'?v='+m[1]);return}}
   const d=document.createElement('div');d.style.cssText='position:fixed;left:12px;right:12px;top:calc(10px + env(safe-area-inset-top));z-index:60;background:var(--acc);color:#fff;border-radius:14px;padding:12px 14px;font-weight:700;display:flex;justify-content:space-between;align-items:center;gap:10px;box-shadow:0 8px 24px rgba(0,0,0,.4)';d.innerHTML='新しいバージョンがあります<button class="btn sm" style="background:#fff;color:#222;border:0">更新する</button>';d.querySelector('button').onclick=()=>location.replace(location.pathname+'?v='+m[1]);document.body.appendChild(d)}).catch(()=>{})}catch(e){}}
