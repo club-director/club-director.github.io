@@ -262,11 +262,11 @@ const TRAITS={成績重視:'勝ち負けにうるさい',地元愛:'地元の選
 const IND=[['銀行',p=>pick([`${p}みらい銀行`,`${p}ひまわり信用金庫`,`${p}あおば銀行`])],['電鉄',p=>`${p}ミライ交通`],['建設',()=>`${pick(SN)}建設`],['食品',p=>pick([`${p}フーズ`,`${p}ミルク`,`${p}製パン`])],
  ['自動車',p=>pick(['ヤマト自動車','ミナト自動車販売',`${p}モータース`])],['電機',()=>pick(['東邦電機','大和電産','ミカド電子'])],['不動産',p=>`${p}ハウジング`],['IT',()=>pick(['ネクスティア','ソラリンク','クラウディア','ブルーピーク'])],
  ['物流',p=>pick(['カモメ運輸',`${p}ロジスティクス`])],['飲料',()=>pick(['あおば飲料','サクラビール','つばめ茶舗'])],['ガス・電力',p=>`${p}グリーンエナジー`],['小売',()=>pick(['ツバメ薬局','ひかりドラッグ','マルフク百貨店'])]];
-const SN='佐藤 鈴木 高橋 田中 伊藤 渡辺 山本 中村 小林 加藤 吉田 山田 佐々木 山口 松本 井上 木村 清水 森 池田 橋本 阿部 石川 前田 藤田 岡田 長谷川 村上 近藤 坂本 遠藤 青木 西村 福田 太田 三浦 原田 小川 中島 岩崎 宮崎 酒井 工藤 横山 宮本 内田 高木 安藤 島田 谷口 大野 丸山 今井 河野 藤井 武田 上田 杉山 千葉 村田 増田 小島 小松 久保 松井 菊地 野口 新井 桜井 樋口 関 堀 菅原 平野 大塚 浅野 熊谷 荒木 片山 永井 早川 北村 植田 古川 吉川 柴田'.split(' ');
-const GN='健太 翔 大輔 誠 拓也 直樹 亮 達也 和也 淳 雅人 聡 啓介 光 慎吾 蓮 陸 湊 悠真 颯 大翔 海斗 優斗 翔太 拓海 大和 颯太 陽向 悠斗 蒼 樹 大雅 航 翼 瑛太 直人 圭佑 佑都 匠 拓実 遼 優 和真 大地 隼 隼人 駿 俊 健斗 康介 亮太 雄大 一輝 将 晃 拓 翔平 涼 瑞樹 慶 慧 智也 知樹 京介 恭平 祐樹 勇気 勇人 大樹 太一 純也 竜也 雅也 稜 碧 陽斗 結翔 奏 大晴 晴人 輝 光希 渉 歩夢 碧斗 智哉 健 雄太 宏樹 浩平 慎太郎 健太郎 啓太 大貴 陽介 秀人 尚輝 尚吾 凌 怜 玲央 旭 凛 響 魁 晴翔 陽翔 湊斗 悠人 奏太 瑛斗 匠海 凌平 晃太 理人 拓真 圭 創 楓 力 新 柊 蒼空 空 海 岳 陽 龍之介 侑 侑真 篤 敦 学 修 剛 隆 達郎 亮介 優也 優太 優介 雄斗 遥斗 正義 賢人 賢太 晴也 一真 和輝 航平 航太 謙太 健介 誠也 聖也 聖真 将大 翔吾 翔馬 竜馬 拓夢 心 太陽 陸斗 海翔 啓悟 圭吾 俊輔 泰成 泰斗 智紀 裕太 佑太 佑樹'.split(' ');
-const GN_OLD='健一 浩 隆 誠 博之 正樹 和彦 信也 秀樹 哲也 雅之 浩二 剛 学 茂 裕之 康弘 達也 聡 健司 英樹 修 昌宏 洋平 直樹 克也 隆行 明 徹 宏 弘樹 俊之 史郎 健太郎 一郎 幸司 公彦 誠司 光一 賢治 伸二 武 実 稔 豊 卓 敦 淳 亮 拓也 大輔 雅史 正人 和也 吉弘 隆史 孝 靖 久 寛 篤史 智之 慎也 真一 洋介 恒 義弘 文雄'.split(' ');
-const FF='カルロス マルコ ミハエル ルイス ペドロ ステファン アンドレ トーマス ミゲル ヨハン レオ ダニエル'.split(' ');
-const FL='ロドリゲス シウバ シュミット ペトロヴィッチ フェルナンデス ガルシア ヤンセン コスタ ロペス ハンセン オリヴェイラ'.split(' ');
+const SN='佐藤 鈴木 高橋 田中 伊藤 渡辺 山本 中村 小林 加藤 吉田 山田 佐々木 山口 松本 井上 木村 清水 森 池田 橋本 阿部 石川 前田 藤田 岡田 長谷川 村上 近藤 坂本 遠藤 青木 西村 福田 太田 三浦 原田 小川 中島 岩崎 宮崎 酒井 工藤 横山 宮本 内田 高木 安藤 島田 谷口 大野 丸山 今井 河野 藤井 武田 上田 杉山 千葉 村田 増田 小島 小松 久保 松井 菊地 野口 新井 桜井 樋口 関 堀 菅原 平野 大塚 浅野 熊谷 荒木 片山 永井 早川 北村 植田 古川 吉川 柴田 林 斎藤 山崎 山下 石井 後藤 斉藤 金子 岡本 藤原 中野 松田 竹内 小野 田村 中山 和田 石田 森田 原 高田 藤本 上野 小山 木下 松尾 野村 渡部 佐野 杉本 大西 市川 水野 中川 本田 飯田 秋山 宇野 吉村 岩田 須藤 星野 大石 南 西田 宮田 内藤 服部 黒田 大久保 東 稲垣 坂口'.split(' ');
+const GN='健太 翔 大輔 誠 拓也 直樹 亮 達也 和也 淳 雅人 聡 啓介 光 慎吾 蓮 陸 湊 悠真 颯 大翔 海斗 優斗 翔太 拓海 大和 颯太 陽向 悠斗 蒼 樹 大雅 航 翼 瑛太 直人 圭佑 佑都 匠 拓実 遼 優 和真 大地 隼 隼人 駿 俊 健斗 康介 亮太 雄大 一輝 将 晃 拓 翔平 涼 瑞樹 慶 慧 智也 知樹 京介 恭平 祐樹 勇気 勇人 大樹 太一 純也 竜也 雅也 稜 碧 陽斗 結翔 奏 大晴 晴人 輝 光希 渉 歩夢 碧斗 智哉 健 雄太 宏樹 浩平 慎太郎 健太郎 啓太 大貴 陽介 秀人 尚輝 尚吾 凌 怜 玲央 旭 凛 響 魁 晴翔 陽翔 湊斗 悠人 奏太 瑛斗 匠海 凌平 晃太 理人 拓真 圭 創 楓 力 新 柊 蒼空 空 海 岳 陽 龍之介 侑 侑真 篤 敦 学 修 剛 隆 達郎 亮介 優也 優太 優介 雄斗 遥斗 正義 賢人 賢太 晴也 一真 和輝 航平 航太 謙太 健介 誠也 聖也 聖真 将大 翔吾 翔馬 竜馬 拓夢 心 太陽 陸斗 海翔 啓悟 圭吾 俊輔 泰成 泰斗 智紀 裕太 佑太 佑樹 寛人 晃平 大夢 颯真 陽太 蒼大 律 朔 暖 煌 迅 碧人 健吾 晴輝 凌雅 大悟 紘 純平 康平 悠也 将吾 洸太 翔也 大成 優希 和希 悠希 創太 蒼汰 樹生 史也 智貴 友哉 雄介 隆太 誠人 尚也 尚人 礼央 伊吹 惇 翔真 柚希 慎 祥 拳 剣 環 輝人 頼人 響也 瑛士 鉄平 遼平 聖 智 歩 航大 陸人 遼太郎 慶太 哉 彪 尊 匡 徹平 克哉 秀斗 匠真'.split(' ');
+const GN_OLD='健一 浩 隆 誠 博之 正樹 和彦 信也 秀樹 哲也 雅之 浩二 剛 学 茂 裕之 康弘 達也 聡 健司 英樹 修 昌宏 洋平 直樹 克也 隆行 明 徹 宏 弘樹 俊之 史郎 健太郎 一郎 幸司 公彦 誠司 光一 賢治 伸二 武 実 稔 豊 卓 敦 淳 亮 拓也 大輔 雅史 正人 和也 吉弘 隆史 孝 靖 久 寛 篤史 智之 慎也 真一 洋介 恒 義弘 文雄 秀人 仁 幸男 正和 和夫 喜之 敏行 良平 晃 清 邦彦 健二 雄一 修一 直人 貴之 孝之 秀明 克己 勝 昭 政幸 健次 康之 俊輔 浩司 和弘'.split(' ');
+const FF='カルロス マルコ ミハエル ルイス ペドロ ステファン アンドレ トーマス ミゲル ヨハン レオ ダニエル アレックス ラファエル セルジオ ニコラ ヤン マルティン フアン ジョアン パウロ ルーカス アントニオ ディエゴ イヴァン エリック ラース ファビオ ロベルト ヴィクトル ハビエル オスカル ネマニャ フランク'.split(' ');
+const FL='ロドリゲス シウバ シュミット ペトロヴィッチ フェルナンデス ガルシア ヤンセン コスタ ロペス ハンセン オリヴェイラ ゴメス サンチェス ペレイラ シュナイダー ニールセン ヨヴァノヴィッチ ベルグ マルティネス ソウザ ディアス ヴェーバー ラーセン ニコリッチ'.split(' ');
 const KEY='club-director-v3';
 
 // ============ 便利関数 ============
@@ -282,7 +282,9 @@ const lum=h=>{const m=/^#(..)(..)(..)$/.exec(h);if(!m)return 0.3;const [r,g,b]=[
 function hue(n){let h=0;for(const c of n)h=(h*31+c.charCodeAt(0))%360;return h}
 const col=n=>`hsl(${hue(n)},38%,40%)`;
 const stars=p=>'★'.repeat(Math.ceil(p/2))+'☆'.repeat(5-Math.ceil(p/2));
-const pname=()=>Math.random()<0.8?pick(SN)+' '+pick(GN):pick(FF)+'・'+pick(FL);
+const FAMOUS=new Set(["本田 圭佑", "中村 俊輔", "長友 佑都", "南野 拓実", "鎌田 大地", "堂安 律", "旗手 怜央", "遠藤 航", "田中 碧", "中山 雄太", "酒井 宏樹", "西村 拓真", "柴崎 岳", "伊東 純也", "伊藤 純也", "久保 建英", "三笘 薫", "冨安 健洋", "守田 英正", "板倉 滉", "吉田 麻也", "大迫 勇也", "香川 真司", "岡崎 慎司", "長谷部 誠", "内田 篤人", "川島 永嗣", "中田 英寿", "小野 伸二", "三浦 知良", "中澤 佑二", "遠藤 保仁", "中村 憲剛", "大久保 嘉人", "佐藤 寿人", "小林 悠", "原口 元気", "清武 弘嗣", "浅野 拓磨", "上田 綺世", "前田 大然", "伊藤 洋輝", "谷口 彰悟", "町野 修斗", "鈴木 優磨", "中島 翔哉", "久保 裕也", "山口 蛍", "大島 僚太", "宇佐美 貴史", "家長 昭博", "武藤 嘉紀", "稲本 潤一", "高原 直泰", "中山 雅史", "井原 正巳", "秋田 豊", "宮本 恒靖", "楢崎 正剛", "川口 能活", "西川 周作", "権田 修一", "東口 順昭", "森保 一", "岡田 武史", "西野 朗", "長谷川 健太", "鬼木 達", "小林 祐希", "三浦 淳寛", "福西 崇史", "小笠原 満男", "鈴木 隆行", "柳沢 敦", "高橋 秀人", "田中 達也", "山田 直輝", "佐藤 隆治", "中村 航輔", "鈴木 彩艶", "菅原 由勢", "伊藤 達哉", "小川 航基", "細谷 真大", "佐野 海舟", "相馬 勇紀", "藤田 譲瑠チマ", "渡辺 剛", "高井 幸大", "関根 大輝", "望月 ヘンリー海輝", "大橋 祐紀", "中村 敬斗", "伊藤 涼太郎", "斉藤 光毅", "鈴木 唯人", "荒木 遼太郎", "松木 玖生", "山本 理仁", "藤本 寛也", "田中 聡", "川崎 颯太", "佐藤 恵允", "石井 久継", "北野 颯太"]);
+const jpN=G=>{for(let k=0;k<12;k++){const n=pick(SN)+' '+pick(G);if(!FAMOUS.has(n))return n}return pick(SN)+' '+pick(G)};
+const pname=()=>Math.random()<0.8?jpN(GN):pick(FF)+'・'+pick(FL);
 // 選手の名前と国籍：日本人（ハーフ含む）／外国籍／提携国（タイ・ベトナムなど。外国籍枠に数えない）
 const HALF_G='ケイン レオ ジョエル リオン ネイサン ケビン ラファエル ジェイ ノア アンジェロ エマヌエル ハリス'.split(' ');
 const HALF_S='オコエ ブラウン ホフマン グレイ フォスター アデバヨ オビ ハーン'.split(' ');
@@ -290,32 +292,32 @@ const TH_G='アピワット チャナポン ウィラポン スパクリット �
 const VN_M='ヴァン ドゥック コン ミン'.split(' '),VN_G='トアン フオン ハイ クアン ダット'.split(' ');
 // 外国籍選手は国ごとに名前を作る（Jリーグの実際に近い割合：ブラジルと韓国が多い）
 const FNAME={
- ブラジル:{w:30,g:'ルーカス ガブリエル マテウス ラファエル チアゴ ジョアン ヴィニシウス ブルーノ エヴェルトン レアンドロ ウェリントン ジエゴ アンデルソン カイオ ヴィトール エリック フェリペ ダニーロ イゴール ヘナン'.split(' '),s:'シウバ サントス オリヴェイラ ソウザ ペレイラ コスタ アウヴェス リマ ゴメス ヒベイロ カルヴァーリョ フェヘイラ バルボーザ メンデス アラウージョ ノゲイラ'.split(' '),one:'ジュニーニョ マルキーニョス エヴェラウド ドウグラス パトリック ウェズレイ ジョルジ ラファエウ チアギーニョ ロナウジ'.split(' ')},
- 韓国:{w:14,kr:1,s:'キム イ パク チェ チョン カン チョ ユン ジャン イム ハン オ ソ シン'.split(' '),g:'ミンジュン ジュンホ ソンミン ヒョンウ ドヒョン ジフン テヤン ウジン ヨンス ジェウォン スンヒョン ハンギョル ドンヒョク セフン'.split(' ')},
- スペイン:{w:6,g:'ハビエル ダビド アレハンドロ セルヒオ パブロ イバン アドリアン ラウル アルバロ イケル ボルハ'.split(' '),s:'ガルシア フェルナンデス ロペス マルティネス ゴンサレス サンチェス ペレス ラミレス トーレス モラレス ディアス ナバーロ'.split(' ')},
- アルゼンチン:{w:4,g:'マティアス ニコラス フアン エステバン アンドレス ファクンド ルシアーノ ゴンサロ イグナシオ'.split(' '),s:'ロドリゲス フェルナンデス ゴメス ディアス アルバレス ロメロ スアレス ベニテス アコスタ'.split(' ')},
- ウルグアイ:{w:2,g:'マティアス ニコラス ディエゴ セバスティアン'.split(' '),s:'ロドリゲス ペレイラ スアレス カセレス'.split(' ')},
- コロンビア:{w:3,g:'ハメス フアン カルロス アンドレス ジョン'.split(' '),s:'ガルシア ロペス モスケラ カスティージョ バレンシア'.split(' ')},
- ペルー:{w:2,g:'ルイス ホセ クリスティアン'.split(' '),s:'ガルシア キスペ フローレス'.split(' ')},
- パラグアイ:{w:2,g:'ミゲル オスカル デルリス'.split(' '),s:'ロペス ベニテス ゴンサレス'.split(' ')},
- ポルトガル:{w:4,g:'ジョアン ルイ ティアゴ ディオゴ ゴンサロ ヌーノ'.split(' '),s:'シウバ サントス フェレイラ ペレイラ コスタ マルティンス ソウザ'.split(' ')},
- ドイツ:{w:3,g:'ルーカス ヨナス マクシミリアン フェリックス ティモ ニクラス レオン'.split(' '),s:'ミュラー シュミット シュナイダー フィッシャー ヴェーバー ベッカー クライン'.split(' ')},
- オランダ:{w:2,g:'ダーン ルーク ティム イェスパー バス'.split(' '),s:'デ・ヨング ヤンセン デ・フリース バッカー フィッセル ファン・ベーク'.split(' ')},
- デンマーク:{w:2,g:'マグヌス ラスムス ミケル オリヴァー'.split(' '),s:'ハンセン ニールセン ラーセン アンデルセン ペデルセン'.split(' ')},
- ノルウェー:{w:1,g:'エリック ヨナス ヘンリク'.split(' '),s:'オルセン ハウゲ ベルグ'.split(' ')},
- セルビア:{w:3,g:'ミロシュ ステファン ネマニャ ドゥシャン ルカ'.split(' '),s:'ペトロヴィッチ ヨヴィッチ ニコリッチ マルコヴィッチ イリッチ パヴロヴィッチ'.split(' ')},
- ボスニア:{w:1,g:'エディン アルミン ハリス'.split(' '),s:'ハジッチ ベギッチ'.split(' ')},
- オーストラリア:{w:5,g:'ジャクソン ライリー ミッチェル トーマス ジェイク ネイサン'.split(' '),s:'スミス ウィリアムズ ブラウン ウィルソン テイラー ミラー'.split(' ')},
- ナイジェリア:{w:2,g:'サミュエル エマニュエル チディ ヴィクター'.split(' '),s:'オカフォー アデイェミ オニェカ ンワンコ'.split(' ')},
- ガーナ:{w:2,g:'クワメ コフィ イサーク'.split(' '),s:'ボアテング アサモア メンサ'.split(' ')},
- セネガル:{w:2,g:'イブラヒマ ママドゥ シェイク'.split(' '),s:'ディアロ ンディアイ サール'.split(' ')},
- カメルーン:{w:1,g:'ジョゼフ アンドレ'.split(' '),s:'ンゴンベ ムバペ'.split(' ')}};
+ ブラジル:{w:30,g:'ルーカス ガブリエル マテウス ラファエル チアゴ ジョアン ヴィニシウス ブルーノ エヴェルトン レアンドロ ウェリントン ジエゴ アンデルソン カイオ ヴィトール エリック フェリペ ダニーロ イゴール ヘナン アルトゥール ネルソン エメルソン ジルベルト ロドリゴ ウィリアン オタヴィオ ギリェルメ エドゥアルド ファビオ マルセロ ヒカルド セルジオ ルアン ヴァグネル タレス ケヴィン ウェスレイ ダヴィ グスタヴォ'.split(' '),s:'シウバ サントス オリヴェイラ ソウザ ペレイラ コスタ アウヴェス リマ ゴメス ヒベイロ カルヴァーリョ フェヘイラ バルボーザ メンデス アラウージョ ノゲイラ ロドリゲス フェルナンデス マルチンス ジアス カストロ ヴィエイラ モンテイロ カルドーゾ ハモス ネヴェス ピント テイシェイラ フレイタス アゼヴェード マセド カブラル'.split(' '),one:'ジュニーニョ マルキーニョス エヴェラウド ドウグラス パトリック ウェズレイ ジョルジ ラファエウ チアギーニョ ロナウジ'.split(' ')},
+ 韓国:{w:14,kr:1,s:'キム イ パク チェ チョン カン チョ ユン ジャン イム ハン オ ソ シン ペ ヤン ファン ソン ナム ホン'.split(' '),g:'ミンジュン ジュンホ ソンミン ヒョンウ ドヒョン ジフン テヤン ウジン ヨンス ジェウォン スンヒョン ハンギョル ドンヒョク セフン ジュンソ ヒョンジュン ミンホ テウン ジホ ウヒョン サンミン チャンフン ギュソン ヨンウ'.split(' ')},
+ スペイン:{w:6,g:'ハビエル ダビド アレハンドロ セルヒオ パブロ イバン アドリアン ラウル アルバロ イケル ボルハ ウナイ マリオ ホルヘ ビクトル ルベン'.split(' '),s:'ガルシア フェルナンデス ロペス マルティネス ゴンサレス サンチェス ペレス ラミレス トーレス モラレス ディアス ナバーロ ロメロ ナバロ ドミンゲス バスケス ヒル セラーノ ブランコ モリーナ オルテガ デルガド'.split(' ')},
+ アルゼンチン:{w:4,g:'マティアス ニコラス フアン エステバン アンドレス ファクンド ルシアーノ ゴンサロ イグナシオ フランコ エセキエル フリアン ブルーノ'.split(' '),s:'ロドリゲス フェルナンデス ゴメス ディアス アルバレス ロメロ スアレス ベニテス アコスタ メディナ エレーラ アギーレ ソサ ロハス モレノ'.split(' ')},
+ ウルグアイ:{w:2,g:'マティアス ニコラス ディエゴ セバスティアン ロドリゴ マキシミリアーノ ガストン'.split(' '),s:'ロドリゲス ペレイラ スアレス カセレス フェルナンデス シルバ'.split(' ')},
+ コロンビア:{w:3,g:'ハメス フアン カルロス アンドレス ジョン カミロ ダニエル'.split(' '),s:'ガルシア ロペス モスケラ カスティージョ バレンシア カイセド アランゴ'.split(' ')},
+ ペルー:{w:2,g:'ルイス ホセ クリスティアン レナト'.split(' '),s:'ガルシア キスペ フローレス チャベス'.split(' ')},
+ パラグアイ:{w:2,g:'ミゲル オスカル デルリス デリオ ブラス'.split(' '),s:'ロペス ベニテス ゴンサレス アルミロン ロメロ カルドーソ'.split(' ')},
+ ポルトガル:{w:4,g:'ジョアン ルイ ティアゴ ディオゴ ゴンサロ ヌーノ アンドレ ベルナルド'.split(' '),s:'シウバ サントス フェレイラ ペレイラ コスタ マルティンス ソウザ フェヘイラ カルヴァーリョ マルケス ソアレス ロドリゲス レイテ メデイロス'.split(' ')},
+ ドイツ:{w:3,g:'ルーカス ヨナス マクシミリアン フェリックス ティモ ニクラス レオン ヤン'.split(' '),s:'ミュラー シュミット シュナイダー フィッシャー ヴェーバー ベッカー クライン マイヤー ヴァーグナー ホフマン シュルツ コッホ'.split(' ')},
+ オランダ:{w:2,g:'ダーン ルーク ティム イェスパー バス ヨルディ セム ステイン'.split(' '),s:'デ・ヨング ヤンセン デ・フリース バッカー フィッセル ファン・ベーク スミット ムルデル ボス ヴォス'.split(' ')},
+ デンマーク:{w:2,g:'マグヌス ラスムス ミケル オリヴァー マッツ フレデリク アンドレアス'.split(' '),s:'ハンセン ニールセン ラーセン アンデルセン ペデルセン クリステンセン アナセン ペダーセン'.split(' ')},
+ ノルウェー:{w:1,g:'エリック ヨナス ヘンリク マルティン シーヴェルト クリスティアン'.split(' '),s:'オルセン ハウゲ ベルグ ストランド ルンド'.split(' ')},
+ セルビア:{w:3,g:'ミロシュ ステファン ネマニャ ドゥシャン ルカ ストラヒニャ ウロシュ'.split(' '),s:'ペトロヴィッチ ヨヴィッチ ニコリッチ マルコヴィッチ イリッチ パヴロヴィッチ ヨヴァノヴィッチ ミトロヴィッチ'.split(' ')},
+ ボスニア:{w:1,g:'エディン アルミン ハリス アミール'.split(' '),s:'ハジッチ ベギッチ ムヤノヴィッチ'.split(' ')},
+ オーストラリア:{w:5,g:'ジャクソン ライリー ミッチェル トーマス ジェイク ネイサン ジョシュ ブラッド'.split(' '),s:'スミス ウィリアムズ ブラウン ウィルソン テイラー ミラー マーティン'.split(' ')},
+ ナイジェリア:{w:2,g:'サミュエル エマニュエル チディ ヴィクター エメカ'.split(' '),s:'オカフォー アデイェミ オニェカ ンワンコ オコンクォ エゼ アデバヨ オビ'.split(' ')},
+ ガーナ:{w:2,g:'クワメ コフィ イサーク ジョーダン'.split(' '),s:'ボアテング アサモア メンサ メンサー'.split(' ')},
+ セネガル:{w:2,g:'イブラヒマ ママドゥ シェイク パプ アマドゥ ムサ'.split(' '),s:'ディアロ ンディアイ サール ゲイェ シセ ニャン'.split(' ')},
+ カメルーン:{w:1,g:'ジョゼフ アンドレ ジャン マルク ポール'.split(' '),s:'ンゴンベ ムバペ ンドゥンベ ンコル バッシー'.split(' ')}};
 function foreignName(){const L=Object.entries(FNAME),tot=L.reduce((a,[,v])=>a+v.w,0);let r=Math.random()*tot,c=L[0];for(const x of L){r-=x[1].w;if(r<=0){c=x;break}}
   const [n,v]=c;if(v.kr)return {name:pick(v.s)+'・'+pick(v.g),nat:'F',country:n};
   if(v.one&&Math.random()<0.3){const nm=pick(v.one);if(!(S&&S.squad||[]).some(p=>p.name===nm))return {name:nm,nat:'F',country:n}}return {name:pick(v.g)+'・'+pick(v.s),nat:'F',country:n}}
 function pnameP(o={}){const r=Math.random();
-  if(o.home){return r<0.04?{name:Math.random()<0.6?pick(SN)+' '+pick(HALF_G):pick(HALF_S)+' '+pick(GN),nat:'JP',half:1}:{name:pick(SN)+' '+pick(GN),nat:'JP'}}
-  if(o.nat==='JP'||(!o.nat&&r<0.74))return Math.random()<0.025?{name:Math.random()<0.6?pick(SN)+' '+pick(HALF_G):pick(HALF_S)+' '+pick(GN),nat:'JP',half:1}:{name:pick(SN)+' '+pick(GN),nat:'JP'};
+  if(o.home){return r<0.04?{name:Math.random()<0.6?pick(SN)+' '+pick(HALF_G):pick(HALF_S)+' '+pick(GN),nat:'JP',half:1}:{name:jpN(GN),nat:'JP'}}
+  if(o.nat==='JP'||(!o.nat&&r<0.74))return Math.random()<0.025?{name:Math.random()<0.6?pick(SN)+' '+pick(HALF_G):pick(HALF_S)+' '+pick(GN),nat:'JP',half:1}:{name:jpN(GN),nat:'JP'};
   if(o.nat==='P'||(!o.nat&&r<0.77))return Math.random()<0.5?{name:pick(TH_G)+'・'+pick(TH_S),nat:'P',from:'タイ'}:{name:'グエン・'+pick(VN_M)+'・'+pick(VN_G),nat:'P',from:'ベトナム'};
   return foreignName()}
 const isF=p=>p.nat?p.nat==='F':p.name.includes('・');
@@ -470,7 +472,7 @@ function gen(kind,n){const d=S&&S.my!=null?ME().div:1,out=[];let guard=0;
   while(out.length<n&&guard++<200){const p=genStaff(kind,d),easy=joinChance(p)>=0.8;if(easy||out.filter(x=>joinChance(x)<0.8).length<Math.floor(n/2))out.push(p)}
   return out}
 function genStaff(kind,d){d=clamp(d||(S&&S.my!=null?ME().div:2),1,3);
-  const q=STAFF_Q[d][0]+Math.pow(Math.random(),1.5)*STAFF_Q[d][1],A=kind==='mgr'?MGR_ATTR:SD_ATTR,p={name:Math.random()<0.8?pick(SN)+' '+pick(GN_OLD):pick(FF)+'・'+pick(FL),age:ri(38,66),years:ri(1,3)};
+  const q=STAFF_Q[d][0]+Math.pow(Math.random(),1.5)*STAFF_Q[d][1],A=kind==='mgr'?MGR_ATTR:SD_ATTR,p={name:Math.random()<0.8?jpN(GN_OLD):pick(FF)+'・'+pick(FL),age:ri(38,66),years:ri(1,3)};
   // 得意と苦手がはっきりある：得意1〜2つ、苦手1〜2つ、残りは平均くらい（全部高い人はまずいない）
   {const ks=A.map(([k])=>k).sort(()=>Math.random()-.5),off={};ks.forEach(k=>off[k]=rnd(-6,6));off[ks[0]]=rnd(8,17);if(Math.random()<0.5)off[ks[1]]=rnd(3,10);off[ks[ks.length-1]]=-rnd(10,22);if(Math.random()<0.5)off[ks[ks.length-2]]=-rnd(4,12);
    const mean=ks.reduce((a,k)=>a+off[k],0)/ks.length;const qa=42+(q-42)*0.78;ks.forEach(k=>p[k]=clamp(Math.round(qa+off[k]-mean),18,93))}
@@ -541,7 +543,7 @@ function push(e,multi){if(S.pending.length<4&&(multi||!S.pending.some(x=>x.type=
 function fireCost(p){return Math.max(0,p.sal*((p.years-1)+(ROUNDS-S.round)/ROUNDS)*0.5)}
 // ---- 暫定監督と監督探し ----
 function makeInterim(){
-  const q=rnd(34,60),me=ME(),p={name:pick(SN)+' '+pick(GN_OLD),age:ri(40,58),years:1,interim:true,type:'暫定監督',gm:0,mat:0.35,stale:0,hm:{},rec:{w:0,d:0,l:0}};
+  const q=rnd(34,60),me=ME(),p={name:jpN(GN_OLD),age:ri(40,58),years:1,interim:true,type:'暫定監督',gm:0,mat:0.35,stale:0,hm:{},rec:{w:0,d:0,l:0}};
   MGR_ATTR.forEach(([k])=>p[k]=clamp(Math.round(q+rnd(-10,10)),15,90));p.style=me.phil;p.fm=pick(STYLE_FM[p.style]);p.sal=6;p.minDiv=3;
   const y0=NOW()-ri(1,4);p.car=[{y:`${y0}〜${NOW()-1}`,club:me.name,role:'ヘッドコーチ',res:'—'},{y:`〜${y0-1}`,club:pick(S.clubs.filter(c=>c.id!==S.my&&c.div<=3)).name,role:pick(['コーチ','ユース監督','GKコーチ']),res:'—'}];
   return p;
@@ -614,7 +616,7 @@ const ovS=p=>p.hid?`${p.est}?`:Math.round(p.ovr);
 const estTxt=p=>p.hid?`推定${p.est-p.rng}〜${p.est+p.rng}`:`総合${Math.round(p.ovr)}`;
 // ---- 代表招集：国ごとのレベルに合わせて呼ばれる（日本は総合90以上で約3割）----
 const NATS={ブラジル:88,アルゼンチン:87,スペイン:86,ポルトガル:85,ドイツ:85,オランダ:84,ウルグアイ:82,コロンビア:80,セルビア:78,デンマーク:80,ノルウェー:77,スイス:79,タイ:62,ベトナム:60,ペルー:71,パラグアイ:72,エクアドル:73,ベネズエラ:68,ボリビア:63,チリ:74,モンテネグロ:70,ボスニア:72,オーストリア:76,フィンランド:70,アイスランド:69,カーボベルデ:66,韓国:80,オーストラリア:76,ナイジェリア:78,ガーナ:77,セネガル:79,カメルーン:76};
-const SURN={ロドリゲス:['アルゼンチン','スペイン','ウルグアイ','ペルー','ベネズエラ','ボリビア'],シウバ:['ブラジル','ポルトガル','カーボベルデ'],ミュラー:['ドイツ','スイス','オーストリア'],シュミット:['ドイツ','スイス','オーストリア'],ペトロヴィッチ:['セルビア','モンテネグロ','ボスニア'],フェルナンデス:['スペイン','ポルトガル','アルゼンチン','チリ','パラグアイ'],ガルシア:['スペイン','コロンビア','エクアドル','ペルー'],ヤンセン:['オランダ','デンマーク'],コスタ:['ブラジル','ポルトガル','カーボベルデ'],ロペス:['スペイン','コロンビア','ウルグアイ','パラグアイ','ベネズエラ'],ハンセン:['デンマーク','ノルウェー','アイスランド','フィンランド'],オリヴェイラ:['ブラジル','ポルトガル','カーボベルデ']};
+const SURN={ゴメス:['アルゼンチン','スペイン','パラグアイ'],サンチェス:['スペイン','アルゼンチン'],ペレイラ:['ブラジル','ポルトガル','ウルグアイ'],シュナイダー:['ドイツ','スイス','オーストリア'],ニールセン:['デンマーク','ノルウェー'],ヨヴァノヴィッチ:['セルビア','モンテネグロ'],ベルグ:['ノルウェー','デンマーク'],マルティネス:['スペイン','アルゼンチン','コロンビア'],ソウザ:['ブラジル','ポルトガル'],ディアス:['アルゼンチン','スペイン','ペルー'],ヴェーバー:['ドイツ','オーストリア','スイス'],ラーセン:['デンマーク','ノルウェー'],ニコリッチ:['セルビア','ボスニア'],ロドリゲス:['アルゼンチン','スペイン','ウルグアイ','ペルー','ベネズエラ','ボリビア'],シウバ:['ブラジル','ポルトガル','カーボベルデ'],ミュラー:['ドイツ','スイス','オーストリア'],シュミット:['ドイツ','スイス','オーストリア'],ペトロヴィッチ:['セルビア','モンテネグロ','ボスニア'],フェルナンデス:['スペイン','ポルトガル','アルゼンチン','チリ','パラグアイ'],ガルシア:['スペイン','コロンビア','エクアドル','ペルー'],ヤンセン:['オランダ','デンマーク'],コスタ:['ブラジル','ポルトガル','カーボベルデ'],ロペス:['スペイン','コロンビア','ウルグアイ','パラグアイ','ベネズエラ'],ハンセン:['デンマーク','ノルウェー','アイスランド','フィンランド'],オリヴェイラ:['ブラジル','ポルトガル','カーボベルデ']};
 function natOf(p){if(p.nat==='JP')return '日本';if(p.nat==='P')return p.pfrom||'タイ';if(!p.country){const sn=(p.name.split('・')[1]||'').trim(),L=SURN[sn]||['ブラジル','アルゼンチン','スペイン','ペルー','パラグアイ'],t=p.ovr+rnd(-3,9);p.country=L.slice().sort((a,b)=>Math.abs(NATS[a]-t)-Math.abs(NATS[b]-t))[Math.random()<0.7?0:Math.min(1,L.length-1)]}return p.country}
 function callChance(p){if(p.inj||p.loan)return 0;const n=natOf(p),o=p.ovr;if(n==='日本')return o>=90?0.3:o>=86?0.08:0;const L=NATS[n]||80;return o>=L?0.3:o>=L-6?0.08:0}
 const INTL_AT=[10,21,31];
@@ -2717,8 +2719,8 @@ function secretTalk(p,kind='mgr'){if(!p.cond)p.cond=pick(Object.keys(COND));cons
    <div style="background:var(--card2);border-radius:12px;padding:10px 12px;margin:8px 0"><div class="sub" style="font-size:12px">本人からの条件</div><b>「${C0.t}」</b><div class="sub" style="font-size:12.5px;margin-top:2px">→ ${C0.d}</div></div>
    <p class="sub" style="font-size:12.5px">今は${esc(m.name)}${role}がいるので、契約はまだできません。「話をつけておく」と、${esc(m.name)}${role}を解任したあとにこの人を指名するとき、条件つきで来てくれる確率が上がります（${pc(c)} → ${pc(cc)}）。ただし<b>3試合以内</b>に解任して呼ばないと、待たされた相手は怒って来てくれにくくなります。</p>
    <button class="optb pri" data-st="1" style="padding:11px 14px"><b>話をつけておく</b><div class="sub" style="font-size:12.5px">解任後に指名すると ${pc(cc)}・${C0.d}</div></button></div>`,[{t:'今回は見送る',f:()=>{p.snub=1;afterLeak()}}]);
-  const afterLeak=()=>{save();render();if(!leak)return;if(kind==='mgr'){S.sulk={mgr:m.name,until:S.round+6};S.morale=clamp(S.morale-8,0,100)}else{S.sdSulk={sd:m.name,until:S.round+8};S.morale=clamp(S.morale-3,0,100)}news(`${m.name}${role}の耳に、後任候補との接触が入った`);
-    modal(`${scene('office')}<div class="in"><div class="sub">うわさ</div><h2 style="color:var(--bad)">接触が${role}にバレた</h2><p>${esc(p.name)}さんと会っていたことが、${esc(m.name)}${role}の耳に入った。</p><p>${esc(m.name)}${role}「……そうですか。分かりました」</p><p class="sub">${kind==='mgr'?'監督のやる気が落ち、しばらく（6節ほど）チームが弱くなります。チームの雰囲気 −8。':'SDのやる気が落ち、しばらく（8節ほど）補強の目利きと交渉が下手になります。'}</p></div>`,[{t:'閉じる',c:'main'}])};
+  const afterLeak=()=>{save();render();if(!leak)return;if(kind==='mgr'){S.sulk={mgr:m.name,until:S.round+6};S.morale=clamp(S.morale-8,0,100)}else{S.sdSulk={sd:m.name,until:S.round+8};S.morale=clamp(S.morale-3,0,100)}news(`【スクープ】スポーツ紙が「${ME().name}、${role}の後任候補${p.name}氏と水面下で接触」と報道`);
+    modal(`${scene('office')}<div class="in"><div class="sub">スポーツ紙の一面</div><div style="background:#f3efe6;color:#1b1b1b;border-radius:8px;padding:10px 12px;margin:6px 0 10px;font-family:'Shippori Mincho B1',serif"><div style="font-size:11px;letter-spacing:.1em;color:#a0262a;font-weight:700">スクープ</div><div style="font-size:19px;font-weight:800;line-height:1.35">${esc(ME().name)}、${role}交代へ<br>後任候補${esc(p.name)}氏と水面下で接触</div></div><h2 style="color:var(--bad)">マスコミに漏れた</h2><p>${esc(p.name)}さんとの接触がスポーツ紙に報じられ、${esc(m.name)}${role}も記事で知ることになった。</p><p>${esc(m.name)}${role}「……そうですか。分かりました」</p><p class="sub">${kind==='mgr'?'監督のやる気が落ち、しばらく（6節ほど）チームが弱くなります。チームの雰囲気 −8。':'SDのやる気が落ち、しばらく（8節ほど）補強の目利きと交渉が下手になります。'}</p></div>`,[{t:'閉じる',c:'main'}])};
   $('modal').querySelectorAll('[data-st]').forEach(b=>b.onclick=()=>{$('modal').style.display='none';p.resv=1;p.resvR=S.round;news(`${p.name}さんと水面下で話をつけた（${role}候補）`);afterLeak()})}
 function tryHire(kind,i,over){const p=S.cand[kind][i];if(!p)return false;const c=joinChance(p,over);
   if(p.asked&&!over)return false;
@@ -2835,7 +2837,7 @@ function renderStaff(){
     <div style="display:flex;align-items:center;gap:8px;margin-top:8px"><span class="sub" style="font-size:12.5px">来てくれる確率</span><div style="flex:1;height:6px;border-radius:3px;background:var(--line);overflow:hidden"><i style="display:block;height:100%;width:${pc(c)};background:${cl}"></i></div><b style="color:${cl}">${pc(c)}</b></div>
     <div class="btns" style="margin-top:8px">
     ${p.snub&&!p.asked?'<span class="sub" style="display:block;width:100%;color:var(--bad)">前回の交渉で見送ったので、気を悪くしている</span>':''}${p.asked?'<span class="sub">一度断られた</span>':`${p.resv?`<span class="tag g">話をつけてある・あと${Math.max(1,3-(S.round-(p.resvR??S.round)))}試合以内に</span>`:''}${p.talked?'':`<button class="btn sm" data-talk="${i}">${filled?'水面下で話す':'事前に話す'}</button>`}<button class="btn ${c>=0.8?'main':''} sm" data-hire="${i}" ${filled?'disabled':''}>${c>=0.98?'指名する':`交渉する（${pc(c)}）`}</button>`}${c<0.98?`<button class="btn sm" data-over="${i}" ${filled?'disabled':''}>年俸1.5倍で口説く（${pc(co)}・年 ${yen(p.sal*1.5)}）</button>`:''}
-    ${filled?`<span class="sub">契約は今の${candTab==='mgr'?'監督':'SD'}を解任してから。水面下で話すことはできます（まれにバレます）</span>`:''}</div></div>`}).join('')||`<p class="sub">${candTab==='mgr'?(S.msearch?'候補を探しています…':'候補がいません。「監督を探す」で探しましょう（300万円。シーズン中は2節かかり、見つからないこともあります）'):'候補がいません'}</p>`}
+    ${filled?`<span class="sub">契約は今の${candTab==='mgr'?'監督':'SD'}を解任してから。水面下で話すことはできます（まれにマスコミに漏れます）</span>`:''}</div></div>`}).join('')||`<p class="sub">${candTab==='mgr'?(S.msearch?'候補を探しています…':'候補がいません。「監督を探す」で探しましょう（300万円。シーズン中は2節かかり、見つからないこともあります）'):'候補がいません'}</p>`}
   ${candTab==='mgr'?(S.msearch?'':`<button class="btn sm" id="rescout">${S.round===0&&!S.flags.preSearch?'監督を追加で探す（300万円・すぐ見つかる）':'監督を追加で探す（300万円・2節）'}</button>`):`<button class="btn sm" id="rescout">SDを追加で探す（調査費 300万円）</button>`}</div>
   <div class="card"><h2>能力の見かた</h2><p class="sub"><b>監督</b>　戦術＝試合の強さと相性を活かす力／統率＝雰囲気を立て直す力／育成＝若手の伸び／采配＝負けている試合の終盤に点を取る力／メンタル＝ダービーや終盤戦、批判の中での強さ<br><b>SD</b>　目利き＝補強の当たり率／交渉＝安く買って高く売る／ユース＝ユースから上がる選手の質／人脈＝目玉補強の話が来やすい</p>
   <h3>戦い方の相性</h3><div class="grid2" style="font-size:13px">${SNAMES.map(s=>`<div style="border:1px solid var(--line);border-radius:10px;padding:8px"><b>${s}</b><br>${STYLES[s].desc}<br><span class="sub">${BEATS[s]}に強い</span></div>`).join('')}</div></div>`;
@@ -2940,7 +2942,7 @@ checkClinch=wrapWhy(checkClinch,'優勝・昇格などが決まった');applySea
 sellPlayer=wrapWhy(sellPlayer,(p)=>p&&p.home?`ユース出身の${p.name}を放出`:p&&p.local?`地元出身の${p.name}を放出`:'選手の放出');fireMgr=wrapWhy(fireMgr,'監督の解任');hire=wrapWhy(hire,(k)=>k==='mgr'?'新監督の人選へのSNSの反応':'SDの指名');
 makePledge=wrapWhy(makePledge,'開幕前の目標発表');chooseVision=wrapWhy(chooseVision,'クラブの方針を変更');logSD=wrapWhy(logSD,(t,j)=>j&&j.ok===false?'方針と違う補強・放出に不満':j&&j.ok===true?'方針どおりの補強・放出':'SDの補強・放出');
 // ---- 新しい版が出ていたら自動で読み込み直す（ホーム画面のアプリは古い版が残りやすいため）----
-const APP_VER='1797260064';
+const APP_VER='1797305323';
 function checkUpdate(auto){try{if(!/github\.io$/.test(location.hostname)||typeof fetch!=='function')return;fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=/APP_VER ?= ?'(\w+)'/.exec(t);if(!m||m[1]===APP_VER)return;try{save()}catch(e){}
   if(auto){let done=null;try{done=sessionStorage.getItem('upd')}catch(e){}if(done!==m[1]){try{sessionStorage.setItem('upd',m[1])}catch(e){}location.replace(location.pathname+'?v='+m[1]);return}}
   const d=document.createElement('div');d.style.cssText='position:fixed;left:12px;right:12px;top:calc(10px + env(safe-area-inset-top));z-index:60;background:var(--acc);color:#fff;border-radius:14px;padding:12px 14px;font-weight:700;display:flex;justify-content:space-between;align-items:center;gap:10px;box-shadow:0 8px 24px rgba(0,0,0,.4)';d.innerHTML='新しいバージョンがあります<button class="btn sm" style="background:#fff;color:#222;border:0">更新する</button>';d.querySelector('button').onclick=()=>location.replace(location.pathname+'?v='+m[1]);document.body.appendChild(d)}).catch(()=>{})}catch(e){}}
@@ -2948,7 +2950,7 @@ if(typeof document!=='undefined'&&typeof document.addEventListener==='function')
 
 S=load();
 if(!S||!S.clubs)makeWorld();
-else{if(S.squad)S.squad.forEach(p=>{if(p.home&&p.name.includes('・')){p.name=pick(SN)+' '+pick(GN);p.nat='JP'}});
+else{if(S.squad)S.squad.forEach(p=>{if(p.home&&p.name.includes('・')){p.name=jpN(GN);p.nat='JP'}});
  if(!S.balV){S.balV=1;if(S.debt>0&&S.money>=0&&S.round===0){S.debt=0}}
  if(!S.opNetV){S.opNetV=1;if(S.lastFin&&S.debt>0){const n=opNet(S.lastFin);if(n>=0){S.debt=0;S.lastNet=n}else S.lastNet=n}}
  if(S.my!=null&&S.pending){S.pending=S.pending.filter(e=>!(MGR_EV.includes(e.type)&&e.type!=='interim_keep'&&(!S.mgr||S.mgr.interim||!e.mname||S.mgr.name!==e.mname)))}
