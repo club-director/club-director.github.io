@@ -2365,19 +2365,50 @@ async function makeRecordCardHard(r){const W=1200,H=675,cv=document.createElemen
   for(let i=0;i<6;i++){const a=Math.PI/2+(i-2.5)*0.12;x.fillStyle='rgba(255,236,200,.06)';x.beginPath();x.moveTo(W*0.78,-20);x.lineTo(W*0.78+Math.cos(a-0.04)*900,-20+Math.sin(a-0.04)*900);x.lineTo(W*0.78+Math.cos(a+0.04)*900,-20+Math.sin(a+0.04)*900);x.closePath();x.fill()}x.restore();
   pyroJets(x,[[W*0.6,H,H*0.6],[W*0.97,H,H*0.6]],H);
   // 選手（上半身、腕組み）
-  // ユニフォーム（背中側）だけを飾る。ローマ字の名前と背番号
-  {const cx=W*0.78,ty=118,kd=dkS(c1),kl=ltC(c1,0.25),c2v=c2==='#ffffff'||c2==='#111111'?'#f4f4f4':c2,num=String(r.num||shirtNum(r)),nm=r.roma||shirtName(r.name);
-   const shirt=()=>{x.beginPath();x.moveTo(cx-70,ty);x.quadraticCurveTo(cx,ty+26,cx+70,ty);x.lineTo(cx+150,ty+28);x.lineTo(cx+228,ty+128);x.lineTo(cx+176,ty+176);x.lineTo(cx+150,ty+150);x.lineTo(cx+152,ty+470);x.quadraticCurveTo(cx,ty+486,cx-152,ty+470);x.lineTo(cx-150,ty+150);x.lineTo(cx-176,ty+176);x.lineTo(cx-228,ty+128);x.lineTo(cx-150,ty+28);x.closePath()};
-   x.save();x.shadowColor='rgba(0,0,0,.75)';x.shadowBlur=40;x.shadowOffsetY=18;x.fillStyle=c1;shirt();x.fill();x.restore();
-   x.save();shirt();x.clip();const tg=x.createLinearGradient(cx-230,0,cx+230,0);tg.addColorStop(0,kd);tg.addColorStop(.35,c1);tg.addColorStop(.6,kl);tg.addColorStop(1,kd);x.fillStyle=tg;x.fillRect(cx-240,ty-10,480,500);
-     for(let i=0;i<7;i++){const fx=cx-130+i*44+(Math.random()-0.5)*14,fg=x.createLinearGradient(fx-14,0,fx+14,0);fg.addColorStop(0,'rgba(0,0,0,0)');fg.addColorStop(.5,'rgba(0,0,0,.12)');fg.addColorStop(1,'rgba(255,255,255,.05)');x.fillStyle=fg;x.fillRect(fx-14,ty+120,28,360)}
-     x.fillStyle='rgba(0,0,0,.22)';x.fillRect(cx-240,ty+150,90,40);x.fillRect(cx+150,ty+150,90,40);
-     const vg=x.createLinearGradient(0,ty,0,ty+480);vg.addColorStop(0,'rgba(255,255,255,.12)');vg.addColorStop(.5,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(0,0,0,.35)');x.fillStyle=vg;x.fillRect(cx-240,ty,480,490);x.restore();
-   x.strokeStyle=c2v;x.lineWidth=7;x.beginPath();x.moveTo(cx-66,ty+2);x.quadraticCurveTo(cx,ty+26,cx+66,ty+2);x.stroke();
-   x.strokeStyle=c2v;x.lineWidth=6;[[-1],[1]].forEach(([d])=>{x.beginPath();x.moveTo(cx+d*228,ty+128);x.lineTo(cx+d*176,ty+176);x.stroke()});
-   x.textAlign='center';x.fillStyle=c2v;let nf=40;x.font=`800 ${nf}px ${G}`;while(nm&&x.measureText(nm.split('').join(' ')).width>250&&nf>24){nf-=2;x.font=`800 ${nf}px ${G}`}if(nm)x.fillText(nm.split('').join(' '),cx,ty+120);
-   x.font=`900 210px ${G}`;x.save();x.shadowColor='rgba(0,0,0,.35)';x.shadowBlur=6;x.shadowOffsetY=4;x.fillText(num,cx,ty+340);x.restore();x.textAlign='left';
-   x.save();x.globalCompositeOperation='screen';x.strokeStyle='rgba(255,232,190,.55)';x.lineWidth=2.5;shirt();x.stroke();x.restore()}
+  // ユニフォーム（背中側）を立体的に飾る：生地のしわ・光と影・メッシュ・ビニール素材の背番号
+  {const cx=W*0.78,ty=112,kd=dkS(c1),kl=ltC(c1,0.3),c2v=c2==='#ffffff'||c2==='#111111'?'#f4f4f4':c2,num=String(r.num||shirtNum(r)),nm=r.roma||shirtName(r.name),R=Math.random;
+   const edge=lum(c2v)>0.6?dkS(c1):'#ffffff';
+   x.save();x.translate(cx,ty+240);x.rotate(-0.045);x.translate(-cx,-(ty+240));
+   const shirt=()=>{x.beginPath();x.moveTo(cx-62,ty+4);x.bezierCurveTo(cx-30,ty+30,cx+30,ty+30,cx+62,ty+4);
+     x.bezierCurveTo(cx+110,ty+14,cx+150,ty+24,cx+172,ty+46);x.bezierCurveTo(cx+205,ty+82,cx+232,ty+120,cx+238,ty+150);x.lineTo(cx+178,ty+196);x.bezierCurveTo(cx+170,ty+182,cx+162,ty+170,cx+152,ty+160);
+     x.bezierCurveTo(cx+150,ty+260,cx+156,ty+380,cx+160,ty+468);x.bezierCurveTo(cx+60,ty+490,cx-60,ty+490,cx-160,ty+468);x.bezierCurveTo(cx-156,ty+380,cx-150,ty+260,cx-152,ty+160);
+     x.bezierCurveTo(cx-162,ty+170,cx-170,ty+182,cx-178,ty+196);x.lineTo(cx-238,ty+150);x.bezierCurveTo(cx-232,ty+120,cx-205,ty+82,cx-172,ty+46);x.bezierCurveTo(cx-150,ty+24,cx-110,ty+14,cx-62,ty+4);x.closePath()};
+   // 影（奥の壁に落ちる）
+   x.save();x.shadowColor='rgba(0,0,0,.8)';x.shadowBlur=60;x.shadowOffsetX=24;x.shadowOffsetY=30;x.fillStyle=c1;shirt();x.fill();x.restore();
+   x.save();shirt();x.clip();
+   x.fillStyle=c1;x.fillRect(cx-260,ty-20,520,540);
+   // 光：左上から
+   let g=x.createRadialGradient(cx-120,ty+40,10,cx-60,ty+160,420);g.addColorStop(0,'rgba(255,255,255,.32)');g.addColorStop(.5,'rgba(255,255,255,.06)');g.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=g;x.fillRect(cx-260,ty-20,520,540);
+   g=x.createLinearGradient(cx-240,0,cx+240,0);g.addColorStop(0,'rgba(0,0,0,.25)');g.addColorStop(.25,'rgba(0,0,0,0)');g.addColorStop(.7,'rgba(0,0,0,.08)');g.addColorStop(1,'rgba(0,0,0,.55)');x.fillStyle=g;x.fillRect(cx-260,ty-20,520,540);
+   g=x.createLinearGradient(0,ty,0,ty+490);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(.75,'rgba(0,0,0,.08)');g.addColorStop(1,'rgba(0,0,0,.45)');x.fillStyle=g;x.fillRect(cx-260,ty-20,520,540);
+   // 脇のパネル（デザイン）
+   x.fillStyle=kd;x.globalAlpha=.55;x.beginPath();x.moveTo(cx-152,ty+160);x.bezierCurveTo(cx-140,ty+260,cx-136,ty+380,cx-132,ty+480);x.lineTo(cx-170,ty+480);x.lineTo(cx-170,ty+150);x.fill();x.beginPath();x.moveTo(cx+152,ty+160);x.bezierCurveTo(cx+140,ty+260,cx+136,ty+380,cx+132,ty+480);x.lineTo(cx+170,ty+480);x.lineTo(cx+170,ty+150);x.fill();x.globalAlpha=1;
+   // しわ（暗い谷と明るい山のペア）
+   const fold=(pts,w,a)=>{x.lineCap='round';x.strokeStyle=`rgba(0,0,0,${a})`;x.lineWidth=w;x.beginPath();x.moveTo(...pts[0]);x.bezierCurveTo(...pts[1],...pts[2],...pts[3]);x.stroke();x.strokeStyle=`rgba(255,255,255,${a*0.55})`;x.lineWidth=w*0.5;x.beginPath();x.moveTo(pts[0][0]-w*0.7,pts[0][1]);x.bezierCurveTo(pts[1][0]-w*0.7,pts[1][1],pts[2][0]-w*0.7,pts[2][1],pts[3][0]-w*0.7,pts[3][1]);x.stroke()};
+   x.save();x.filter&&(x.filter='blur(6px)');
+   fold([[cx-150,ty+165],[cx-110,ty+230],[cx-120,ty+330],[cx-95,ty+470]],22,.22);fold([[cx+150,ty+165],[cx+120,ty+250],[cx+125,ty+350],[cx+105,ty+470]],24,.26);
+   fold([[cx-120,ty+60],[cx-70,ty+110],[cx-40,ty+150],[cx-20,ty+200]],14,.12);fold([[cx+130,ty+60],[cx+80,ty+110],[cx+60,ty+170],[cx+40,ty+220]],14,.16);
+   fold([[cx-40,ty+400],[cx-20,ty+430],[cx+10,ty+450],[cx+30,ty+485]],12,.14);fold([[cx-200,ty+100],[cx-190,ty+130],[cx-185,ty+150],[cx-195,ty+185]],10,.18);fold([[cx+200,ty+100],[cx+190,ty+130],[cx+185,ty+150],[cx+195,ty+185]],10,.22);
+   x.restore();
+   // メッシュの質感
+   const mp=document.createElement('canvas');mp.width=mp.height=6;const mx=mp.getContext('2d');mx.fillStyle='rgba(0,0,0,.18)';mx.fillRect(0,0,2,2);mx.fillRect(3,3,2,2);x.globalAlpha=.35;x.fillStyle=x.createPattern(mp,'repeat');x.fillRect(cx-260,ty-20,520,540);x.globalAlpha=1;
+   // 名前
+   x.textAlign='center';let nf=40;x.font=`800 ${nf}px ${G}`;const ns=nm?nm.split('').join(' '):'';while(ns&&x.measureText(ns).width>250&&nf>24){nf-=2;x.font=`800 ${nf}px ${G}`}
+   const vinyl=(t,y0,fsz)=>{x.save();x.shadowColor='rgba(0,0,0,.45)';x.shadowBlur=4;x.shadowOffsetY=3;x.lineJoin='round';x.strokeStyle=edge;x.lineWidth=Math.max(3,fsz*0.06);x.strokeText(t,cx,y0);x.restore();
+     const vg=x.createLinearGradient(0,y0-fsz,0,y0);vg.addColorStop(0,ltC(c2v==='#f4f4f4'?'#e8e8e8':c2v,0.35));vg.addColorStop(.5,c2v);vg.addColorStop(1,dkS(c2v==='#f4f4f4'?'#d8d8d8':c2v));x.fillStyle=vg;x.fillText(t,cx,y0);
+     x.save();x.globalCompositeOperation='screen';x.globalAlpha=.25;x.fillStyle='#fff';x.fillText(t,cx-1,y0-2);x.restore()};
+   if(ns)vinyl(ns,ty+122,nf);
+   x.font=`900 220px ${G}`;vinyl(num,ty+350,220);
+   // 首まわり：内側が見える
+   x.restore();
+   x.fillStyle=dkS(kd);x.beginPath();x.moveTo(cx-60,ty+6);x.bezierCurveTo(cx-30,ty+30,cx+30,ty+30,cx+60,ty+6);x.bezierCurveTo(cx+30,ty+16,cx-30,ty+16,cx-60,ty+6);x.fill();
+   const cg=x.createLinearGradient(0,ty,0,ty+30);cg.addColorStop(0,ltC(c2v==='#f4f4f4'?'#dcdcdc':c2v,0.3));cg.addColorStop(1,dkS(c2v==='#f4f4f4'?'#bdbdbd':c2v));x.strokeStyle=cg;x.lineWidth=10;x.lineCap='round';x.beginPath();x.moveTo(cx-64,ty+5);x.bezierCurveTo(cx-30,ty+32,cx+30,ty+32,cx+64,ty+5);x.stroke();
+   x.strokeStyle='rgba(0,0,0,.25)';x.lineWidth=1;for(let i=-56;i<=56;i+=5){const t=(i+64)/128,yy=ty+5+Math.sin(t*Math.PI)*22;x.beginPath();x.moveTo(cx+i,yy-4);x.lineTo(cx+i,yy+4);x.stroke()}
+   // 袖口
+   [[-1],[1]].forEach(([d])=>{x.strokeStyle=c2v;x.lineWidth=9;x.beginPath();x.moveTo(cx+d*236,ty+152);x.lineTo(cx+d*180,ty+194);x.stroke();x.strokeStyle='rgba(0,0,0,.3)';x.lineWidth=2;x.beginPath();x.moveTo(cx+d*232,ty+146);x.lineTo(cx+d*176,ty+188);x.stroke()});
+   // 輪郭の光（逆光）
+   x.save();x.globalCompositeOperation='screen';x.strokeStyle='rgba(255,236,200,.5)';x.lineWidth=2.5;shirt();x.stroke();x.restore();
+   x.restore()}
   // 左を暗くして文字を読みやすく
   const lg=x.createLinearGradient(0,0,W*0.65,0);lg.addColorStop(0,'rgba(5,5,8,.88)');lg.addColorStop(1,'rgba(5,5,8,0)');x.fillStyle=lg;x.fillRect(0,0,W,H);
   photoFX(x,W,H,{lights:false,tone:'rgba(255,200,120,.2)'});
@@ -3202,7 +3233,7 @@ checkClinch=wrapWhy(checkClinch,'優勝・昇格などが決まった');applySea
 sellPlayer=wrapWhy(sellPlayer,(p)=>p&&p.home?`ユース出身の${p.name}を放出`:p&&p.local?`地元出身の${p.name}を放出`:'選手の放出');fireMgr=wrapWhy(fireMgr,'監督の解任');hire=wrapWhy(hire,(k)=>k==='mgr'?'新監督の人選へのSNSの反応':'SDの指名');
 makePledge=wrapWhy(makePledge,'開幕前の目標発表');chooseVision=wrapWhy(chooseVision,'クラブの方針を変更');logSD=wrapWhy(logSD,(t,j)=>j&&j.ok===false?'方針と違う補強・放出に不満':j&&j.ok===true?'方針どおりの補強・放出':'SDの補強・放出');
 // ---- 新しい版が出ていたら自動で読み込み直す（ホーム画面のアプリは古い版が残りやすいため）----
-const APP_VER='1797351332';
+const APP_VER='1797351819';
 function checkUpdate(auto){try{if(!/github\.io$/.test(location.hostname)||typeof fetch!=='function')return;fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=/APP_VER ?= ?'(\w+)'/.exec(t);if(!m||m[1]===APP_VER)return;try{save()}catch(e){}
   if(auto){let done=null;try{done=sessionStorage.getItem('upd')}catch(e){}if(done!==m[1]){try{sessionStorage.setItem('upd',m[1])}catch(e){}location.replace(location.pathname+'?v='+m[1]);return}}
   const d=document.createElement('div');d.style.cssText='position:fixed;left:12px;right:12px;top:calc(10px + env(safe-area-inset-top));z-index:60;background:var(--acc);color:#fff;border-radius:14px;padding:12px 14px;font-weight:700;display:flex;justify-content:space-between;align-items:center;gap:10px;box-shadow:0 8px 24px rgba(0,0,0,.4)';d.innerHTML='新しいバージョンがあります<button class="btn sm" style="background:#fff;color:#222;border:0">更新する</button>';d.querySelector('button').onclick=()=>location.replace(location.pathname+'?v='+m[1]);document.body.appendChild(d)}).catch(()=>{})}catch(e){}}
