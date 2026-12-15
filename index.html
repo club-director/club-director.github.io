@@ -2420,54 +2420,66 @@ function fig(x,cx,by,s,pose,c1){const H=210*s,hd=17*s;const draw=(col,off)=>{x.f
 const CEL_EN={league:'LEAGUE CHAMPIONS',promo:'PROMOTED',cup:'CUP WINNERS',acl:'ASIAN CHAMPIONS',acl2:'ASIAN CHAMPIONS 2'};
 async function podiumScene(x,W,H,kind,title){const me=ME(),[c1,c2]=clubCol(me),R=Math.random,G='"Hiragino Sans","Noto Sans JP",system-ui,sans-serif',F='"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif',yr=NOW(),tt=String(title||''),lg=/(N\d)/.test(tt)?tt.match(/(N\d)/)[1]:/リーグカップ/.test(tt)?'Nリーグカップ':/ニッポン杯/.test(tt)?'ニッポン杯':/アジア/.test(tt)?(/2/.test(tt)?'アジア2':'アジア'):kind==='promo'?DIVN[Math.max(1,ME().div-1)]:kind==='cup'?'ニッポン杯':DIVN[ME().div],EN=CEL_EN[kind]||'CHAMPIONS',big=kind==='promo'?'PROMOTED':'CHAMPIONS';
   const c2v=c2==='#ffffff'||c2==='#111111'?'#f2f2f2':c2,lite=lum(c1)>0.6;
-  // スタンド（クラブカラーのサポーター）
-  let g=x.createLinearGradient(0,0,0,H*0.62);g.addColorStop(0,'#2b2d33');g.addColorStop(1,'#3a3c42');x.fillStyle=g;x.fillRect(0,0,W,H);
-  for(let tier=0;tier<2;tier++){const y0=tier?H*0.2:8,y1=tier?H*0.58:H*0.15;for(let yy=y0;yy<y1;yy+=7){x.fillStyle='rgba(0,0,0,.18)';x.fillRect(0,yy+5,W,1.5);for(let xx=(yy%14);xx<W;xx+=7+R()*3){const pc=R();x.fillStyle=pc<0.62?c1:pc<0.72?'#e8e4dc':pc<0.85?dkS(c1):'#1b1b1f';x.globalAlpha=.75;x.fillRect(xx,yy+R()*2,4.5,5);x.fillStyle=pick(['#e0b896','#c79a78','#2a1d16']);x.fillRect(xx+1,yy-1.5,2.5,2.5)}}}
-  x.globalAlpha=1;
-  // 大型ビジョン帯
-  const ry=H*0.025;x.fillStyle='#08090c';x.fillRect(0,ry,W,26);x.font=`700 13px ${G}`;x.fillStyle='#e9e6df';let tx=8;while(tx<W){const t=`${yr} ${lg} ${EN}  ◆  `;x.fillText(t,tx,ry+18);tx+=x.measureText(t).width}
-  // 奥のボード（ゲート型）
-  const bx=W*0.2,bw=W*0.6,by=H*0.12,bh=H*0.42;x.save();x.shadowColor='rgba(0,0,0,.5)';x.shadowBlur=20;const bg=x.createLinearGradient(0,by,0,by+bh);bg.addColorStop(0,dkS(c1));bg.addColorStop(1,lite?'#3a3010':c1);x.fillStyle=bg;x.beginPath();x.moveTo(bx,by+bh);x.lineTo(bx,by+bh*0.45);x.quadraticCurveTo(W/2,by-bh*0.28,bx+bw,by+bh*0.45);x.lineTo(bx+bw,by+bh);x.closePath();x.fill();x.restore();
-  x.strokeStyle='#d9b45a';x.lineWidth=5;x.beginPath();x.moveTo(bx,by+bh);x.lineTo(bx,by+bh*0.45);x.quadraticCurveTo(W/2,by-bh*0.28,bx+bw,by+bh*0.45);x.lineTo(bx+bw,by+bh);x.stroke();
-  for(let i=0;i<40;i++){x.fillStyle='rgba(255,255,255,.05)';x.fillRect(bx+R()*bw,by+R()*bh,2,40)}
-  x.textAlign='center';const gg=x.createLinearGradient(0,by,0,by+bh*0.6);gg.addColorStop(0,'#fff3c4');gg.addColorStop(1,'#c9962e');x.fillStyle=gg;x.font=`800 24px ${G}`;x.fillText(`${yr} ${lg}`,W/2,by+bh*0.17);x.font=`900 44px ${F}`;let nm=me.name;while(x.measureText(nm).width>bw*0.78)x.font=`900 ${parseInt(x.font.match(/\d+(?=px)/)[0])-2}px ${F}`;x.fillText(nm,W/2,by+bh*0.34);x.textAlign='left';
-  // ピッチ
-  const py=H*0.68;let pg=x.createLinearGradient(0,py,0,H);pg.addColorStop(0,'#3f7a3a');pg.addColorStop(1,'#2b5a28');x.fillStyle=pg;x.fillRect(0,H*0.58,W,H);for(let i=0;i<10;i++){if(i%2){x.fillStyle='rgba(255,255,255,.05)';x.fillRect(i*W/10,H*0.58,W/10,H)}}x.fillStyle='rgba(255,255,255,.7)';x.fillRect(W*0.58,H*0.58,4,H);
-  // 煙
-  x.save();for(let i=0;i<14;i++){const cx=W*0.06+R()*50,cy=H*0.18+i*22,r=40+i*4,sg=x.createRadialGradient(cx,cy,0,cx,cy,r);sg.addColorStop(0,'rgba(255,255,255,.75)');sg.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=sg;x.fillRect(cx-r,cy-r,r*2,r*2)}x.restore();
-  // 選手
-  const sk=['#f0cfae','#e0b896','#c79a78','#8a6248','#5a3d2b'],hair=['#15110e','#2a1d16','#3b2a1e','#6b4a2a','#15110e'];
-  const pl=(cx,by,s,pose,gk)=>{const kit=gk?'#6ab04c':c1,sl=gk?'#4e8f36':c1,skin=pick(sk),hr=pick(hair),hy=by-150*s;
-    x.lineCap='round';
-    // 腕（後ろ）
-    const arm=(dx,up)=>{x.strokeStyle=sl;x.lineWidth=13*s;x.beginPath();x.moveTo(cx+dx*22*s,hy+38*s);const ex=cx+dx*(up?32:48)*s,ey=up?hy+8*s:hy+30*s;x.lineTo(ex,ey);x.stroke();x.strokeStyle=skin;x.lineWidth=10*s;x.beginPath();x.moveTo(ex,ey);x.lineTo(cx+dx*(up?38:70)*s,up?hy-32*s:hy+10*s);x.stroke();x.fillStyle=skin;x.beginPath();x.arc(cx+dx*(up?38:70)*s,up?hy-36*s:hy+8*s,6*s,0,Math.PI*2);x.fill()};
-    if(pose!=='low'){arm(-1,pose!=='wide');arm(1,pose!=='wide')}
-    // 体
-    x.fillStyle=kit;x.beginPath();x.moveTo(cx-26*s,hy+32*s);x.quadraticCurveTo(cx,hy+24*s,cx+26*s,hy+32*s);x.lineTo(cx+22*s,hy+96*s);x.lineTo(cx-22*s,hy+96*s);x.closePath();x.fill();
-    if(!gk){x.fillStyle=c2v;x.globalAlpha=.85;x.fillRect(cx-22*s,hy+58*s,44*s,6*s);x.globalAlpha=1}
-    x.fillStyle='rgba(0,0,0,.18)';x.fillRect(cx+6*s,hy+34*s,16*s,60*s);
-    x.fillStyle=gk?'#222':(lite?'#1d1d1d':'#141418');x.fillRect(cx-21*s,hy+94*s,42*s,24*s);
-    x.fillStyle=skin;x.fillRect(cx-16*s,hy+118*s,10*s,16*s);x.fillRect(cx+6*s,hy+118*s,10*s,16*s);
-    x.fillStyle=kit;x.fillRect(cx-17*s,hy+130*s,12*s,22*s);x.fillRect(cx+5*s,hy+130*s,12*s,22*s);
-    // 頭
-    x.fillStyle=skin;x.fillRect(cx-5*s,hy+18*s,10*s,12*s);x.beginPath();x.ellipse(cx,hy+6*s,13*s,15*s,0,0,Math.PI*2);x.fill();x.fillStyle=hr;x.beginPath();x.ellipse(cx,hy-3*s,13.5*s,9*s,0,Math.PI,0);x.fill();x.fillRect(cx-13.5*s,hy-3*s,27*s,4*s);
-    x.fillStyle='rgba(0,0,0,.55)';x.fillRect(cx-6*s,hy+5*s,3*s,2*s);x.fillRect(cx+3*s,hy+5*s,3*s,2*s);x.fillStyle='rgba(120,30,30,.6)';x.beginPath();x.ellipse(cx,hy+13*s,4.5*s,3*s,0,0,Math.PI);x.fill()};
-  const back=Array.from({length:10},(_,i)=>W*0.13+i*W*0.083+(R()-0.5)*12),front=Array.from({length:9},(_,i)=>W*0.16+i*W*0.085+(R()-0.5)*12);
-  back.forEach((cx,i)=>pl(cx,H*0.66,0.92,i===5||i===2||R()<0.7?'up':'wide',false));
-  // トロフィー（真ん中の選手が掲げる）と盾
-  if(kind!=='promo'){const tx=back[5]-4,ty=H*0.66-0.92*150-56;const tg=x.createLinearGradient(tx-26,0,tx+26,0);tg.addColorStop(0,'#8a6a1e');tg.addColorStop(.45,'#fff1b8');tg.addColorStop(.6,'#e2b23a');tg.addColorStop(1,'#6b4c10');x.fillStyle=tg;x.beginPath();x.moveTo(tx-22,ty-34);x.lineTo(tx+22,ty-34);x.quadraticCurveTo(tx+20,ty,tx+5,ty+8);x.lineTo(tx+5,ty+24);x.lineTo(tx+14,ty+32);x.lineTo(tx-14,ty+32);x.lineTo(tx-5,ty+24);x.lineTo(tx-5,ty+8);x.quadraticCurveTo(tx-20,ty,tx-22,ty-34);x.fill();
-  const sx=back[2],sy=H*0.66-0.92*150-50,sg2=x.createRadialGradient(sx-8,sy-8,2,sx,sy,34);sg2.addColorStop(0,'#ffffff');sg2.addColorStop(.6,'#bfc6cf');sg2.addColorStop(1,'#7c8590');x.fillStyle=sg2;x.beginPath();x.ellipse(sx,sy,36,30,-0.2,0,Math.PI*2);x.fill();x.strokeStyle='#e2b23a';x.lineWidth=3;x.stroke();}
-  front.forEach((cx,i)=>pl(cx,H*0.8,1.02,i===4?'up':i%3===0?'wide':R()<0.5?'up':'wide',i===2));
-  // 監督（左端）
-  {const cx=W*0.05,hy=H*0.8-150;x.fillStyle='#1c2230';x.beginPath();x.moveTo(cx-26,hy+32);x.lineTo(cx+26,hy+32);x.lineTo(cx+24,hy+120);x.lineTo(cx-24,hy+120);x.closePath();x.fill();x.fillStyle='#1c2230';x.fillRect(cx-20,hy+118,16,36);x.fillRect(cx+4,hy+118,16,36);x.fillStyle='#e0b896';x.beginPath();x.ellipse(cx,hy+8,13,15,0,0,Math.PI*2);x.fill();x.fillStyle='#55504a';x.beginPath();x.ellipse(cx,hy-2,13,8,0,Math.PI,0);x.fill();x.strokeStyle='#1c2230';x.lineWidth=12;x.beginPath();x.moveTo(cx+22,hy+40);x.lineTo(cx+36,hy-6);x.stroke();x.fillStyle='#e0b896';x.beginPath();x.arc(cx+38,hy-12,7,0,Math.PI*2);x.fill()}
-  // 手前の看板
-  const fy=H*0.83,fh=H*0.15,fx=W*0.12,fw=W*0.76;x.save();x.shadowColor='rgba(0,0,0,.6)';x.shadowBlur=16;x.fillStyle='#0d0e12';x.beginPath();x.moveTo(fx+30,fy);x.lineTo(fx+fw-30,fy);x.lineTo(fx+fw,fy+fh);x.lineTo(fx,fy+fh);x.closePath();x.fill();x.restore();
-  x.fillStyle=c1;x.beginPath();x.moveTo(fx-30,fy+fh);x.lineTo(fx+40,fy+fh*0.35);x.lineTo(fx+60,fy+fh);x.closePath();x.fill();x.beginPath();x.moveTo(fx+fw+30,fy+fh);x.lineTo(fx+fw-40,fy+fh*0.35);x.lineTo(fx+fw-60,fy+fh);x.closePath();x.fill();
-  x.strokeStyle='#d9b45a';x.lineWidth=3;x.beginPath();x.moveTo(fx+30,fy);x.lineTo(fx+fw-30,fy);x.stroke();
-  x.textAlign='center';x.fillStyle='#e9e6df';x.font=`700 17px ${G}`;x.fillText(`${yr}  ${lg}`,W/2,fy+24);const cg=x.createLinearGradient(0,fy+28,0,fy+fh);cg.addColorStop(0,'#fff3c4');cg.addColorStop(.5,'#e2b23a');cg.addColorStop(1,'#a07418');x.fillStyle=cg;x.font=`900 58px ${F}`;x.fillText(big,W/2,fy+fh-14);x.textAlign='left';
-  const ci=await svgImg(crest(me,60),60,60);if(ci){[fx+70,fx+fw-118].forEach(cx=>{x.fillStyle='#0d0e12';x.beginPath();x.arc(cx+24,fy+fh/2+4,38,0,Math.PI*2);x.fill();x.strokeStyle='#d9b45a';x.lineWidth=3;x.stroke();x.drawImage(ci,cx,fy+fh/2-24,48,56)})}
-  // 紙吹雪
-  for(let i=0;i<120;i++){x.save();x.translate(R()*W,R()*H*0.8);x.rotate(R()*3);x.globalAlpha=.8;x.fillStyle=pick(['#e8c56a','#ffffff',c1,'#fff3c4']);x.fillRect(-4,-2,8,4);x.restore()}x.globalAlpha=1}
+  const lt=(h,a)=>{const m=/^#(..)(..)(..)$/.exec(h);if(!m)return h;return '#'+[m[1],m[2],m[3]].map(v=>Math.round(parseInt(v,16)+(255-parseInt(v,16))*a).toString(16).padStart(2,'0')).join('')};
+  const gold=(y0,y1)=>{const g=x.createLinearGradient(0,y0,0,y1);g.addColorStop(0,'#fff6d0');g.addColorStop(.35,'#f0cd6a');g.addColorStop(.55,'#b8861f');g.addColorStop(.75,'#f6dc8a');g.addColorStop(1,'#8a6214');return g};
+  // ① スタンド：別の画用紙に描いてからぼかす（ピントが選手に合っている感じ）
+  const sc=document.createElement('canvas');sc.width=W/2;sc.height=H/2;const y=sc.getContext('2d');
+  let g=y.createLinearGradient(0,0,0,H/2);g.addColorStop(0,'#1a1b20');g.addColorStop(1,'#2a2c32');y.fillStyle=g;y.fillRect(0,0,W/2,H/2);
+  for(let yy=6;yy<H*0.3;yy+=3.5){for(let xx=(yy*1.7)%4;xx<W/2;xx+=3.4+R()*1.2){const pc=R();y.fillStyle=pc<0.6?c1:pc<0.7?'#ece8e0':pc<0.86?dkS(c1):'#141418';y.globalAlpha=.85;y.fillRect(xx,yy+R(),2.4,2.6)}}
+  y.globalAlpha=1;y.fillStyle='rgba(0,0,0,.35)';y.fillRect(0,H*0.105/1,W/2,6);
+  const t1=document.createElement('canvas');t1.width=W/8;t1.height=H/8;t1.getContext('2d').drawImage(sc,0,0,W/8,H/8);x.imageSmoothingEnabled=true;x.imageSmoothingQuality='high';x.drawImage(sc,0,0,W,H);x.globalAlpha=.75;x.drawImage(t1,0,0,W,H);x.globalAlpha=1;
+  // スタンドを少し暗く・選手に光を集める
+  let v=x.createLinearGradient(0,0,0,H*0.6);v.addColorStop(0,'rgba(0,0,0,.45)');v.addColorStop(1,'rgba(0,0,0,.1)');x.fillStyle=v;x.fillRect(0,0,W,H*0.6);
+  // ② 電光掲示板の帯（くっきり）
+  const ry=H*0.03;x.fillStyle='#050608';x.fillRect(0,ry,W,26);x.fillStyle=c1;x.globalAlpha=.25;x.fillRect(0,ry,W,26);x.globalAlpha=1;x.font=`800 13px ${G}`;x.fillStyle='#f3efe6';let tx=8;while(tx<W){const t=`${yr} ${lg} ${EN}  ◆  `;x.fillText(t,tx,ry+18);tx+=x.measureText(t).width}
+  // ③ 照明のにじみ
+  x.save();x.globalCompositeOperation='screen';[[W*0.18,H*0.05],[W*0.82,H*0.05],[W*0.5,H*0.18]].forEach(([lx,ly],i)=>{const hg=x.createRadialGradient(lx,ly,0,lx,ly,i===2?380:260);hg.addColorStop(0,i===2?'rgba(255,230,170,.35)':'rgba(255,250,235,.5)');hg.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=hg;x.fillRect(0,0,W,H)});x.restore();
+  // ④ 奥のボード（光沢のある金縁）
+  const bx=W*0.19,bw=W*0.62,by=H*0.12,bh=H*0.43,arch=()=>{x.beginPath();x.moveTo(bx,by+bh);x.lineTo(bx,by+bh*0.45);x.quadraticCurveTo(W/2,by-bh*0.3,bx+bw,by+bh*0.45);x.lineTo(bx+bw,by+bh);x.closePath()};
+  x.save();x.shadowColor='rgba(0,0,0,.7)';x.shadowBlur=30;const bg=x.createLinearGradient(0,by,0,by+bh);bg.addColorStop(0,lite?'#4a3a08':dkS(c1));bg.addColorStop(.6,lite?'#7a6210':c1);bg.addColorStop(1,dkS(c1));x.fillStyle=bg;arch();x.fill();x.restore();
+  x.save();arch();x.clip();for(let i=0;i<14;i++){x.fillStyle=`rgba(255,255,255,${0.02+R()*0.03})`;x.beginPath();const sx=bx+i*bw/14;x.moveTo(sx,by-60);x.lineTo(sx+30,by-60);x.lineTo(sx-90,by+bh);x.lineTo(sx-120,by+bh);x.fill()}x.restore();
+  x.strokeStyle=gold(by-40,by+bh);x.lineWidth=8;arch();x.stroke();x.strokeStyle='rgba(255,246,208,.6)';x.lineWidth=1.5;x.save();x.translate(0,-3);arch();x.stroke();x.restore();
+  x.textAlign='center';x.fillStyle=gold(by,by+bh*0.4);x.font=`800 24px ${G}`;x.fillText(`${yr} ${lg}`,W/2,by+bh*0.17);let fs=48;x.font=`900 ${fs}px ${F}`;while(x.measureText(me.name).width>bw*0.78&&fs>26){fs-=2;x.font=`900 ${fs}px ${F}`}x.save();x.shadowColor='rgba(0,0,0,.6)';x.shadowBlur=8;x.shadowOffsetY=3;x.fillStyle=gold(by+bh*0.2,by+bh*0.38);x.fillText(me.name,W/2,by+bh*0.35);x.restore();x.textAlign='left';
+  // ⑤ 金色の火花（パイロ）
+  x.save();x.globalCompositeOperation='lighter';[W*0.12,W*0.88,W*0.3,W*0.7].forEach((px,k)=>{const base=H*0.6,hgt=(k<2?H*0.5:H*0.3)*(0.85+R()*0.3);for(let i=0;i<220;i++){const tt=R(),sx=px+(R()-0.5)*36*tt,sy=base-hgt*tt,a=1-tt*0.8;x.strokeStyle=`rgba(255,${200+R()*40|0},${110+R()*60|0},${0.6*a})`;x.lineWidth=1.2+R()*1.6;x.beginPath();x.moveTo(sx,sy);x.lineTo(sx+(R()-0.5)*4,sy+8+R()*14);x.stroke()}const pg=x.createRadialGradient(px,base,0,px,base,90);pg.addColorStop(0,'rgba(255,220,140,.55)');pg.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=pg;x.fillRect(px-90,base-90,180,180)});x.restore();
+  // ⑥ ピッチ
+  const py=H*0.58;let pg=x.createLinearGradient(0,py,0,H);pg.addColorStop(0,'#2f6a2c');pg.addColorStop(1,'#1d4a1b');x.fillStyle=pg;x.fillRect(0,py,W,H-py);for(let i=0;i<12;i++){if(i%2){x.fillStyle='rgba(255,255,255,.045)';x.beginPath();x.moveTo(i*W/12,py);x.lineTo((i+1)*W/12,py);x.lineTo((i+1)*W/12+(i-6)*14,H);x.lineTo(i*W/12+(i-6)*14,H);x.fill()}}x.fillStyle='rgba(255,255,255,.75)';x.fillRect(W*0.58,py,4,H);
+  // 選手の後ろの逆光
+  x.save();x.globalCompositeOperation='screen';const bl=x.createRadialGradient(W/2,H*0.5,40,W/2,H*0.5,W*0.5);bl.addColorStop(0,'rgba(255,236,190,.35)');bl.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=bl;x.fillRect(0,0,W,H);x.restore();
+  // ⑦ 選手（立体感のある陰影）
+  const sk=['#f2d2b1','#e3bb98','#c99d7b','#8e664b','#5c3f2c'],hair=['#140f0c','#22170f','#3a281b','#6a4828','#140f0c'];
+  const pl=(cx,bY,s,pose,gk)=>{const kit=gk?'#5fae47':c1,skin=pick(sk),hr=pick(hair),hy=bY-150*s,kl=lt(kit,0.28),kd=dkS(kit);x.lineCap='round';x.lineJoin='round';
+    x.save();x.globalAlpha=.45;x.fillStyle='#000';x.beginPath();x.ellipse(cx+8*s,bY+3*s,30*s,6*s,0,0,Math.PI*2);x.fill();x.restore();
+    const arm=(dx)=>{const up=pose!=='wide',sx=cx+dx*22*s,sy=hy+36*s,ex=cx+dx*(up?30:50)*s,ey=up?hy+4*s:hy+28*s,hx=cx+dx*(up?(pose==='fist'?24:40):74)*s,hy2=up?hy-38*s:hy+6*s;
+      x.strokeStyle=dx<0?kl:kit;x.lineWidth=14*s;x.beginPath();x.moveTo(sx,sy);x.quadraticCurveTo(sx+dx*10*s,sy-6*s,ex,ey);x.stroke();
+      x.strokeStyle=skin;x.lineWidth=10*s;x.beginPath();x.moveTo(ex,ey);x.lineTo(hx,hy2);x.stroke();x.fillStyle=skin;x.beginPath();x.arc(hx,hy2-2*s,6.5*s,0,Math.PI*2);x.fill()};
+    arm(-1);arm(1);
+    const tg=x.createLinearGradient(cx-26*s,0,cx+26*s,0);tg.addColorStop(0,kl);tg.addColorStop(.55,kit);tg.addColorStop(1,kd);x.fillStyle=tg;x.beginPath();x.moveTo(cx-27*s,hy+34*s);x.quadraticCurveTo(cx-14*s,hy+24*s,cx,hy+26*s);x.quadraticCurveTo(cx+14*s,hy+24*s,cx+27*s,hy+34*s);x.lineTo(cx+23*s,hy+98*s);x.quadraticCurveTo(cx,hy+102*s,cx-23*s,hy+98*s);x.closePath();x.fill();
+    x.strokeStyle=kd;x.lineWidth=2*s;x.beginPath();x.moveTo(cx-6*s,hy+26*s);x.lineTo(cx,hy+34*s);x.lineTo(cx+6*s,hy+26*s);x.stroke();
+    if(!gk){x.fillStyle=c2v;x.globalAlpha=.9;x.fillRect(cx-23*s,hy+60*s,46*s,5*s);x.globalAlpha=1}
+    const sg=x.createLinearGradient(cx-22*s,0,cx+22*s,0);sg.addColorStop(0,lite?'#3a3a3a':'#2a2a30');sg.addColorStop(1,'#0c0c10');x.fillStyle=sg;x.beginPath();x.moveTo(cx-22*s,hy+97*s);x.lineTo(cx+22*s,hy+97*s);x.lineTo(cx+21*s,hy+120*s);x.lineTo(cx+2*s,hy+120*s);x.lineTo(cx,hy+112*s);x.lineTo(cx-2*s,hy+120*s);x.lineTo(cx-21*s,hy+120*s);x.closePath();x.fill();
+    x.fillStyle=skin;x.fillRect(cx-16*s,hy+119*s,10*s,14*s);x.fillRect(cx+6*s,hy+119*s,10*s,14*s);
+    x.fillStyle=kit;x.fillRect(cx-17*s,hy+131*s,12*s,19*s);x.fillRect(cx+5*s,hy+131*s,12*s,19*s);x.fillStyle='#111';x.fillRect(cx-18*s,hy+148*s,14*s,4*s);x.fillRect(cx+4*s,hy+148*s,14*s,4*s);
+    x.fillStyle=skin;x.fillRect(cx-5*s,hy+17*s,10*s,12*s);const hg=x.createRadialGradient(cx-4*s,hy+2*s,2*s,cx,hy+6*s,16*s);hg.addColorStop(0,lt(skin,0.18));hg.addColorStop(1,skin);x.fillStyle=hg;x.beginPath();x.ellipse(cx,hy+6*s,12.5*s,15*s,0,0,Math.PI*2);x.fill();
+    x.fillStyle=hr;x.beginPath();x.ellipse(cx,hy-3*s,13.5*s,9.5*s,0,Math.PI,0);x.fill();x.fillRect(cx-13.5*s,hy-3*s,27*s,4*s);
+    x.fillStyle='rgba(0,0,0,.6)';x.fillRect(cx-6*s,hy+4*s,3*s,2.2*s);x.fillRect(cx+3*s,hy+4*s,3*s,2.2*s);x.fillStyle='#fff';x.beginPath();x.ellipse(cx,hy+12.5*s,5*s,3.2*s,0,0,Math.PI);x.fill();x.strokeStyle='rgba(90,20,20,.6)';x.lineWidth=1;x.stroke();
+    x.save();x.globalCompositeOperation='screen';x.strokeStyle='rgba(255,236,200,.35)';x.lineWidth=2*s;x.beginPath();x.moveTo(cx-26*s,hy+36*s);x.lineTo(cx-22*s,hy+96*s);x.stroke();x.restore()};
+  const back=Array.from({length:10},(_,i)=>W*0.13+i*W*0.083+(R()-0.5)*10),front=Array.from({length:9},(_,i)=>W*0.16+i*W*0.085+(R()-0.5)*10);
+  back.forEach((cx,i)=>pl(cx,H*0.66+(R()-0.5)*6,0.9+(R()-0.5)*0.06,i===5||i===2?'up':pick(['up','up','wide','fist']),false));
+  if(kind!=='promo'){const tx=back[5]-4,ty=H*0.66-0.9*150-58;x.save();x.shadowColor='rgba(255,220,130,.9)';x.shadowBlur=30;const tg=x.createLinearGradient(tx-26,0,tx+26,0);tg.addColorStop(0,'#7a5a14');tg.addColorStop(.4,'#fff3c4');tg.addColorStop(.55,'#f0cd6a');tg.addColorStop(1,'#6b4c10');x.fillStyle=tg;x.beginPath();x.moveTo(tx-24,ty-36);x.lineTo(tx+24,ty-36);x.quadraticCurveTo(tx+22,ty,tx+5,ty+8);x.lineTo(tx+5,ty+24);x.lineTo(tx+15,ty+32);x.lineTo(tx-15,ty+32);x.lineTo(tx-5,ty+24);x.lineTo(tx-5,ty+8);x.quadraticCurveTo(tx-22,ty,tx-24,ty-36);x.fill();x.restore();x.strokeStyle=tg;x.lineWidth=5;x.beginPath();x.arc(tx-26,ty-18,11,Math.PI*0.5,Math.PI*1.5);x.stroke();x.beginPath();x.arc(tx+26,ty-18,11,-Math.PI*0.5,Math.PI*0.5);x.stroke();x.fillStyle='rgba(255,255,255,.8)';x.fillRect(tx-14,ty-32,4,26);
+    const sx=back[2],sy=H*0.66-0.9*150-52,sg2=x.createRadialGradient(sx-10,sy-10,2,sx,sy,36);sg2.addColorStop(0,'#ffffff');sg2.addColorStop(.55,'#c9d0d8');sg2.addColorStop(1,'#6f7883');x.save();x.shadowColor='rgba(255,255,255,.6)';x.shadowBlur=18;x.fillStyle=sg2;x.beginPath();x.ellipse(sx,sy,38,31,-0.2,0,Math.PI*2);x.fill();x.restore();x.strokeStyle=gold(sy-30,sy+30);x.lineWidth=4;x.beginPath();x.ellipse(sx,sy,38,31,-0.2,0,Math.PI*2);x.stroke()}
+  front.forEach((cx,i)=>pl(cx,H*0.8+(R()-0.5)*6,1.02+(R()-0.5)*0.05,i===4?'up':pick(['up','wide','fist','up']),i===2));
+  {const cx=W*0.05,hy=H*0.8-152;x.fillStyle='#161b26';x.beginPath();x.moveTo(cx-27,hy+33);x.quadraticCurveTo(cx,hy+25,cx+27,hy+33);x.lineTo(cx+25,hy+124);x.lineTo(cx-25,hy+124);x.closePath();x.fill();x.fillRect(cx-20,hy+122,16,34);x.fillRect(cx+4,hy+122,16,34);x.fillStyle='#e0b896';x.beginPath();x.ellipse(cx,hy+8,13,15,0,0,Math.PI*2);x.fill();x.fillStyle='#5a544c';x.beginPath();x.ellipse(cx,hy-2,13.5,8.5,0,Math.PI,0);x.fill();x.strokeStyle='#161b26';x.lineWidth=13;x.lineCap='round';x.beginPath();x.moveTo(cx+22,hy+42);x.quadraticCurveTo(cx+38,hy+20,cx+38,hy-4);x.stroke();x.fillStyle='#e0b896';x.beginPath();x.arc(cx+38,hy-10,7.5,0,Math.PI*2);x.fill()}
+  // ⑧ 手前の看板（光沢）
+  const fy=H*0.83,fh=H*0.16,fx=W*0.12,fw=W*0.76;x.save();x.shadowColor='rgba(0,0,0,.7)';x.shadowBlur=22;const fb=x.createLinearGradient(0,fy,0,fy+fh);fb.addColorStop(0,'#1c1d22');fb.addColorStop(.5,'#0a0b0e');fb.addColorStop(1,'#15161a');x.fillStyle=fb;x.beginPath();x.moveTo(fx+30,fy);x.lineTo(fx+fw-30,fy);x.lineTo(fx+fw,fy+fh);x.lineTo(fx,fy+fh);x.closePath();x.fill();x.restore();
+  x.fillStyle='rgba(255,255,255,.06)';x.beginPath();x.moveTo(fx+30,fy);x.lineTo(fx+fw-30,fy);x.lineTo(fx+fw-24,fy+fh*0.35);x.lineTo(fx+24,fy+fh*0.35);x.closePath();x.fill();
+  const wg=x.createLinearGradient(0,fy,0,fy+fh);wg.addColorStop(0,lt(c1,0.2));wg.addColorStop(1,dkS(c1));x.fillStyle=wg;x.beginPath();x.moveTo(fx-36,fy+fh);x.lineTo(fx+36,fy+fh*0.3);x.lineTo(fx+62,fy+fh);x.closePath();x.fill();x.beginPath();x.moveTo(fx+fw+36,fy+fh);x.lineTo(fx+fw-36,fy+fh*0.3);x.lineTo(fx+fw-62,fy+fh);x.closePath();x.fill();
+  x.strokeStyle=gold(fy-4,fy+4);x.lineWidth=4;x.beginPath();x.moveTo(fx+30,fy);x.lineTo(fx+fw-30,fy);x.stroke();
+  x.textAlign='center';x.fillStyle='#eeeae2';x.font=`700 17px ${G}`;x.fillText(`${yr}  ${lg}`,W/2,fy+24);x.save();x.shadowColor='rgba(255,210,110,.55)';x.shadowBlur=22;x.fillStyle=gold(fy+30,fy+fh-10);x.font=`900 62px ${F}`;x.fillText(big,W/2,fy+fh-14);x.restore();x.strokeStyle='rgba(255,250,220,.35)';x.lineWidth=1;x.font=`900 62px ${F}`;x.strokeText(big,W/2,fy+fh-14);x.textAlign='left';
+  const ci=await svgImg(crest(me,60),60,60);if(ci){[fx+70,fx+fw-118].forEach(cx=>{x.fillStyle='#0b0c0f';x.beginPath();x.arc(cx+24,fy+fh/2+4,40,0,Math.PI*2);x.fill();x.strokeStyle=gold(fy,fy+fh);x.lineWidth=4;x.stroke();x.drawImage(ci,cx,fy+fh/2-24,48,56)})}
+  // ⑨ 紙吹雪（手前はボケて大きく、奥は小さく）
+  for(let i=0;i<140;i++){x.save();x.translate(R()*W,R()*H*0.85);x.rotate(R()*3);x.globalAlpha=.85;x.fillStyle=pick(['#f0cd6a','#ffffff',c1,'#fff3c4','#e2b23a']);x.fillRect(-4,-2,8,4);x.restore()}
+  x.save();for(let i=0;i<14;i++){const bx2=R()<0.5?R()*W*0.2:W-R()*W*0.2,by2=R()*H,r=8+R()*16;x.globalAlpha=.25;x.shadowColor=pick(['#f0cd6a','#ffffff',c1]);x.shadowBlur=24;x.fillStyle=x.shadowColor;x.beginPath();x.arc(bx2,by2,r,0,Math.PI*2);x.fill()}x.restore();x.globalAlpha=1}
 async function makeSceneCard(title,sub,sc){const cel=sc.cel,pod=cel&&isHard(),W=1200,H=pod?900:cel?800:675,cv=document.createElement('canvas');cv.width=W;cv.height=H;const x=cv.getContext('2d'),me=ME(),hh=hue(me.name);
   x.fillStyle='#0d0e11';x.fillRect(0,0,W,H);
   const SH=pod?720:cel?600:470;
@@ -3122,7 +3134,7 @@ checkClinch=wrapWhy(checkClinch,'優勝・昇格などが決まった');applySea
 sellPlayer=wrapWhy(sellPlayer,(p)=>p&&p.home?`ユース出身の${p.name}を放出`:p&&p.local?`地元出身の${p.name}を放出`:'選手の放出');fireMgr=wrapWhy(fireMgr,'監督の解任');hire=wrapWhy(hire,(k)=>k==='mgr'?'新監督の人選へのSNSの反応':'SDの指名');
 makePledge=wrapWhy(makePledge,'開幕前の目標発表');chooseVision=wrapWhy(chooseVision,'クラブの方針を変更');logSD=wrapWhy(logSD,(t,j)=>j&&j.ok===false?'方針と違う補強・放出に不満':j&&j.ok===true?'方針どおりの補強・放出':'SDの補強・放出');
 // ---- 新しい版が出ていたら自動で読み込み直す（ホーム画面のアプリは古い版が残りやすいため）----
-const APP_VER='1797350132';
+const APP_VER='1797350309';
 function checkUpdate(auto){try{if(!/github\.io$/.test(location.hostname)||typeof fetch!=='function')return;fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=/APP_VER ?= ?'(\w+)'/.exec(t);if(!m||m[1]===APP_VER)return;try{save()}catch(e){}
   if(auto){let done=null;try{done=sessionStorage.getItem('upd')}catch(e){}if(done!==m[1]){try{sessionStorage.setItem('upd',m[1])}catch(e){}location.replace(location.pathname+'?v='+m[1]);return}}
   const d=document.createElement('div');d.style.cssText='position:fixed;left:12px;right:12px;top:calc(10px + env(safe-area-inset-top));z-index:60;background:var(--acc);color:#fff;border-radius:14px;padding:12px 14px;font-weight:700;display:flex;justify-content:space-between;align-items:center;gap:10px;box-shadow:0 8px 24px rgba(0,0,0,.4)';d.innerHTML='新しいバージョンがあります<button class="btn sm" style="background:#fff;color:#222;border:0">更新する</button>';d.querySelector('button').onclick=()=>location.replace(location.pathname+'?v='+m[1]);document.body.appendChild(d)}).catch(()=>{})}catch(e){}}
