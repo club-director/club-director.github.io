@@ -485,6 +485,11 @@ function genStaff(kind,d){d=clamp(d||(S&&S.my!=null?ME().div:2),1,3);
   p.minDiv=avg>68?1:avg>55?2:3;
   const best=A.reduce((a,[k])=>p[k]>p[a]?k:a,A[0][0]);p.type=(kind==='mgr'?MGR_TYPE:SD_TYPE)[best];
   if(kind==='mgr'){p.style=pick(SNAMES);p.fm=pick(STYLE_FM[p.style])}else{p.sp=pick(['FW','MF','DF']);p.sa=pick(['若手','中堅','ベテラン'])}
+  // いい監督ほど、今どこかのクラブ（基本は下のカテゴリー）を率いている。引き抜くには違約金がいる
+  if(kind==='mgr'&&S&&S.clubs&&S.clubs.length&&Math.random()<(avg>=STAFF_STD[d]+4?0.55:0.12)){
+    if(p.name.includes('・')){const c=natOf({name:p.name,ovr:50});p.country=c;const ts=FCL[c]||FCL['ブラジル'],t=avg>=STAFF_STD[1]?1:2,L=(ts[t]&&ts[t].length?ts[t]:ts[1].length?ts[1]:ts[2]);p.club=`${pick(L)}（${c}）`;p.clubDiv=`${c}${t===2?'2部':'1部'}`}
+    else{const low=S.clubs.filter(c=>c.div===d+1&&c.id!==S.my);if(low.length){const c=pick(low);p.club=c.name;p.clubDiv=DIVN[c.div]}else{p.club=pick(['ホンダFG','ソニー仙台CF','ラインメイル青森','ヴィアティン三重FC','ヴェルスパ大分FC','マルヤス岡崎FC','ミネベア・ミツミFC','アトレチコ鈴鹿FC','おこしやす京都AC','クリアソン新宿FC']);p.clubDiv='JFL'}}
+    p.buy=Math.round(p.sal*(1+p.years*0.6))}
   return p;
 }
 function avgOf(p,A){return A.reduce((s,[k])=>s+p[k],0)/A.length}
@@ -2657,7 +2662,7 @@ function mgrCareer(p){
   if(!p.car&&isF(p)&&!p.interim)mgrCareerF(p);
   if(!p.car){
     // 能力からキャリアを逆算：能力が高いほど上のカテゴリーで良い成績。昇格すれば同じクラブで上へ、成績不振なら解任
-    const q=clamp((avgOf(p,MGR_ATTR)-30)/50,0,1),lvl=q>0.72?1:q>0.45?2:3,yrs=clamp(p.age-ri(38,44),0,16),start=NOW()-yrs,rows=[],used=new Set([S.my]);
+    const q=clamp((avgOf(p,MGR_ATTR)-30)/50,0,1),cd=p.club&&p.buy?(/^N(\d)/.exec(p.clubDiv||'')?+RegExp.$1:3):0,lvl=Math.max(q>0.72?1:q>0.45?2:3,cd),yrs=clamp(p.age-ri(38,44),0,16),start=NOW()-yrs,rows=[],used=new Set([S.my]);
     let d=clamp(lvl+(yrs>=6?1:0),1,3),club=null,stay=0;
     if(yrs<p.age-38)rows.push({y:`〜${start-1}`,club:pick(S.clubs.filter(c=>c.div<=3)).name,role:pick(['ヘッドコーチ','ユース監督','コーチ']),res:'—'});
     const pickClub=dv=>{const c=pick(S.clubs.filter(c=>c.div===dv&&!used.has(c.id)))||pick(S.clubs.filter(c=>c.div<=3&&!used.has(c.id)));used.add(c.id);return c.name};
@@ -2671,6 +2676,7 @@ function mgrCareer(p){
       if(club&&(stay>=ri(2,5)||(rk<=4&&d>lvl&&Math.random()<0.4))){club=null;if(rk<=4)d=clamp(d-1,lvl,3)}
     }
     p.car=rows.reverse().filter((r,i)=>i<12)}
+  if(p.car&&p.club&&p.buy&&!p.carNow){p.carNow=1;const st=ri(1,3),ys=new Set(Array.from({length:st},(_,k)=>String(NOW()-k)));p.car=p.car.filter(r=>!ys.has(String(r.y)));for(let k=st-1;k>=0;k--)p.car.unshift({y:String(NOW()-k),club:p.club,role:k===0?'監督（現職）':'監督',res:k===0?`${p.clubDiv}で指揮中`:`${p.clubDiv} ${ri(1,9)}位`})}
   return (p.hist||[]).concat(p.car);
 }
 function careerTable(rows,mgr){
@@ -2743,7 +2749,7 @@ function personHTML(p,kind){
   const A=kind==='mgr'?MGR_ATTR:SD_ATTR,fit=kind==='mgr'&&p.style===ME().phil,att=kind==='mgr'&&((has('攻撃')&&ATTACK.includes(p.style))||(has('堅守')&&DEFS.includes(p.style))),anti=kind==='mgr'&&((has('攻撃')&&DEFS.includes(p.style))||(has('堅守')&&ATTACK.includes(p.style))||(has('色')&&!fit));
   return `<div class="person"><div class="face" style="background:${col(p.name)}">${esc(p.name[0])}</div><div style="flex:1">
   <b>${esc(p.name)}</b> <span class="sub">${p.age}歳</span>${p.fresh&&p!==S[kind]?' <span class="tag a">NEW</span>':''}<div><span class="tag">${p.type}</span>${p.style?`<span class="tag ${fit?'g':''}">${p.style}${fit?'・クラブの色に合う':''}</span>`:''}${p.fm?`<span class="tag">${p.fm}</span>`:''}${att?'<span class="tag a">方針に合う</span>':''}${anti?'<span class="tag r">方針と合わない</span>':''}</div>${kind==='sd'?sdFitHTML(p):''}${kind==='mgr'?mgrFitHTML(p):''}${kind==='mgr'&&S.prevTac&&!p.interim&&p!==S.mgr?carryHTML(p):''}${(()=>{const cand=p!==S[kind]&&!p.interim&&!p.hist;if(cand&&p.talked&&p.mk&&!p.narrow){p.narrow=1;const w2=Math.max(2,Math.round((p.mkw||8)*0.4));p.mkw=w2;A.forEach(([k])=>p.mk[k]=clamp(Math.round(p[k]+rnd(-w2,w2)),10,99))}if(cand&&!p.mk){const sc=S.sd?S.sd.scout/100:0.4,w=(isF(p)?9:6)*(1.25-sc*0.6);p.mk={};p.mkw=Math.ceil(w);A.forEach(([k])=>p.mk[k]=clamp(Math.round(p[k]+rnd(-w,w)),10,99))}return A.map(([k,n])=>cand?attrM(n,p.mk[k],p.mkw||8):attr(n,p[k])).join('')+(cand?'<div class="sub" style="font-size:11.5px">能力は評判からの推定。'+(p.narrow?'話を聞いて、能力がはっきりしてきた':'「事前に話す」と能力がはっきりする')+'</div>':'')})()}
-  <div class="sub">年俸 ${yen(p.sal)}　契約あと${p.years}年</div></div></div>${kind==='mgr'?careerTable(mgrCareer(p),1):''}`;
+  <div class="sub">年俸 ${yen(p.sal)}　契約あと${p.years}年</div>${p.buy&&p!==S[kind]?`<div style="margin-top:4px;font-size:12.5px;background:color-mix(in srgb,var(--po) 14%,transparent);border-radius:8px;padding:5px 8px">現在 <b>${esc(p.club)}</b>（${p.clubDiv}）の監督。引き抜くには違約金 <b>${yen(p.buy)}</b></div>`:''}</div></div>${kind==='mgr'?careerTable(mgrCareer(p),1):''}`;
 }
 function willJoin(p){return joinChance(p)>=0.9?0:1}
 // シーズン中は、候補が少しずつほかのクラブに決まって消えていく（オフや開幕前は消えない）
@@ -2774,7 +2780,7 @@ function secretTalk(p,kind='mgr'){if(!p.cond)p.cond=pick(Object.keys(COND));cons
   const afterLeak=()=>{save();render();if(!leak)return;if(kind==='mgr'){S.sulk={mgr:m.name,until:S.round+6};S.morale=clamp(S.morale-8,0,100)}else{S.sdSulk={sd:m.name,until:S.round+8};S.morale=clamp(S.morale-3,0,100)}news(`【スクープ】スポーツ紙が「${ME().name}、${role}の後任候補${p.name}氏と水面下で接触」と報道`);
     modal(`${scene('office')}<div class="in"><div class="sub">スポーツ紙の一面</div><div style="background:#f3efe6;color:#1b1b1b;border-radius:8px;padding:10px 12px;margin:6px 0 10px;font-family:'Shippori Mincho B1',serif"><div style="font-size:11px;letter-spacing:.1em;color:#a0262a;font-weight:700">スクープ</div><div style="font-size:19px;font-weight:800;line-height:1.35">${esc(ME().name)}、${role}交代へ<br>後任候補${esc(p.name)}氏と水面下で接触</div></div><h2 style="color:var(--bad)">マスコミに漏れた</h2><p>${esc(p.name)}さんとの接触がスポーツ紙に報じられ、${esc(m.name)}${role}も記事で知ることになった。</p><p>${esc(m.name)}${role}「……そうですか。分かりました」</p><p class="sub">${kind==='mgr'?'監督のやる気が落ち、しばらく（6節ほど）チームが弱くなります。チームの雰囲気 −8。':'SDのやる気が落ち、しばらく（8節ほど）補強の目利きと交渉が下手になります。'}</p></div>`,[{t:'閉じる',c:'main'}])};
   $('modal').querySelectorAll('[data-st]').forEach(b=>b.onclick=()=>{$('modal').style.display='none';p.resv=1;p.resvR=S.round;news(`${p.name}さんと水面下で話をつけた（${role}候補）`);afterLeak()})}
-function tryHire(kind,i,over){const p=S.cand[kind][i];if(!p)return false;const c=joinChance(p,over);
+function tryHire(kind,i,over){const p=S.cand[kind][i];if(!p)return false;if(p.buy&&S.money<p.buy){modal(`<div class="in"><h2>違約金が払えません</h2><p>${esc(p.name)}さんは今 ${esc(p.club)} の監督です。引き抜くには違約金 ${yen(p.buy)} が必要ですが、資金が足りません。</p></div>`,[{t:'閉じる',c:'main'}]);return false}const c=joinChance(p,over);
   if(p.asked&&!over)return false;
   if(Math.random()<c){p.gotCh=c;hire(kind,i,over);return true}
   const why=pick(avgOf(p,staffA(p))>STAFF_STD[clamp(ME().div,1,3)]+8?[`もっと上のカテゴリーのクラブからの話を待ちたい`,`今のクラブの規模では、やりたいことができないと思う`,`家族とも相談したが、今回は見送らせてほしい`]:[`条件面で折り合わなかった`,`ほかのクラブと先に話が進んでいる`,`今はまだ現場に戻るタイミングではない`]);
@@ -2784,6 +2790,7 @@ function tryHire(kind,i,over){const p=S.cand[kind][i];if(!p)return false;const c
   return false}
 function hire(kind,i,over){
   if(kind==='mgr'&&S.cand.mgr[i])purgeMgrEv();
+  {const q=S.cand[kind][i];if(q&&q.buy&&!(S[kind]&&!(kind==='mgr'&&S.mgr.interim))){if(kind==='mgr')mgrCareer(q);exp('監督の違約金',q.buy);news(`${q.club}に違約金 ${yen(q.buy)} を払い、${q.name}監督を引き抜いた`);q.from=q.club;if(q.car&&q.car[0]&&q.car[0].role==='監督（現職）'){q.car[0].role='監督';q.car[0].res=`${q.clubDiv}・途中で引き抜き`}delete q.buy;delete q.club}}
   const p=S.cand[kind][i];if(S[kind]&&!(kind==='mgr'&&S.mgr.interim))return;if(kind==='mgr'&&S.mgr&&S.mgr.interim){keepPrev(S.mgr);news(`暫定監督の${S.mgr.name}さんはヘッドコーチに戻る`);S.msearch=null}
   if(over)p.sal=+(p.sal*1.5).toFixed(1);
   if(kind==='mgr'){p.hiredS=S.season;p.hiredR=S.round}
@@ -2994,7 +3001,7 @@ checkClinch=wrapWhy(checkClinch,'優勝・昇格などが決まった');applySea
 sellPlayer=wrapWhy(sellPlayer,(p)=>p&&p.home?`ユース出身の${p.name}を放出`:p&&p.local?`地元出身の${p.name}を放出`:'選手の放出');fireMgr=wrapWhy(fireMgr,'監督の解任');hire=wrapWhy(hire,(k)=>k==='mgr'?'新監督の人選へのSNSの反応':'SDの指名');
 makePledge=wrapWhy(makePledge,'開幕前の目標発表');chooseVision=wrapWhy(chooseVision,'クラブの方針を変更');logSD=wrapWhy(logSD,(t,j)=>j&&j.ok===false?'方針と違う補強・放出に不満':j&&j.ok===true?'方針どおりの補強・放出':'SDの補強・放出');
 // ---- 新しい版が出ていたら自動で読み込み直す（ホーム画面のアプリは古い版が残りやすいため）----
-const APP_VER='1797339857';
+const APP_VER='1797340329';
 function checkUpdate(auto){try{if(!/github\.io$/.test(location.hostname)||typeof fetch!=='function')return;fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=/APP_VER ?= ?'(\w+)'/.exec(t);if(!m||m[1]===APP_VER)return;try{save()}catch(e){}
   if(auto){let done=null;try{done=sessionStorage.getItem('upd')}catch(e){}if(done!==m[1]){try{sessionStorage.setItem('upd',m[1])}catch(e){}location.replace(location.pathname+'?v='+m[1]);return}}
   const d=document.createElement('div');d.style.cssText='position:fixed;left:12px;right:12px;top:calc(10px + env(safe-area-inset-top));z-index:60;background:var(--acc);color:#fff;border-radius:14px;padding:12px 14px;font-weight:700;display:flex;justify-content:space-between;align-items:center;gap:10px;box-shadow:0 8px 24px rgba(0,0,0,.4)';d.innerHTML='新しいバージョンがあります<button class="btn sm" style="background:#fff;color:#222;border:0">更新する</button>';d.querySelector('button').onclick=()=>location.replace(location.pathname+'?v='+m[1]);document.body.appendChild(d)}).catch(()=>{})}catch(e){}}
