@@ -539,7 +539,7 @@ function detail(m,X){
   const scorer=()=>{const t=X.reduce((a,p)=>a+w[p.pos]*p.ovr,0);let r=Math.random()*t;for(const p of X){r-=w[p.pos]*p.ovr;if(r<=0)return p}return X[0]};
   const aw={FW:3,MF:5,DF:1.5,GK:0.1},assist=sc=>{const c=X.filter(p=>p!==sc),t=c.reduce((a,p)=>a+aw[p.pos]*p.ovr,0);let r=Math.random()*t;for(const p of c){r-=aw[p.pos]*p.ovr;if(r<=0)return p}return null};
   for(let i=0;i<my;i++){const p=scorer();p.g++;if(Math.random()<0.82){const q=assist(p);if(q)q.as=(q.as||0)+1}ev.push({min:(m.sai&&i===my-1)?ri(84,90):ri(2,90),me:1,name:p.name})}
-  {const oid=home?m.a:m.h;if(LGCTX&&C(oid))starApps(oid);for(let i=0;i<op;i++){let nm_=pname();if(C(oid)&&Math.random()<0.6){const p=starPick(oid,{FW:6,MF:3,DF:1});if(LGCTX)p.g++;nm_=p.name}ev.push({min:ri(2,90),me:0,name:nm_})}}
+  {const oid=home?m.a:m.h;if(LGCTX&&C(oid))starApps(oid);for(let i=0;i<op;i++){let nm_=oid>=1000&&C(oid)?abroadName(C(oid)).name:pname();if(C(oid)&&Math.random()<0.6){const p=starPick(oid,{FW:6,MF:3,DF:1});if(LGCTX)p.g++;nm_=p.name}ev.push({min:ri(2,90),me:0,name:nm_})}}
   ev.sort((a,b)=>a.min-b.min);
   const opp=C(home?m.a:m.h);
   const poss=clamp(Math.round(50+(STYLES[styleOf(ME())]?.poss||0)-(STYLES[opp.style]?.poss||0)+(ME().str-opp.str)*0.6+rnd(-5,5)),28,72);
@@ -1532,11 +1532,42 @@ if(typeof document!=='undefined'&&typeof document.addEventListener==='function')
 // ---- 他クラブの主力選手（得点ランキング・ベストイレブン用）----
 let LGCTX=0;
 const STAR_SLOTS=[['FW',6],['FW',3],['MF',4],['MF',2],['DF',3],['DF',1],['GK',2]];
-function starsOf(cid){S.stars=S.stars||{};const c=C(cid);if(!S.stars[cid]){S.stars[cid]=STAR_SLOTS.map(([pos,o])=>{const q=newPlayer(pos,Math.round(c.str+o+rnd(-3,3)),ri(21,32),{});return {id:'s'+cid+'_'+Math.random().toString(36).slice(2,7),name:q.name,nat:q.nat,country:q.country,pos,ovr:q.ovr,age:q.age,g:0,as:0,app:0}})}return S.stars[cid]}
+// ---- 海外クラブ（アジア大会・クラブW杯）の選手名：その国の選手＋外国人助っ人。日本人はごくまれ ----
+const SP_=t=>t.split(' ');
+const ARAB={g:SP_('モハメド アブドゥラー サレム ファハド ハッサン アリ ヤセル ナセル サウド フィラス アイマン ハリド オマル スルタン アブドゥルラフマン ムサブ'),s:SP_('アル・ドサリ アル・シェフリ アル・ブライカン アル・ガナム アル・ハルビ アル・オワイス アル・アムリ アル・ハイドス アル・ラウィ アル・ムワラド アル・ファラジ アル・ジュナイビ アル・マフブーブ アル・ハマディ')};
+const LOCN={サウジアラビア:[ARAB,.5],カタール:[ARAB,.45],UAE:[ARAB,.45],ヨルダン:[ARAB,.15],イラク:[ARAB,.15],エジプト:[ARAB,.15],
+ モロッコ:[{g:SP_('ユセフ ハムザ アユブ アシュラフ ソフィアン アミン イリアス ザカリア'),s:SP_('エル・カービ ベナシ ゼムラニ ブハリ ラフラ エル・ハダディ ベンタレブ エル・アムラニ')},.15],
+ イラン:[{g:SP_('メフディ アリレザ サマン モハマド ホセイン ミラド サイード アリ'),s:SP_('タレビ ゴリザデ モハマディ ホセイニ ノルラヒ レザエイ カリミ ジャファリ')},.08],
+ ウズベキスタン:[{g:SP_('エルドル オタベク ジャロリディン アボスベク ドストン ルスタム シェルゾド'),s:SP_('ショムロドフ マシャリポフ ハムダモフ ウルンボエフ ファイズラエフ ユスポフ ナスルラエフ')},.15],
+ シンガポール:[{g:SP_('ハリス イルファン サフワン アズリフ ムハマド シャワル'),s:SP_('ラディ アフマド ユソフ ラザク イスマイル アブドゥラ')},.4],
+ マレーシア:[{g:SP_('サファウィ アリフ ファイサル アキム シャムスル ハジク'),s:SP_('ラシド アイマン ハリム ザイナル ラーマン オスマン')},.45],
+ インドネシア:[{g:SP_('エギ リズキ プラタマ アスナウィ ウィタン マルセリーノ ダンディ'),s:SP_('マウラナ リドワン マンガンダ サプトラ フェルディナン スレイマン')},.35],
+ メキシコ:[{g:SP_('ヘスス エドソン ルイス イルビング ヒラム オルベリン ウリエル セサル'),s:SP_('エルナンデス アルバレス ヒメネス ロペス ゴンサレス ラミレス サンチェス モンテス')},.3],
+ アメリカ:[{g:SP_('クリスチャン タイラー ウェストン ブレンデン ジョーダン ジョシュ ジャクソン'),s:SP_('ジョンソン ウィリアムズ アダムズ ロビンソン ミラー モリス パーカー')},.35],
+ 南アフリカ:[{g:SP_('テボホ ルーサー シフィウェ ルリシロ テンバ ピーター'),s:SP_('モコエナ ズワネ ムバタ シンゴ マフランガ モディセ')},.2],
+ イングランド:[{g:SP_('ハリー ジャック メイソン ジェイデン ジョーダン ベン カラム'),s:SP_('スミス ジョーンズ テイラー ブラウン ウォーカー ライト グリーン ホワイト')},.6],
+ フランス:[{g:SP_('テオ アントワーヌ マキシム ルカ ヒューゴ ジュール バティスト'),s:SP_('マルタン ベルナール デュボワ ルロワ モロー ルフェーヴル フルニエ')},.45],
+ 香港:[{g:SP_('ウィンストン タン ワイ ホー カー チュンユ'),s:SP_('チャン ウォン リョン ラウ チョウ ン')},.5],
+ フィリピン:[{g:SP_('ミゲル ケヴィン パトリック ジョン ベルナール'),s:SP_('レイエス サントス ガルシア デラクルス ラモス')},.45],
+ イタリア:[{g:SP_('ロレンツォ フェデリコ マッテオ アレッサンドロ ニコロ ダヴィデ'),s:SP_('ロッシ ルッソ フェラーリ エスポジト ビアンキ ロマーノ コロンボ ガッロ')},.45]};
+const CN_S=SP_('王 李 張 劉 陳 楊 趙 黄 周 呉 徐 孫 胡 朱 高 林 何 郭 馬 羅 鄭 謝'),CN_G=SP_('偉 磊 浩 傑 涛 鵬 宇 剛 斌 帥 凱 明 超 航 博 晨 彬 龍 峰 輝 毅 海 子 文 嘉');
+const IMP={韓国:.3,中国:.35,オーストラリア:.25,タイ:.3,ベトナム:.25,ブラジル:.05,アルゼンチン:.05,スペイン:.4,ドイツ:.45};
+function clubNat(c){const m=/（([^）]+)）/.exec(c.name||'');const n=m?m[1]:'';return n==='豪州'?'オーストラリア':n}
+function localName(n){
+  if(n==='中国')return {name:pick(CN_S)+pick(CN_G)+(Math.random()<0.6?pick(CN_G):''),nat:'F',country:n};
+  if(n==='タイ')return {name:pick(TH_G)+'・'+pick(TH_S),nat:'F',country:n};
+  if(n==='ベトナム')return {name:'グエン・'+pick(VN_M)+'・'+pick(VN_G),nat:'F',country:n};
+  const L=LOCN[n]?LOCN[n][0]:FNAME[n];if(!L)return foreignName();
+  if(L.kr)return {name:pick(L.s)+'・'+pick(L.g),nat:'F',country:n};return {name:pick(L.g)+'・'+pick(L.s),nat:'F',country:n}}
+function abroadName(c){const n=clubNat(c),imp=LOCN[n]?LOCN[n][1]:IMP[n]!=null?IMP[n]:.25,r=Math.random();
+  if(r<0.03)return {name:jpN(GN),nat:'JP'}; // 海外でプレーする日本人（ごくまれ）
+  if(r<0.03+imp){let f=foreignName(),k=0;while(f.country===n&&k++<5)f=foreignName();return f}
+  return localName(n)}
+function starsOf(cid){S.stars=S.stars||{};S.starsN=S.starsN||{};const c=C(cid);if(cid>=1000&&S.starsN[cid]!==c.name){delete S.stars[cid];S.starsN[cid]=c.name}if(!S.stars[cid]){S.stars[cid]=STAR_SLOTS.map(([pos,o])=>{const q=newPlayer(pos,Math.round(c.str+o+rnd(-3,3)),ri(21,32),{});if(cid>=1000)Object.assign(q,abroadName(c));return {id:'s'+cid+'_'+Math.random().toString(36).slice(2,7),name:q.name,nat:q.nat,country:q.country,pos,ovr:q.ovr,age:q.age,g:0,as:0,app:0}})}return S.stars[cid]}
 function starPick(cid,w){const L=starsOf(cid),t=L.reduce((a,p)=>a+(w[p.pos]||0)*p.ovr,0);let r=Math.random()*t;for(const p of L){r-=(w[p.pos]||0)*p.ovr;if(r<=0)return p}return L[0]}
 function starGoals(cid,n){if(cid===S.my)return;for(let i=0;i<n;i++){if(Math.random()<0.68){const p=starPick(cid,{FW:7,MF:3,DF:0.8});p.g++;if(Math.random()<0.5){const q=starPick(cid,{FW:2,MF:5,DF:1.5});if(q!==p)q.as++}}}}
 function starApps(cid){if(cid===S.my)return;starsOf(cid).forEach(p=>{if(Math.random()<0.9)p.app++})}
-function starSeason(){if(!S.stars)return;for(const cid in S.stars){const c=C(+cid);if(!c||+cid===S.my){delete S.stars[cid];continue}S.stars[cid]=S.stars[cid].map((p,i)=>{p.age++;p.g=0;p.as=0;p.app=0;if(p.age>34||Math.random()<0.15){const [pos,o]=STAR_SLOTS[i];const q=newPlayer(pos,Math.round(c.str+o+rnd(-3,3)),ri(21,28),{});return {id:p.id+'n',name:q.name,nat:q.nat,country:q.country,pos,ovr:q.ovr,age:q.age,g:0,as:0,app:0}}p.ovr=clamp(c.str+STAR_SLOTS[i][1]+rnd(-3,3),40,95);return p})}}
+function starSeason(){if(!S.stars)return;for(const cid in S.stars){const c=C(+cid);if(!c||+cid===S.my){delete S.stars[cid];continue}S.stars[cid]=S.stars[cid].map((p,i)=>{p.age++;p.g=0;p.as=0;p.app=0;if(p.age>34||Math.random()<0.15){const [pos,o]=STAR_SLOTS[i];const q=newPlayer(pos,Math.round(c.str+o+rnd(-3,3)),ri(21,28),{});if(+cid>=1000)Object.assign(q,abroadName(c));return {id:p.id+'n',name:q.name,nat:q.nat,country:q.country,pos,ovr:q.ovr,age:q.age,g:0,as:0,app:0}}p.ovr=clamp(c.str+STAR_SLOTS[i][1]+rnd(-3,3),40,95);return p})}}
 // リーグ全体の選手一覧（自分のクラブの選手＋他クラブの主力）
 function leaguePlayers(d){const out=[];S.clubs.filter(c=>c.div===d).forEach(c=>{if(c.id===S.my)S.squad.forEach(p=>out.push({p,club:c,mine:1,g:p.g,as:p.as||0,app:p.app,ovr:p.ovr,pos:p.pos,name:p.name}));else starsOf(c.id).forEach(p=>out.push({p,club:c,g:p.g,as:p.as,app:p.app,ovr:p.ovr,pos:p.pos,name:p.name}))});return out}
 function scorerRank(d,n){return leaguePlayers(d).filter(x=>x.g>0).sort((a,b)=>b.g-a.g||b.as-a.as).slice(0,n||10)}
@@ -3269,7 +3300,7 @@ checkClinch=wrapWhy(checkClinch,'優勝・昇格などが決まった');applySea
 sellPlayer=wrapWhy(sellPlayer,(p)=>p&&p.home?`ユース出身の${p.name}を放出`:p&&p.local?`地元出身の${p.name}を放出`:'選手の放出');fireMgr=wrapWhy(fireMgr,'監督の解任');hire=wrapWhy(hire,(k)=>k==='mgr'?'新監督の人選へのSNSの反応':'SDの指名');
 makePledge=wrapWhy(makePledge,'開幕前の目標発表');chooseVision=wrapWhy(chooseVision,'クラブの方針を変更');logSD=wrapWhy(logSD,(t,j)=>j&&j.ok===false?'方針と違う補強・放出に不満':j&&j.ok===true?'方針どおりの補強・放出':'SDの補強・放出');
 // ---- 新しい版が出ていたら自動で読み込み直す（ホーム画面のアプリは古い版が残りやすいため）----
-const APP_VER='1797393042';
+const APP_VER='1797393497';
 function checkUpdate(auto){try{if(!/github\.io$/.test(location.hostname)||typeof fetch!=='function')return;fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=/APP_VER ?= ?'(\w+)'/.exec(t);if(!m||m[1]===APP_VER)return;try{save()}catch(e){}
   if(auto){let done=null;try{done=sessionStorage.getItem('upd')}catch(e){}if(done!==m[1]){try{sessionStorage.setItem('upd',m[1])}catch(e){}location.replace(location.pathname+'?v='+m[1]);return}}
   const d=document.createElement('div');d.style.cssText='position:fixed;left:12px;right:12px;top:calc(10px + env(safe-area-inset-top));z-index:60;background:var(--acc);color:#fff;border-radius:14px;padding:12px 14px;font-weight:700;display:flex;justify-content:space-between;align-items:center;gap:10px;box-shadow:0 8px 24px rgba(0,0,0,.4)';d.innerHTML='新しいバージョンがあります<button class="btn sm" style="background:#fff;color:#222;border:0">更新する</button>';d.querySelector('button').onclick=()=>location.replace(location.pathname+'?v='+m[1]);document.body.appendChild(d)}).catch(()=>{})}catch(e){}}
