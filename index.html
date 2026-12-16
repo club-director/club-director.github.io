@@ -2373,6 +2373,10 @@ async function makeRecordCardHard(r){const W=1200,H=675,cv=document.createElemen
      x.bezierCurveTo(cx+110,ty+14,cx+150,ty+24,cx+172,ty+46);x.bezierCurveTo(cx+205,ty+82,cx+232,ty+120,cx+238,ty+150);x.lineTo(cx+178,ty+196);x.bezierCurveTo(cx+170,ty+182,cx+162,ty+170,cx+152,ty+160);
      x.bezierCurveTo(cx+150,ty+260,cx+156,ty+380,cx+160,ty+468);x.bezierCurveTo(cx+60,ty+490,cx-60,ty+490,cx-160,ty+468);x.bezierCurveTo(cx-156,ty+380,cx-150,ty+260,cx-152,ty+160);
      x.bezierCurveTo(cx-162,ty+170,cx-170,ty+182,cx-178,ty+196);x.lineTo(cx-238,ty+150);x.bezierCurveTo(cx-232,ty+120,cx-205,ty+82,cx-172,ty+46);x.bezierCurveTo(cx-150,ty+24,cx-110,ty+14,cx-62,ty+4);x.closePath()};
+   // 後ろの光の輪（ショーケースのライト）
+   x.save();x.globalCompositeOperation='screen';const halo=x.createRadialGradient(cx,ty+200,40,cx,ty+200,330);halo.addColorStop(0,'rgba(255,235,195,.42)');halo.addColorStop(.6,'rgba(255,220,170,.10)');halo.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=halo;x.fillRect(cx-340,ty-130,680,660);x.restore();
+   // ハンガー
+   {const hg=x.createLinearGradient(cx-120,0,cx+120,0);hg.addColorStop(0,'#5d5f66');hg.addColorStop(.5,'#e9ebf0');hg.addColorStop(1,'#4b4d53');x.strokeStyle=hg;x.lineWidth=6;x.lineCap='round';x.beginPath();x.moveTo(cx,ty-6);x.lineTo(cx,ty-34);x.arc(cx+14,ty-34,14,Math.PI,Math.PI*1.9);x.stroke();x.lineWidth=9;x.beginPath();x.moveTo(cx-150,ty+30);x.quadraticCurveTo(cx-70,ty-6,cx,ty-6);x.quadraticCurveTo(cx+70,ty-6,cx+150,ty+30);x.stroke()}
    // 影（奥の壁に落ちる）
    x.save();x.shadowColor='rgba(0,0,0,.8)';x.shadowBlur=60;x.shadowOffsetX=24;x.shadowOffsetY=30;x.fillStyle=c1;shirt();x.fill();x.restore();
    x.save();shirt();x.clip();
@@ -2383,6 +2387,12 @@ async function makeRecordCardHard(r){const W=1200,H=675,cv=document.createElemen
    g=x.createLinearGradient(0,ty,0,ty+490);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(.75,'rgba(0,0,0,.08)');g.addColorStop(1,'rgba(0,0,0,.45)');x.fillStyle=g;x.fillRect(cx-260,ty-20,520,540);
    // 脇のパネル（デザイン）
    x.fillStyle=kd;x.globalAlpha=.55;x.beginPath();x.moveTo(cx-152,ty+160);x.bezierCurveTo(cx-140,ty+260,cx-136,ty+380,cx-132,ty+480);x.lineTo(cx-170,ty+480);x.lineTo(cx-170,ty+150);x.fill();x.beginPath();x.moveTo(cx+152,ty+160);x.bezierCurveTo(cx+140,ty+260,cx+136,ty+380,cx+132,ty+480);x.lineTo(cx+170,ty+480);x.lineTo(cx+170,ty+150);x.fill();x.globalAlpha=1;
+   // 生地の柄（クラブごとに決まる：同系色のストライプ／斜めの線／グラデーション）
+   {let h=0;for(const ch of me.name)h=(h*31+ch.charCodeAt(0))>>>0;const ty2=h%3;x.save();
+    if(ty2===0){for(let k=-8;k<=8;k++){x.fillStyle=k%2?'rgba(0,0,0,.10)':'rgba(255,255,255,.05)';x.fillRect(cx+k*22-11,ty,22,500)}}
+    else if(ty2===1){x.strokeStyle='rgba(0,0,0,.12)';x.lineWidth=10;for(let k=-14;k<14;k++){x.beginPath();x.moveTo(cx+k*30,ty);x.lineTo(cx+k*30+260,ty+500);x.stroke()}x.strokeStyle='rgba(255,255,255,.05)';x.lineWidth=3;for(let k=-14;k<14;k++){x.beginPath();x.moveTo(cx+k*30+10,ty);x.lineTo(cx+k*30+270,ty+500);x.stroke()}}
+    else{const fg=x.createLinearGradient(0,ty,0,ty+500);fg.addColorStop(0,'rgba(0,0,0,0)');fg.addColorStop(1,kd);x.globalAlpha=.7;x.fillStyle=fg;x.fillRect(cx-260,ty,520,500);x.globalAlpha=1;for(let k=0;k<26;k++){x.fillStyle=`rgba(255,255,255,${0.03+0.002*k})`;x.fillRect(cx-260,ty+300+k*7,520,2)}}
+    x.restore()}
    // しわ（暗い谷と明るい山のペア）
    const fold=(pts,w,a)=>{x.lineCap='round';x.strokeStyle=`rgba(0,0,0,${a})`;x.lineWidth=w;x.beginPath();x.moveTo(...pts[0]);x.bezierCurveTo(...pts[1],...pts[2],...pts[3]);x.stroke();x.strokeStyle=`rgba(255,255,255,${a*0.55})`;x.lineWidth=w*0.5;x.beginPath();x.moveTo(pts[0][0]-w*0.7,pts[0][1]);x.bezierCurveTo(pts[1][0]-w*0.7,pts[1][1],pts[2][0]-w*0.7,pts[2][1],pts[3][0]-w*0.7,pts[3][1]);x.stroke()};
    x.save();x.filter&&(x.filter='blur(6px)');
@@ -2394,11 +2404,11 @@ async function makeRecordCardHard(r){const W=1200,H=675,cv=document.createElemen
    const mp=document.createElement('canvas');mp.width=mp.height=6;const mx=mp.getContext('2d');mx.fillStyle='rgba(0,0,0,.18)';mx.fillRect(0,0,2,2);mx.fillRect(3,3,2,2);x.globalAlpha=.35;x.fillStyle=x.createPattern(mp,'repeat');x.fillRect(cx-260,ty-20,520,540);x.globalAlpha=1;
    // 名前
    x.textAlign='center';let nf=40;x.font=`800 ${nf}px ${G}`;const ns=nm?nm.split('').join(' '):'';while(ns&&x.measureText(ns).width>250&&nf>24){nf-=2;x.font=`800 ${nf}px ${G}`}
-   const vinyl=(t,y0,fsz)=>{x.save();x.shadowColor='rgba(0,0,0,.45)';x.shadowBlur=4;x.shadowOffsetY=3;x.lineJoin='round';x.strokeStyle=edge;x.lineWidth=Math.max(3,fsz*0.06);x.strokeText(t,cx,y0);x.restore();
+   const vinyl=(t,y0,fsz,cond)=>{x.save();x.translate(cx,y0);x.scale(cond||1,1);x.translate(-cx,-y0);x.save();x.shadowColor='rgba(0,0,0,.5)';x.shadowBlur=5;x.shadowOffsetY=4;x.lineJoin='round';x.strokeStyle=c1===edge?'#fff':dkS(c1);x.lineWidth=Math.max(5,fsz*0.1);x.strokeText(t,cx,y0);x.strokeStyle=edge;x.lineWidth=Math.max(3,fsz*0.055);x.strokeText(t,cx,y0);x.restore();
      const vg=x.createLinearGradient(0,y0-fsz,0,y0);vg.addColorStop(0,ltC(c2v==='#f4f4f4'?'#e8e8e8':c2v,0.35));vg.addColorStop(.5,c2v);vg.addColorStop(1,dkS(c2v==='#f4f4f4'?'#d8d8d8':c2v));x.fillStyle=vg;x.fillText(t,cx,y0);
-     x.save();x.globalCompositeOperation='screen';x.globalAlpha=.25;x.fillStyle='#fff';x.fillText(t,cx-1,y0-2);x.restore()};
-   if(ns)vinyl(ns,ty+122,nf);
-   x.font=`900 220px ${G}`;vinyl(num,ty+350,220);
+     x.save();x.globalCompositeOperation='screen';x.globalAlpha=.25;x.fillStyle='#fff';x.fillText(t,cx-1,y0-2);x.restore();x.restore()};
+   if(ns)vinyl(ns,ty+124,nf,0.92);
+   x.font=`900 250px "Arial Black",Impact,${G}`;vinyl(num,ty+356,250,0.74);
    // 首まわり：内側が見える
    x.restore();
    x.fillStyle=dkS(kd);x.beginPath();x.moveTo(cx-60,ty+6);x.bezierCurveTo(cx-30,ty+30,cx+30,ty+30,cx+60,ty+6);x.bezierCurveTo(cx+30,ty+16,cx-30,ty+16,cx-60,ty+6);x.fill();
@@ -2406,6 +2416,10 @@ async function makeRecordCardHard(r){const W=1200,H=675,cv=document.createElemen
    x.strokeStyle='rgba(0,0,0,.25)';x.lineWidth=1;for(let i=-56;i<=56;i+=5){const t=(i+64)/128,yy=ty+5+Math.sin(t*Math.PI)*22;x.beginPath();x.moveTo(cx+i,yy-4);x.lineTo(cx+i,yy+4);x.stroke()}
    // 袖口
    [[-1],[1]].forEach(([d])=>{x.strokeStyle=c2v;x.lineWidth=9;x.beginPath();x.moveTo(cx+d*236,ty+152);x.lineTo(cx+d*180,ty+194);x.stroke();x.strokeStyle='rgba(0,0,0,.3)';x.lineWidth=2;x.beginPath();x.moveTo(cx+d*232,ty+146);x.lineTo(cx+d*176,ty+188);x.stroke()});
+   // 袖のライン（金のパイピング）
+   [[-1],[1]].forEach(([d])=>{x.strokeStyle=c2v;x.lineWidth=16;x.beginPath();x.moveTo(cx+d*222,ty+132);x.lineTo(cx+d*170,ty+172);x.stroke();x.strokeStyle='#e2b23a';x.lineWidth=2;x.beginPath();x.moveTo(cx+d*216,ty+124);x.lineTo(cx+d*164,ty+164);x.stroke();x.beginPath();x.moveTo(cx+d*228,ty+140);x.lineTo(cx+d*176,ty+180);x.stroke()});
+   // うなじの小さなエンブレム
+   {const ce=await svgImg(crest(me,40),40,40);if(ce){x.drawImage(ce,cx-14,ty+36,28,32)}}
    // 輪郭の光（逆光）
    x.save();x.globalCompositeOperation='screen';x.strokeStyle='rgba(255,236,200,.5)';x.lineWidth=2.5;shirt();x.stroke();x.restore();
    x.restore()}
@@ -3233,7 +3247,7 @@ checkClinch=wrapWhy(checkClinch,'優勝・昇格などが決まった');applySea
 sellPlayer=wrapWhy(sellPlayer,(p)=>p&&p.home?`ユース出身の${p.name}を放出`:p&&p.local?`地元出身の${p.name}を放出`:'選手の放出');fireMgr=wrapWhy(fireMgr,'監督の解任');hire=wrapWhy(hire,(k)=>k==='mgr'?'新監督の人選へのSNSの反応':'SDの指名');
 makePledge=wrapWhy(makePledge,'開幕前の目標発表');chooseVision=wrapWhy(chooseVision,'クラブの方針を変更');logSD=wrapWhy(logSD,(t,j)=>j&&j.ok===false?'方針と違う補強・放出に不満':j&&j.ok===true?'方針どおりの補強・放出':'SDの補強・放出');
 // ---- 新しい版が出ていたら自動で読み込み直す（ホーム画面のアプリは古い版が残りやすいため）----
-const APP_VER='1797351819';
+const APP_VER='1797392742';
 function checkUpdate(auto){try{if(!/github\.io$/.test(location.hostname)||typeof fetch!=='function')return;fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=/APP_VER ?= ?'(\w+)'/.exec(t);if(!m||m[1]===APP_VER)return;try{save()}catch(e){}
   if(auto){let done=null;try{done=sessionStorage.getItem('upd')}catch(e){}if(done!==m[1]){try{sessionStorage.setItem('upd',m[1])}catch(e){}location.replace(location.pathname+'?v='+m[1]);return}}
   const d=document.createElement('div');d.style.cssText='position:fixed;left:12px;right:12px;top:calc(10px + env(safe-area-inset-top));z-index:60;background:var(--acc);color:#fff;border-radius:14px;padding:12px 14px;font-weight:700;display:flex;justify-content:space-between;align-items:center;gap:10px;box-shadow:0 8px 24px rgba(0,0,0,.4)';d.innerHTML='新しいバージョンがあります<button class="btn sm" style="background:#fff;color:#222;border:0">更新する</button>';d.querySelector('button').onclick=()=>location.replace(location.pathname+'?v='+m[1]);document.body.appendChild(d)}).catch(()=>{})}catch(e){}}
